@@ -17,6 +17,9 @@ floor is one pixel and it retains a text fallback until the first canvas frame.
 Imports use explicit modules and Sniptide utilities. No WebGL or new runtime
 dependency is used. Error backgrounds reuse the existing Game of Life.
 
+Exports that no Sniptide component uses, such as the SVG `DitherPattern`, the
+series palette and bloom layers, are left out.
+
 To update, compare the registry sources with these adaptations, retain the
 license, run Biome and chart rendering tests, then check desktop and phone
 layouts in both themes and with reduced motion. Do not run the registry

@@ -3,7 +3,7 @@ import { APIError } from "better-auth/api"
 // Invite-only sign-up for a self-hosted instance (ALLOWED_EMAILS): only these emails can create
 // an account. Accounts that already exist keep signing in either way.
 
-export const INVITE_ONLY_MESSAGE =
+const INVITE_ONLY_MESSAGE =
   "This email isn't on this server's invite list. Ask the administrator for an invite."
 
 // A comma-separated list of emails. Unset or empty means anyone can sign up (the default for
@@ -16,7 +16,7 @@ export function parseAllowlist(value?: string): Set<string> | undefined {
   return emails.length ? new Set(emails) : undefined
 }
 
-export const SIGN_UP_CLOSED_MESSAGE = "Sign-up is closed on this instance."
+const SIGN_UP_CLOSED_MESSAGE = "Sign-up is closed on this instance."
 
 // ALLOW_SIGN_UP: true lets anyone create an account, false lets nobody, and "first" lets only the
 // first account be created, so a fresh self-hosted server isn't open to strangers once its owner

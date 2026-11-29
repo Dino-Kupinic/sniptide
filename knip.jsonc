@@ -34,8 +34,6 @@
         // React Email previews, opened by `bun run email`.
         "emails/**/*.tsx"
       ],
-      // The dither code is vendored from dithercn and keeps the exports it ships with.
-      "ignore": ["lib/dither/**"],
       // The exported @sniptide/ui PostCSS config loads this plugin in each consumer's build.
       "ignoreDependencies": ["@tailwindcss/postcss"]
     },
@@ -60,10 +58,10 @@
       "entry": ["src/extension.ts", "test/**/*.test.ts"]
     },
     "packages/cli": {
-      "entry": ["src/bin.ts", "test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"]
     },
     "packages/mcp": {
-      "entry": ["src/bin.ts", "test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"]
     },
     // Raycast installs with npm outside the Bun workspaces. Its manifest lists a command per file
     // in src.

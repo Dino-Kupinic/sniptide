@@ -4,7 +4,7 @@
 // access token and a rotating refresh token. Nothing here touches a browser or an editor API, so
 // the flow runs under test with a stub fetch.
 
-export const SCOPE = "read write"
+const SCOPE = "read write"
 
 export interface Endpoints {
   authorization: string

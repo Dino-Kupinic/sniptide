@@ -43,10 +43,6 @@ export const SERIES_COLORS = [
   "grey",
 ] as const satisfies readonly [DitherColorName, ...DitherColorName[]]
 
-/** The colour of series `index`: its own, or the next palette colour. */
-export const seriesColor = (color: DitherColor | undefined, index: number) =>
-  color ?? SERIES_COLORS[index % SERIES_COLORS.length] ?? "ink"
-
 /** Write one SVG path covering the inked cells of a grid, in cell units. */
 const cellsPath = (width: number, height: number, inked: (x: number, y: number) => boolean) => {
   let path = ""
@@ -84,7 +80,7 @@ const HATCHED: FillTile = {
 }
 
 /** The repeating tile of a textured variant. */
-export const fillTile = (variant: "dotted" | "hatched"): FillTile =>
+const fillTile = (variant: "dotted" | "hatched"): FillTile =>
   variant === "dotted" ? DOTTED : HATCHED
 
 export interface RampOptions {
@@ -118,7 +114,7 @@ const rampCache = new Map<string, RampTile>()
  * ramp, and its length is rounded up to whole matrices so it lines up with
  * a plain dither of the same matrix.
  */
-export const ditherRamp = ({
+const ditherRamp = ({
   edge,
   length,
   extent = length,
@@ -245,26 +241,10 @@ export const fillStyle = (
 }
 
 /** Blur radius and strength of each bloom level. */
-export const BLOOM_LEVELS = {
+const BLOOM_LEVELS = {
   high: { blur: 18, strength: 0.55 },
   low: { blur: 10, strength: 0.3 },
 } as const satisfies Record<Exclude<Bloom, "off">, { blur: number; strength: number }>
-
-/**
- * Styles for a bloom layer: a blurred, translucent copy of a fill drawn
- * behind it. `--dither-bloom` scales the strength per theme (1 in dark,
- * lower in light, where glows turn muddy). `undefined` when off.
- */
-export const bloomLayerStyle = (bloom: Bloom): CSSProperties | undefined => {
-  if (bloom === "off") {
-    return undefined
-  }
-  const { blur, strength } = BLOOM_LEVELS[bloom]
-  return {
-    filter: `blur(${blur}px)`,
-    opacity: `calc(var(--dither-bloom, 1) * ${strength})`,
-  }
-}
 
 /**
  * A CSS `filter` that glows around an element in `color`, for DOM pieces

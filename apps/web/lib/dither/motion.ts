@@ -25,7 +25,7 @@ const subscribeToVisibility = (onChange: () => void) => {
 }
 
 /** Whether the tab is visible. `true` on the server. */
-export const useDocumentVisible = (): boolean =>
+const useDocumentVisible = (): boolean =>
   useSyncExternalStore(
     subscribeToVisibility,
     () => document.visibilityState === "visible",
@@ -36,7 +36,7 @@ export const useDocumentVisible = (): boolean =>
  * Whether the element is on screen, or within `rootMargin` of it.
  * `false` until the first observation.
  */
-export const useInView = (
+const useInView = (
   ref: RefObject<Element | null>,
   { rootMargin = "120px" }: { rootMargin?: string } = {},
 ): boolean => {

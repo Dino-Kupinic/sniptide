@@ -32,7 +32,7 @@ export const moderationCommandSchema = z.strictObject({
 // The moves an operator may make, and why. Any restricted state can be released or tightened, but
 // a removed paste only comes back through an appeal or a correction, and a command that would
 // leave the state as it is is refused instead of writing an empty audit event.
-export function moderationTransitionError(
+function moderationTransitionError(
   from: ModerationState,
   to: ModerationState,
   reason: z.infer<typeof moderationCommandSchema>["reasonCode"],
@@ -134,11 +134,11 @@ const actorSchema = z
   .min(1)
   .max(200)
   .regex(/^[A-Za-z0-9_.:@-]+$/)
-export const legalHoldCommandSchema = z.strictObject({
+const legalHoldCommandSchema = z.strictObject({
   pasteId: z.uuid(),
   caseReference: z.uuid(),
 })
-export const suspensionCommandSchema = z.strictObject({
+const suspensionCommandSchema = z.strictObject({
   userId: z.string().min(1).max(200),
   caseReference: z.uuid(),
 })

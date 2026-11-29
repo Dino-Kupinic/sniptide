@@ -35,7 +35,7 @@ const FALLBACKS = {
 } as const satisfies Record<DitherColorName, string>
 
 /** The CSS variable behind each named colour. */
-export const DITHER_COLORS = {
+const DITHER_COLORS = {
   blue: "--dither-color-blue",
   green: "--dither-color-green",
   grey: "--dither-color-grey",
@@ -55,12 +55,6 @@ export const DITHER_COLORS = {
  */
 // oxlint-disable-next-line typescript/ban-types -- `string & {}` keeps editor autocomplete for the names.
 export type DitherColor = DitherColorName | (string & {})
-
-/** Colours from tone 0 (paper) to tone 1 (ink). At least two. */
-export type DitherPalette = readonly [DitherColor, DitherColor, ...DitherColor[]]
-
-/** Paper to ink, from the `dither-tokens` CSS variables. */
-export const DEFAULT_PALETTE = ["--dither-paper", "--dither-ink"] as const satisfies DitherPalette
 
 const isColorName = (value: string): value is DitherColorName => Object.hasOwn(DITHER_COLORS, value)
 
