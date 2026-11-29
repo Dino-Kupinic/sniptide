@@ -3,7 +3,7 @@ import { z } from "zod"
 import type { Database } from "./index"
 import { abuseReport, abuseReviewEvent, moderationEvent, paste } from "./schema"
 
-export const abuseCategories = [
+const abuseCategories = [
   "child_exploitation",
   "sexual_content",
   "graphic_violence",

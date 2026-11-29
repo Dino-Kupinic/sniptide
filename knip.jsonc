@@ -60,10 +60,10 @@
       "entry": ["src/extension.ts", "test/**/*.test.ts"]
     },
     "packages/cli": {
-      "entry": ["src/bin.ts", "test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"]
     },
     "packages/mcp": {
-      "entry": ["src/bin.ts", "test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"]
     },
     // Raycast installs with npm outside the Bun workspaces. Its manifest lists a command per file
     // in src.

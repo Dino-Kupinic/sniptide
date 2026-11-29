@@ -325,4 +325,3 @@ export function createAuth({
 }
 
 export type Auth = ReturnType<typeof createAuth>
-export type Session = Auth["$Infer"]["Session"]

@@ -3,13 +3,13 @@ import { APIError } from "better-auth/api"
 // Bounds on the user fields better-auth lets clients write (sign-up and /update-user), so they
 // hold even for requests that skip the app's own forms and server actions.
 
-export const NAME_MAX_LENGTH = 60
+const NAME_MAX_LENGTH = 60
 // Avatars are small JPEG, PNG or WebP data URLs (see the settings page).
-export const AVATAR_MAX_LENGTH = 64 * 1024
+const AVATAR_MAX_LENGTH = 64 * 1024
 const AVATAR_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
 // Sign-in providers hand over their own avatar URL when the account is created.
 const PROVIDER_IMAGE_MAX_LENGTH = 2048
-export const PREFERENCES_MAX_LENGTH = 2048
+const PREFERENCES_MAX_LENGTH = 2048
 
 type Mode = "create" | "update"
 

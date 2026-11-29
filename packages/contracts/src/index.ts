@@ -9,7 +9,7 @@ export const visibilitySchema = z.enum(["public", "unlisted", "private"])
 const COMMIT_PATTERN = /^[0-9a-f]{7,64}$/i
 const TAG_PATTERN = /^[^\s,]+$/
 const TAG_LENGTH = 50
-export const commitSchema = z.string().regex(COMMIT_PATTERN)
+const commitSchema = z.string().regex(COMMIT_PATTERN)
 export const sourceSchema = z.object({
   repository: z.string().nullable(),
   commit: z.string().nullable(),
@@ -26,7 +26,7 @@ export const apiTagSchema = z
   .regex(TAG_PATTERN, "Tags can't contain spaces or commas.")
 
 const lineRangeFieldsSchema = z.object({ start: z.int().min(1), end: z.int().min(1) })
-export const lineRangeSchema = lineRangeFieldsSchema.refine(
+const lineRangeSchema = lineRangeFieldsSchema.refine(
   (lines) => lines.end >= lines.start,
   "A line range must end after it starts.",
 )
@@ -73,7 +73,6 @@ export const apiCaptureSchema = z.object({
     .min(1, "A paste needs at least one file.")
     .max(MAX_FILES, "A paste can hold up to 10 files."),
 })
-export type CaptureInput = z.input<typeof apiCaptureSchema>
 
 export const mcpTagSchema = z
   .string()
@@ -150,7 +149,6 @@ export type Paste = z.infer<typeof responsePasteSchema>
 export type Bundle = z.infer<typeof bundleSchema>
 export type ApiPaste = z.infer<typeof apiPasteSchema>
 export type ApiPasteSummary = z.infer<typeof apiPasteSummarySchema>
-export type McpCapture = z.infer<typeof mcpCaptureSchema>
 
 export const apiPasteSummarySchema = apiPasteSchema.omit({ files: true }).extend({
   languages: z.array(z.string()),
