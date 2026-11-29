@@ -9,13 +9,6 @@ import { BLUE_NOISE_64_BASE64 } from "@/lib/dither/blue-noise"
 
 export type DitherMatrix = "bayer2" | "bayer4" | "bayer8" | "blue-noise"
 
-export const DITHER_MATRICES = [
-  "bayer2",
-  "bayer4",
-  "bayer8",
-  "blue-noise",
-] as const satisfies readonly DitherMatrix[]
-
 export interface ThresholdMap {
   /** Width and height in cells. The map tiles in both directions. */
   readonly size: number
@@ -57,12 +50,12 @@ const decodeBase64 = (value: string): Uint8Array => {
   return Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0)
 }
 
-export const BAYER_2: ThresholdMap = fromRanks(2, bayerRanks(2), 4)
-export const BAYER_4: ThresholdMap = fromRanks(4, bayerRanks(4), 16)
-export const BAYER_8: ThresholdMap = fromRanks(8, bayerRanks(8), 64)
+const BAYER_2: ThresholdMap = fromRanks(2, bayerRanks(2), 4)
+const BAYER_4: ThresholdMap = fromRanks(4, bayerRanks(4), 16)
+const BAYER_8: ThresholdMap = fromRanks(8, bayerRanks(8), 64)
 
 /** 64x64 void-and-cluster blue noise, 256 levels of 16 cells each. */
-export const BLUE_NOISE_64: ThresholdMap = fromRanks(64, decodeBase64(BLUE_NOISE_64_BASE64), 256)
+const BLUE_NOISE_64: ThresholdMap = fromRanks(64, decodeBase64(BLUE_NOISE_64_BASE64), 256)
 
 export const getThresholdMap = (matrix: DitherMatrix): ThresholdMap => {
   switch (matrix) {
@@ -88,7 +81,7 @@ export const getThresholdMap = (matrix: DitherMatrix): ThresholdMap => {
 const wrap = (value: number, size: number) => ((Math.floor(value) % size) + size) % size
 
 /** The threshold in (0, 1) at cell (x, y). Coordinates wrap. */
-export const thresholdAt = (matrix: DitherMatrix, x: number, y: number) => {
+const thresholdAt = (matrix: DitherMatrix, x: number, y: number) => {
   const map = getThresholdMap(matrix)
   return map.thresholds[wrap(y, map.size) * map.size + wrap(x, map.size)] ?? 0
 }

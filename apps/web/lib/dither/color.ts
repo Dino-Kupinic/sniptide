@@ -5,8 +5,6 @@ import { useEffect, useState } from "react"
 import type { DitherColor, Rgba } from "@/lib/dither/tokens"
 import { cssColor } from "@/lib/dither/tokens"
 
-const DEFAULT_CELL = 3
-
 let probe: CanvasRenderingContext2D | null = null
 
 const getProbe = () => {
@@ -25,7 +23,7 @@ const getProbe = () => {
  * the browser understands works, including oklch, because the colour is
  * painted into a 1x1 canvas and read back.
  */
-export const resolveColor = (value: DitherColor, el?: Element | null): Rgba => {
+const resolveColor = (value: DitherColor, el?: Element | null): Rgba => {
   const host = el ?? document.documentElement
   const span = document.createElement("span")
   span.style.color = cssColor(value)
@@ -43,13 +41,6 @@ export const resolveColor = (value: DitherColor, el?: Element | null): Rgba => {
   context.fillRect(0, 0, 1, 1)
   const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data
   return [r / 255, g / 255, b / 255, a / 255]
-}
-
-/** The dither cell size in CSS pixels, read from `--dither-cell` on `el`. */
-export const readDitherCell = (el?: Element | null): number => {
-  const host = el ?? document.documentElement
-  const value = Number.parseFloat(getComputedStyle(host).getPropertyValue("--dither-cell"))
-  return Number.isFinite(value) && value > 0 ? value : DEFAULT_CELL
 }
 
 const themeListeners = new Set<() => void>()

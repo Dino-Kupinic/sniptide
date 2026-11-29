@@ -34,8 +34,6 @@
         // React Email previews, opened by `bun run email`.
         "emails/**/*.tsx"
       ],
-      // The dither code is vendored from dithercn and keeps the exports it ships with.
-      "ignore": ["lib/dither/**"],
       // The exported @sniptide/ui PostCSS config loads this plugin in each consumer's build.
       "ignoreDependencies": ["@tailwindcss/postcss"]
     },
