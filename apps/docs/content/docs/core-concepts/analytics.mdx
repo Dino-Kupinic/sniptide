@@ -33,6 +33,9 @@ A view is a person opening the paste's share page. These don't count:
 - Crawlers, link previews, browser prefetches and scripts.
 - The Markdown copy that agents fetch, embeds and the print page.
 
+On an instance with [edge caching](/self-hosting/edge-caching), the share page counts a view from
+the browser, so a visitor with JavaScript turned off isn't counted.
+
 ## How visitors stay anonymous
 
 A unique visitor is a daily hash of the visitor's address and browser, made with a random salt

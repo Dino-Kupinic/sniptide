@@ -1946,6 +1946,7 @@ export const internalRoutes = [
   "/api/oauth/token",
   "/api/agent-share/[...path]",
   "/[slug]/copy",
+  "/[slug]/view",
   "/[slug]/preview",
   "/analytics/export",
   "/api/[[...path]]",

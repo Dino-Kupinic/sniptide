@@ -12,6 +12,7 @@ import {
   user,
 } from "@workspace/db/schema"
 import { and, desc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm"
+import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { activitySurface, recordAccountActivity } from "@/lib/instance-activity"
 import { queueScreening } from "@/lib/moderation/queue"
 import type { AgentClient } from "@/lib/onboarding"
@@ -223,6 +224,8 @@ export async function createPasteRecord(tx: PasteTransaction, request: CreateReq
     now,
   )
   await queueScreening(tx, id)
+  // A visitor may have opened the link before it existed, leaving a cached "not found".
+  purgeEdgeCache([slug])
   return { id, slug, createdAt: now }
 }
 
@@ -292,6 +295,7 @@ export async function replacePaste(
     )
     .returning({ version: pasteTable.version })
   if (!changed) return { conflict: true, version: record.version, slug: record.slug }
+  purgeEdgeCache([record.slug, slug])
 
   const before = await tx
     .select()
@@ -420,6 +424,7 @@ export async function changePasteSharing(
     .where(and(allowedPaste(), eq(pasteTable.id, record.id)))
     .returning({ id: pasteTable.id, slug: pasteTable.slug })
   if (changed) await queueScreening(tx, changed.id)
+  if (changed) purgeEdgeCache([changed.slug])
   return changed ?? null
 }
 
@@ -435,6 +440,7 @@ export async function trashPasteRecord(tx: PasteTransaction, actor: PasteActor, 
     .update(pasteTable)
     .set({ deletedAt: new Date(), version: sql`${pasteTable.version} + 1` })
     .where(eq(pasteTable.id, record.id))
+  purgeEdgeCache([record.slug])
   return { id: record.id, slug: record.slug }
 }
 
@@ -516,6 +522,7 @@ export async function restorePasteRevision(
 
   const version = record.version + 1
   const stamp = new Date(Math.max(Date.now(), record.updatedAt.getTime() + 1))
+  purgeEdgeCache([record.slug])
   await tx
     .update(pasteTable)
     .set({

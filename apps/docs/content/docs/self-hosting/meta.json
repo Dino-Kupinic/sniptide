@@ -8,6 +8,7 @@
     "coolify",
     "configuration",
     "reverse-proxy",
+    "edge-caching",
     "memory",
     "upgrading",
     "backups",

@@ -37,6 +37,7 @@ import {
   type SidebarViews,
 } from "@/components/shell/sidebar-state"
 import { getDb } from "@/lib/db"
+import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { initials } from "@/lib/format"
 import { recordAccountRead } from "@/lib/instance-activity"
 import { queueScreening } from "@/lib/moderation/queue"
@@ -60,6 +61,7 @@ import {
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 
 import { recordPasteEvent } from "./events"
+import { isHumanVisit } from "./hit"
 import { isLive, liveWhere, openToAnyone, restoredFields, unexpiredWhere } from "./lifecycle"
 import { type PasswordField, passwordIntent } from "./password-intent"
 import { hashPassword } from "./passwords"
@@ -577,6 +579,8 @@ async function claimBurn(tx: Transaction, record: PasteRecord, now: Date, owned:
     .where(eq(pasteTable.id, record.id))
     .returning()
   if (!row) throw new Error("The locked burn paste disappeared.")
+  // A cached share page would keep offering the reveal.
+  purgeEdgeCache([record.slug])
   await tx
     .insert(pasteViewDay)
     .values({ pasteId: record.id, day: utcDay(now.getTime()), views: 1 })
@@ -799,6 +803,20 @@ export async function readRawFile(slug: string, name: string | null): Promise<Ra
 export async function recordCopy(slug: string) {
   const access = await sharedAccess(slug)
   if (access.status === "ok" && !access.owned) await recordPasteEvent(access.record.id, "copy")
+}
+
+// A share page served from a CDN's cache reports its visit here (components/paste/view-beacon.tsx),
+// counted like a view on the server: not for the owner, not for a burn-after-read paste, and only
+// for a paste the visitor could open. `headers` are the visit's, with the page's own referrer.
+export async function recordBeaconView(slug: string, headers: Headers) {
+  if (!isHumanVisit(headers)) return
+  const access = await sharedAccess(slug)
+  if (access.status !== "ok" || access.owned || access.record.burnAfterRead) return
+  const now = new Date()
+  await getDb()
+    .insert(pasteVisit)
+    .values({ pasteId: access.record.id, acceptedAt: now, day: utcDay(now.getTime()) })
+  await recordPasteEvent(access.record.id, "view", headers)
 }
 
 // The share page's title and indexing, without loading files or counting a view. A title is
@@ -1085,6 +1103,8 @@ export async function moveCustomLinks(ownerId: string, from: string, to: string)
       ),
     )
     .returning({ slug: pasteTable.slug })
+  // Both the old links and the new ones, which may hold a cached "not found".
+  purgeEdgeCache(moved.flatMap(({ slug }) => [slug, `${prefix}${slug.slice(to.length + 2)}`]))
   return moved.length
 }
 
@@ -1196,6 +1216,7 @@ export async function renamePaste(slug: string, title: string) {
     .update(pasteTable)
     .set({ title, version: sql`${pasteTable.version} + 1` })
     .where(and(allowedPaste(), eq(pasteTable.id, record.id)))
+  purgeEdgeCache([record.slug])
 }
 
 // Validate membership while holding the same account lock as collection deletion.
@@ -1228,7 +1249,10 @@ export async function restorePaste(slug: string) {
         ),
       )
       .returning({ id: pasteTable.id })
-    if (changed) await queueScreening(tx, changed.id)
+    if (changed) {
+      await queueScreening(tx, changed.id)
+      purgeEdgeCache([record.slug])
+    }
     return Boolean(changed)
   })
 }

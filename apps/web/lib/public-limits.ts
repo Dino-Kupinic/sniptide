@@ -14,6 +14,7 @@ const LIMITS = {
   raw: 120,
   markdown: 120,
   copy: 30,
+  view: 30,
   preview: 60,
   reveal: 30,
 } as const
