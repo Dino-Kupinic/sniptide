@@ -1,36 +1,17 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
-import { useDitherColors } from "@/lib/dither/color"
+import { useEffect, useRef, useState } from "react"
+import { useDitherColor } from "@/lib/dither/color"
 import { isInked } from "@/lib/dither/matrices"
-import { useFrameLoop } from "@/lib/dither/motion"
-import type { Bloom, FillVariant } from "@/lib/dither/style"
-import { bloomStyle } from "@/lib/dither/style"
-import type { DitherColor, Rgba } from "@/lib/dither/tokens"
+import type { Rgba } from "@/lib/dither/tokens"
 
-/*
- * The code is set in the page's own font, rasterised once onto a grid of
- * cells, and turned into block letters: each face cell gets a tone that
- * is densest at the top of the glyphs and thins towards the baseline, and
- * the cells behind it, down and to the right, become an extruded side in
- * a sparse dither. Every frame the tones are thresholded with the Bayer
- * matrix and painted into a canvas one pixel per cell. On mount the tones
- * rise from nothing, so the digits print in level by level; after that a
- * band of light crosses the face every few seconds. Reduced motion shows
- * the finished letters, still.
- */
-
-const PRINT_SECONDS = 1.1
-const SWEEP_SECONDS = 5.5
-// Where the still frame sits: after the print, between two sweeps.
-const STILL_TIME = PRINT_SECONDS + SWEEP_SECONDS * 0.7
+const STILL_SWEEP = 0.7 * 1.8 - 0.3
 
 /** Cell kinds: 0 empty, 1 face, 2 and up the extruded side (2 = nearest the face). */
 interface Raster {
   cols: number
   rows: number
   kind: Uint8Array
-  /** Vertical position inside the glyphs for face cells, 0 at the top. */
   depth: Float32Array
 }
 
@@ -56,7 +37,6 @@ const rasterise = ({
     return null
   }
   const pad = extrude + 1
-  // Fit the code into the grid, leaving room for the extruded side.
   context.font = `700 100px ${font}`
   const metrics = context.measureText(code)
   const ascent = metrics.actualBoundingBoxAscent
@@ -93,7 +73,6 @@ const rasterise = ({
       }
     }
   }
-  // The side: cells behind the face along the diagonal, nearest first.
   for (let step = 1; step <= extrude; step += 1) {
     for (let y = rows - 1; y >= step; y -= 1) {
       for (let x = cols - 1; x >= step; x -= 1) {
@@ -107,68 +86,21 @@ const rasterise = ({
   return { cols, depth, kind, rows }
 }
 
-const mod4 = (value: number) => value % 4
-
-const TEXTURE = {
-  dotted: (x: number, y: number) => y % 2 === 0 && (mod4(x) + y / 2) % 2 === 0,
-  hatched: (x: number, y: number) => mod4(x + y) === 3,
-} as const
-
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
-interface PaintOptions {
+const paint = ({
+  raster,
+  ink,
+  extrude,
+  image,
+}: {
   raster: Raster
-  fill: FillVariant
   ink: Rgba
-  time: number
   extrude: number
   image: ImageData
-}
-
-/** The light band's position across the face at `time`, or null between sweeps. */
-const sweepAt = (time: number) => {
-  const phase = (time - PRINT_SECONDS) / SWEEP_SECONDS
-  if (phase < 0) {
-    return null
-  }
-  const along = (phase - Math.floor(phase)) * 1.8 - 0.3
-  return along > 1.3 ? null : along
-}
-
-const faceInked = ({
-  fill,
-  tone,
-  x,
-  y,
-}: {
-  fill: FillVariant
-  tone: number
-  x: number
-  y: number
 }) => {
-  switch (fill) {
-    case "gradient": {
-      return isInked("bayer4", x, y, tone)
-    }
-    case "solid": {
-      return tone > 0.06
-    }
-    case "dotted":
-    case "hatched": {
-      return tone > 0.9 || (tone > 0.06 && TEXTURE[fill](x, y))
-    }
-    default: {
-      const exhaustive: never = fill
-      return exhaustive
-    }
-  }
-}
-
-const paint = ({ raster, fill, ink, time, extrude, image }: PaintOptions) => {
   const { cols, rows, kind, depth } = raster
   const { data } = image
-  const print = clamp01(time / PRINT_SECONDS)
-  const sweep = sweepAt(time)
   const span = cols + rows * 0.7
   const [red, green, blue, alpha] = ink.map((value) => Math.round(clamp01(value) * 255))
   for (let y = 0; y < rows; y += 1) {
@@ -177,17 +109,13 @@ const paint = ({ raster, fill, ink, time, extrude, image }: PaintOptions) => {
       const cell = kind[index] ?? 0
       let on = false
       if (cell === 1) {
-        const glow =
-          sweep === null ? 0 : Math.max(0, 1 - Math.abs((x + y * 0.7) / span - sweep) / 0.06)
-        // A lit edge along the tops of the glyphs, then the face thinning downward.
+        const glow = Math.max(0, 1 - Math.abs((x + y * 0.7) / span - STILL_SWEEP) / 0.06)
         const lit = y === 0 || kind[index - cols] !== 1
         const shade = lit ? 1 : 0.95 - 0.4 * (depth[index] ?? 0)
-        const tone = (shade + 0.45 * glow) * print
-        on = faceInked({ fill, tone, x, y })
+        on = isInked(x, y, shade + 0.45 * glow)
       } else if (cell > 1) {
-        // The side fades away from the face.
-        const tone = (0.22 - (0.12 * (cell - 2)) / Math.max(1, extrude)) * print
-        on = isInked("bayer4", x, y, tone)
+        const tone = 0.22 - (0.12 * (cell - 2)) / Math.max(1, extrude)
+        on = isInked(x, y, tone)
       }
       const offset = index * 4
       data[offset] = red ?? 0
@@ -198,7 +126,6 @@ const paint = ({ raster, fill, ink, time, extrude, image }: PaintOptions) => {
   }
 }
 
-/** Width of the root in CSS pixels, kept up to date. */
 const useWidth = (ref: { current: HTMLElement | null }) => {
   const [width, setWidth] = useState(0)
   useEffect(() => {
@@ -215,7 +142,6 @@ const useWidth = (ref: { current: HTMLElement | null }) => {
   return width
 }
 
-/** Bumps once the page's fonts have loaded, so the code is set in the right face. */
 const useFontsReady = () => {
   const [ready, setReady] = useState(0)
   useEffect(() => {
@@ -234,73 +160,52 @@ const useFontsReady = () => {
   return ready
 }
 
-interface NumeralProps {
+export const DitherCode = ({
+  code,
+  color,
+  cell,
+  extrude,
+}: {
   code: string
-  color: DitherColor
-  fill: FillVariant
-  bloom: Bloom
+  color: string
   cell: number
   extrude: number
-  animate: boolean
-}
-
-export const DitherCode = ({ code, color, fill, bloom, cell, extrude, animate }: NumeralProps) => {
+}) => {
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const rasterRef = useRef<Raster | null>(null)
   const imageRef = useRef<ImageData | null>(null)
-  const timeRef = useRef(animate ? 0 : STILL_TIME)
   const width = useWidth(rootRef)
   const [ready, setReady] = useState(false)
   const fonts = useFontsReady()
-  const colors = useDitherColors(rootRef, [color])
-  const ink = colors ? colors[0] : null
-  // One pixel finer on phones, so the digits keep their detail at a smaller size.
+  const ink = useDitherColor(rootRef, color)
   const step = Math.max(1, width > 0 && width < 400 ? cell - 1 : cell)
   const cols = Math.max(24, Math.floor(width / step))
   const rows = Math.max(12, Math.round(cols * 0.4))
 
-  const draw = useCallback(
-    (time: number) => {
-      const canvas = canvasRef.current
-      const raster = rasterRef.current
-      const context = canvas?.getContext("2d")
-      if (!context || !raster || !ink) {
-        return
-      }
-      if (imageRef.current?.width !== raster.cols || imageRef.current.height !== raster.rows) {
-        imageRef.current = context.createImageData(raster.cols, raster.rows)
-      }
-      paint({ extrude, fill, image: imageRef.current, ink, raster, time })
-      context.putImageData(imageRef.current, 0, 0)
-      setReady(true)
-    },
-    [extrude, fill, ink],
-  )
-
-  // Rasterise the code whenever the grid, the text or the font changes.
   useEffect(() => {
     const root = rootRef.current
-    if (!root || width === 0) {
+    const canvas = canvasRef.current
+    if (!root || !canvas || width === 0 || !ink) {
       return
     }
-    rasterRef.current = rasterise({
+    const raster = rasterise({
       code,
       cols,
       extrude,
       font: getComputedStyle(root).fontFamily,
       rows,
     })
-    draw(timeRef.current)
-  }, [code, cols, rows, extrude, fonts, width, draw])
-
-  useFrameLoop(
-    (time) => {
-      timeRef.current = time
-      draw(time)
-    },
-    { enabled: animate, stillTime: STILL_TIME, target: rootRef },
-  )
+    const context = canvas.getContext("2d")
+    if (!context || !raster) {
+      return
+    }
+    if (imageRef.current?.width !== raster.cols || imageRef.current.height !== raster.rows) {
+      imageRef.current = context.createImageData(raster.cols, raster.rows)
+    }
+    paint({ extrude, image: imageRef.current, ink, raster })
+    context.putImageData(imageRef.current, 0, 0)
+    setReady(true)
+  }, [code, cols, rows, extrude, fonts, width, ink])
 
   return (
     <div ref={rootRef} aria-hidden="true" className="relative aspect-[2.5] w-full font-heading">
@@ -322,7 +227,6 @@ export const DitherCode = ({ code, color, fill, bloom, cell, extrude, animate }:
           aspectRatio: `${cols} / ${rows}`,
           maxWidth: "100%",
           width: cols * step,
-          ...bloomStyle(color, bloom),
         }}
       />
     </div>
