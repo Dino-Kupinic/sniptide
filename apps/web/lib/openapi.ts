@@ -15,6 +15,56 @@ function jsonSchema(schema: z.ZodType) {
   return fields
 }
 
+const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` }) as const
+const str = { type: "string" } as const
+const int = { type: "integer" } as const
+const num = { type: "number" } as const
+const bool = { type: "boolean" } as const
+const nonNegInt = { type: "integer", minimum: 0 } as const
+const dateTime = { type: "string", format: "date-time" } as const
+const nullStr = { type: ["string", "null"] } as const
+const nullNum = { type: ["number", "null"] } as const
+
+const obj = (
+  properties: Record<string, unknown>,
+  required?: readonly string[],
+  extra?: Record<string, unknown>,
+) => ({ type: "object", ...extra, ...(required ? { required } : {}), properties })
+
+const jsonContent = (schema: unknown, example: unknown) => ({
+  "application/json": { schema, example },
+})
+
+const jsonResponse = (
+  description: string,
+  schema: unknown,
+  example: unknown,
+  headers?: Record<string, unknown>,
+) => ({
+  description,
+  ...(headers ? { headers } : {}),
+  content: jsonContent(schema, example),
+})
+
+const jsonRequest = (schema: unknown, example: unknown) => ({
+  required: true,
+  content: jsonContent(schema, example),
+})
+
+const queryParam = (
+  name: string,
+  schema: Record<string, unknown>,
+  description?: string,
+  extra?: Record<string, unknown>,
+) => ({
+  name,
+  in: "query",
+  required: false,
+  ...(description ? { description } : {}),
+  schema,
+  ...extra,
+})
+
 const captureInput = jsonSchema(apiCaptureSchema)
 const captureProperties = {
   ...captureInput.properties,
@@ -28,19 +78,16 @@ const captureProperties = {
     ...jsonSchema(apiCaptureSchema.shape.tags),
     description: "Stored lowercase, without duplicates.",
   },
-  source: { $ref: "#/components/schemas/Source" },
-  files: {
-    ...jsonSchema(apiCaptureSchema.shape.files),
-    items: { $ref: "#/components/schemas/CaptureFile" },
-  },
+  source: ref("Source"),
+  files: { ...jsonSchema(apiCaptureSchema.shape.files), items: ref("CaptureFile") },
 }
 const pasteInput = jsonSchema(apiPasteSchema)
 const pasteProperties = {
   id: { type: "string", format: "uuid" },
   url: { type: "string", description: "The share link." },
-  source: { $ref: "#/components/schemas/Source" },
-  createdAt: { type: "string", format: "date-time" },
-  updatedAt: { type: "string", format: "date-time" },
+  source: ref("Source"),
+  createdAt: dateTime,
+  updatedAt: dateTime,
   expiresAt: { type: ["string", "null"], format: "date-time" },
 }
 const fileProperties = {
@@ -68,32 +115,23 @@ const slugParameter = {
   schema: { type: "string", pattern: "^[A-Za-z0-9_-]{3,40}$", examples: ["k7Qe2x"] },
 } as const
 
+const idParameter = { name: "id", in: "path", required: true, schema: str } as const
+const cursorParameter = queryParam("cursor", str, "`nextCursor` from the previous page.")
+
 const textError = (description: string, example: string) =>
-  ({
-    description,
-    content: { "text/plain": { schema: { type: "string" }, example } },
-  }) as const
+  ({ description, content: { "text/plain": { schema: str, example } } }) as const
 
 const jsonError = (description: string, example: string) =>
-  ({
-    description,
-    content: {
-      "application/json": {
-        schema: { $ref: "#/components/schemas/Failure" },
-        example: { ok: false, error: example },
-      },
-    },
-  }) as const
+  jsonResponse(description, ref("Failure"), { ok: false, error: example })
 
-const tokenJsonError = (status: number, description: string, example: string) => ({
-  description,
-  content: {
-    "application/json": {
-      schema: { $ref: "#/components/schemas/TokenFailure" },
-      example: errorBody(status, example),
-    },
-  },
-})
+const tokenJsonError = (status: number, description: string, example: string) =>
+  jsonResponse(description, ref("TokenFailure"), errorBody(status, example))
+
+const noPasteError = (description: string) =>
+  tokenJsonError(404, description, "No paste with that id.")
+
+const successResponse = (description: string, headers?: Record<string, unknown>) =>
+  jsonResponse(description, ref("Success"), { ok: true }, headers)
 
 const idempotencyParameter = {
   name: "Idempotency-Key",
@@ -132,7 +170,7 @@ const tokenErrors = {
       "The token made too many requests. Retry after `Retry-After` seconds.",
       "Too many requests. Slow down.",
     ),
-    headers: { "Retry-After": { schema: { type: "integer" } } },
+    headers: { "Retry-After": { schema: int } },
   },
 } as const
 
@@ -200,6 +238,49 @@ const pasteExample = {
     files: pasteFiles,
   },
 }
+
+const pasteResponse = (description: string, required = true) =>
+  jsonResponse(description, obj({ paste: ref("Paste") }, required ? ["paste"] : undefined), {
+    paste: pasteExample.paste,
+  })
+
+const envGroupResponse = (description: string) =>
+  jsonResponse(description, obj({ group: ref("EnvGroup") }, ["group"]), { group: envExample })
+
+const jobReportExample = (overrides: Record<string, unknown>) => ({
+  name: "usage",
+  runId: "b3e950b7-3c5f-4aeb-bb96-fd2ce606e901",
+  outcome: "completed",
+  startedAt: 1793268000000,
+  finishedAt: 1793268000010,
+  durationMs: 10,
+  failureCode: null,
+  ...overrides,
+})
+
+const batchOp = (operation: string, body: unknown) =>
+  obj(
+    {
+      operation: { const: operation },
+      key: { type: "string", minLength: 1, maxLength: 128 },
+      body,
+    },
+    ["operation", "key", "body"],
+    { additionalProperties: false },
+  )
+
+const collectionNameBody = obj(
+  { name: { type: "string", minLength: 1, maxLength: 40 } },
+  ["name"],
+  { additionalProperties: false },
+)
+
+const visibilityEnum = { type: "string", enum: ["private", "unlisted", "public"] } as const
+const noStoreHeader = {
+  "Cache-Control": { schema: { type: "string", const: "private, no-store" } },
+}
+
+const sampleUuid = "f83070b0-c0cc-46f7-a501-391d0365eaab"
 
 export const openApiDocument = {
   openapi: "3.1.0",
@@ -276,101 +357,66 @@ export const openApiDocument = {
         description:
           "Runs typed create operations sequentially in input order, each in its own transaction. Returns 207 with an ordered result for every item. Earlier successes remain committed when another item fails. Each item requires a token-scoped idempotency key, uses the corresponding single-create route namespace, and consumes one token request plus the paste-create quota when applicable. The batch request itself also consumes one token request. Limits and storage budgets apply before each mutation. Maximum JSON body is 8 MiB.",
         ...tokenAccess("write"),
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                additionalProperties: false,
-                required: ["operations"],
-                properties: {
-                  operations: {
-                    type: "array",
-                    minItems: 1,
-                    maxItems: 20,
-                    items: {
-                      oneOf: [
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          required: ["operation", "key", "body"],
-                          properties: {
-                            operation: { const: "create_paste" },
-                            key: { type: "string", minLength: 1, maxLength: 128 },
-                            body: { $ref: "#/components/schemas/Capture" },
-                          },
-                        },
-                        {
-                          type: "object",
-                          additionalProperties: false,
-                          required: ["operation", "key", "body"],
-                          properties: {
-                            operation: { const: "create_collection" },
-                            key: { type: "string", minLength: 1, maxLength: 128 },
-                            body: {
-                              type: "object",
-                              required: ["name"],
-                              additionalProperties: false,
-                              properties: { name: { type: "string", minLength: 1, maxLength: 40 } },
-                            },
-                          },
-                        },
-                      ],
-                    },
-                  },
-                },
-              },
-              example: {
-                operations: [
-                  {
-                    operation: "create_collection",
-                    key: "import-collection-1",
-                    body: { name: "Imported" },
-                  },
-                ],
-              },
-            },
-          },
-        },
-        responses: {
-          "207": {
-            description: "Ordered independent results, including partial failures.",
-            content: {
-              "application/json": {
-                example: {
-                  results: [
-                    {
-                      index: 0,
-                      key: "import-collection-1",
-                      status: 201,
-                      body: { collection: { slug: "imported", name: "Imported", pasteCount: 0 } },
-                    },
+        requestBody: jsonRequest(
+          obj(
+            {
+              operations: {
+                type: "array",
+                minItems: 1,
+                maxItems: 20,
+                items: {
+                  oneOf: [
+                    batchOp("create_paste", ref("Capture")),
+                    batchOp("create_collection", collectionNameBody),
                   ],
                 },
-                schema: {
-                  type: "object",
-                  required: ["results"],
-                  properties: {
-                    results: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        required: ["index", "key", "status", "body"],
-                        properties: {
-                          index: { type: "integer" },
-                          key: { type: "string" },
-                          status: { type: "integer" },
-                          body: { type: "object" },
-                          retryAfterSeconds: { type: "integer" },
-                        },
-                      },
-                    },
-                  },
-                },
               },
             },
+            ["operations"],
+            { additionalProperties: false },
+          ),
+          {
+            operations: [
+              {
+                operation: "create_collection",
+                key: "import-collection-1",
+                body: { name: "Imported" },
+              },
+            ],
           },
+        ),
+        responses: {
+          "207": jsonResponse(
+            "Ordered independent results, including partial failures.",
+            obj(
+              {
+                results: {
+                  type: "array",
+                  items: obj(
+                    {
+                      index: int,
+                      key: str,
+                      status: int,
+                      body: { type: "object" },
+                      retryAfterSeconds: int,
+                    },
+                    ["index", "key", "status", "body"],
+                  ),
+                },
+              },
+              ["results"],
+            ),
+            {
+              results: [
+                {
+                  index: 0,
+                  key: "import-collection-1",
+                  status: 201,
+                  body: { collection: { slug: "imported", name: "Imported", pasteCount: 0 } },
+                },
+              ],
+            },
+          ),
           "400": tokenJsonError(
             400,
             "Invalid batch envelope or unsupported operation.",
@@ -402,21 +448,16 @@ export const openApiDocument = {
         ].join("\n"),
         parameters: [
           slugParameter,
-          {
-            name: "file",
-            in: "query",
-            required: false,
-            description: "The file's name, as shown on the share page. Defaults to the first file.",
-            schema: { type: "string", examples: ["schema.sql"] },
-          },
-          {
-            name: "download",
-            in: "query",
-            required: false,
-            description:
-              "Present with any value (`?download=1`), the response is sent as an attachment named after the file instead of shown in the browser.",
-            schema: { type: "string", examples: ["1"] },
-          },
+          queryParam(
+            "file",
+            { type: "string", examples: ["schema.sql"] },
+            "The file's name, as shown on the share page. Defaults to the first file.",
+          ),
+          queryParam(
+            "download",
+            { type: "string", examples: ["1"] },
+            "Present with any value (`?download=1`), the response is sent as an attachment named after the file instead of shown in the browser.",
+          ),
         ],
         responses: {
           "200": {
@@ -426,11 +467,11 @@ export const openApiDocument = {
                 description: "Only with `download`.",
                 schema: { type: "string", examples: ["attachment; filename*=UTF-8''schema.sql"] },
               },
-              "Cache-Control": { schema: { type: "string", const: "private, no-store" } },
+              ...noStoreHeader,
             },
             content: {
               "text/plain": {
-                schema: { type: "string" },
+                schema: str,
                 example: "create table paste (\n  id uuid primary key,\n  slug text not null\n);\n",
               },
             },
@@ -465,41 +506,20 @@ export const openApiDocument = {
           "private, or has no password answers the same as a wrong password.",
         ].join("\n"),
         parameters: [slugParameter],
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                required: ["password"],
-                properties: {
-                  password: {
-                    type: "string",
-                    maxLength: 200,
-                    description: "The paste's password.",
-                  },
-                },
-              },
-              example: { password: "hunter22" },
-            },
-          },
-        },
+        requestBody: jsonRequest(
+          obj(
+            { password: { type: "string", maxLength: 200, description: "The paste's password." } },
+            ["password"],
+          ),
+          { password: "hunter22" },
+        ),
         responses: {
-          "200": {
-            description: "The password is right. The unlock cookie is in `Set-Cookie`.",
-            headers: {
-              "Set-Cookie": {
-                description: "The unlock cookie: `HttpOnly`, `SameSite=Lax`, valid for 24 hours.",
-                schema: { type: "string" },
-              },
+          "200": successResponse("The password is right. The unlock cookie is in `Set-Cookie`.", {
+            "Set-Cookie": {
+              description: "The unlock cookie: `HttpOnly`, `SameSite=Lax`, valid for 24 hours.",
+              schema: str,
             },
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Success" },
-                example: { ok: true },
-              },
-            },
-          },
+          }),
           "400": jsonError(
             "The password is longer than 200 characters.",
             "That password is too long.",
@@ -509,21 +529,17 @@ export const openApiDocument = {
             "That password isn't right.",
           ),
           "413": jsonError("The request body is larger than 1 KB.", "That request is too large."),
-          "429": {
-            description: "Too many attempts.",
-            headers: {
+          "429": jsonResponse(
+            "Too many attempts.",
+            ref("Failure"),
+            { ok: false, error: "Too many attempts. Try again in a few minutes." },
+            {
               "Retry-After": {
                 description: "Seconds until the next attempt is allowed.",
                 schema: { type: "integer", examples: [840] },
               },
             },
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Failure" },
-                example: { ok: false, error: "Too many attempts. Try again in a few minutes." },
-              },
-            },
-          },
+          ),
         },
       },
     },
@@ -545,28 +561,22 @@ export const openApiDocument = {
         ].join("\n"),
         parameters: [slugParameter],
         responses: {
-          "200": {
-            description: "The paste's files.",
-            headers: {
-              "Cache-Control": { schema: { type: "string", const: "private, no-store" } },
-            },
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/RevealedPaste" },
-                example: {
-                  ok: true,
-                  title: "Deploy notes",
-                  files: [
-                    {
-                      name: "deploy.sh",
-                      language: "bash",
-                      content: "docker compose pull\ndocker compose up -d\n",
-                    },
-                  ],
+          "200": jsonResponse(
+            "The paste's files.",
+            ref("RevealedPaste"),
+            {
+              ok: true,
+              title: "Deploy notes",
+              files: [
+                {
+                  name: "deploy.sh",
+                  language: "bash",
+                  content: "docker compose pull\ndocker compose up -d\n",
                 },
-              },
+              ],
             },
-          },
+            noStoreHeader,
+          ),
           "401": jsonError(
             "The paste is password protected and hasn't been unlocked.",
             "Unlock the paste first.",
@@ -586,25 +596,16 @@ export const openApiDocument = {
         description:
           "Stateless Streamable HTTP with JSON responses. Connect your MCP client to this URL with OAuth (the client discovers it from the 401's WWW-Authenticate header) or a personal API token. Tools: search_snippets, read_snippet, fetch_collection, create_snippet and update_snippet. Reads need read scope; writes also need write scope. No SSE sessions. See packages/mcp/README.md for client configuration.",
         ...tokenAccess("read"),
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: { type: "object" },
-              example: { jsonrpc: "2.0", id: 1, method: "tools/list" },
-            },
-          },
-        },
+        requestBody: jsonRequest(
+          { type: "object" },
+          { jsonrpc: "2.0", id: 1, method: "tools/list" },
+        ),
         responses: {
-          "200": {
-            description: "An MCP JSON-RPC response (tool failures use isError).",
-            content: {
-              "application/json": {
-                schema: { type: "object" },
-                example: { jsonrpc: "2.0", id: 1, result: { tools: [] } },
-              },
-            },
-          },
+          "200": jsonResponse(
+            "An MCP JSON-RPC response (tool failures use isError).",
+            { type: "object" },
+            { jsonrpc: "2.0", id: 1, result: { tools: [] } },
+          ),
           "202": { description: "Notification accepted, no response body." },
           "400": { description: "Invalid JSON-RPC message or protocol version." },
           "406": { description: "Accept must include application/json and text/event-stream." },
@@ -640,53 +641,45 @@ export const openApiDocument = {
           "Current retained paste storage and counts, including trash and expired pastes awaiting permanent deletion. Storage is the sum of UTF-8 current file content bytes recorded on each paste; revisions and env groups are excluded. Daily request counts cover the last 30 UTC days, including this request, valid-token errors, and revoked tokens. Each day is the number of days since the Unix epoch. Each MCP HTTP request counts once. Invalid or expired credentials do not count.",
         ...tokenAccess("read"),
         responses: {
-          "200": {
-            description: "The authenticated account's current usage. Never cached.",
-            content: {
-              "application/json": {
-                example: {
-                  storageBytes: 81,
-                  pasteCount: 1,
-                  fileCount: 2,
-                  collectionCount: 1,
-                  reconciledAt: "2026-10-25T00:00:00.000Z",
-                  apiRequests: [
-                    { tokenId: "f83070b0-c0cc-46f7-a501-391d0365eaab", day: 20751, requests: 1 },
-                  ],
-                },
-                schema: {
-                  type: "object",
-                  required: [
-                    "storageBytes",
-                    "pasteCount",
-                    "fileCount",
-                    "collectionCount",
-                    "reconciledAt",
-                    "apiRequests",
-                  ],
-                  properties: {
-                    storageBytes: { type: "integer", minimum: 0 },
-                    pasteCount: { type: "integer", minimum: 0 },
-                    fileCount: { type: "integer", minimum: 0 },
-                    collectionCount: { type: "integer", minimum: 0 },
-                    reconciledAt: { type: "string", format: "date-time" },
-                    apiRequests: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        required: ["tokenId", "day", "requests"],
-                        properties: {
-                          tokenId: { type: "string", format: "uuid" },
-                          day: { type: "integer" },
-                          requests: { type: "integer", minimum: 0 },
-                        },
-                      },
+          "200": jsonResponse(
+            "The authenticated account's current usage. Never cached.",
+            obj(
+              {
+                storageBytes: nonNegInt,
+                pasteCount: nonNegInt,
+                fileCount: nonNegInt,
+                collectionCount: nonNegInt,
+                reconciledAt: dateTime,
+                apiRequests: {
+                  type: "array",
+                  items: obj(
+                    {
+                      tokenId: { type: "string", format: "uuid" },
+                      day: int,
+                      requests: nonNegInt,
                     },
-                  },
+                    ["tokenId", "day", "requests"],
+                  ),
                 },
               },
+              [
+                "storageBytes",
+                "pasteCount",
+                "fileCount",
+                "collectionCount",
+                "reconciledAt",
+                "apiRequests",
+              ],
+            ),
+            {
+              storageBytes: 81,
+              pasteCount: 1,
+              fileCount: 2,
+              collectionCount: 1,
+              reconciledAt: "2026-10-25T00:00:00.000Z",
+              apiRequests: [{ tokenId: sampleUuid, day: 20751, requests: 1 }],
             },
-          },
+          ),
           ...tokenErrors,
         },
       },
@@ -700,33 +693,17 @@ export const openApiDocument = {
           "Who the token acts for and its scopes. `sniptide login` calls this before saving a token.",
         ...tokenAccess("read"),
         responses: {
-          "200": {
-            description: "The token is valid.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["user", "scopes"],
-                  properties: {
-                    user: {
-                      type: "object",
-                      required: ["id", "name"],
-                      properties: {
-                        id: { type: "string" },
-                        name: { type: "string" },
-                        username: { type: ["string", "null"] },
-                      },
-                    },
-                    scopes: { $ref: "#/components/schemas/Scopes" },
-                  },
-                },
-                example: {
-                  user: { id: "u_8f2k1", name: "Ada", username: "ada" },
-                  scopes: ["read", "write"],
-                },
+          "200": jsonResponse(
+            "The token is valid.",
+            obj(
+              {
+                user: obj({ id: str, name: str, username: nullStr }, ["id", "name"]),
+                scopes: ref("Scopes"),
               },
-            },
-          },
+              ["user", "scopes"],
+            ),
+            { user: { id: "u_8f2k1", name: "Ada", username: "ada" }, scopes: ["read", "write"] },
+          ),
           ...tokenErrors,
         },
       },
@@ -744,78 +721,43 @@ export const openApiDocument = {
         ].join("\n"),
         ...tokenAccess("read"),
         parameters: [
-          {
-            name: "q",
-            in: "query",
-            required: false,
-            description:
-              "Words to find. Every word must appear in the title, slug, description, a tag, a file path or the code.",
-            schema: { type: "string", maxLength: 120, examples: ["button"] },
-          },
-          {
-            name: "tag",
-            in: "query",
-            required: false,
-            description: "Repeat for several tags.",
-            schema: { type: "array", items: { type: "string" }, examples: [["react"]] },
-            explode: true,
-          },
-          {
-            name: "language",
-            in: "query",
-            required: false,
-            description: "A language id any of the paste's files is in.",
-            schema: { type: "string", examples: ["typescript"] },
-          },
-          {
-            name: "collection",
-            in: "query",
-            required: false,
-            description: "A collection slug.",
-            schema: { type: "string", examples: ["ui"] },
-          },
-          {
-            name: "limit",
-            in: "query",
-            required: false,
-            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
-          },
-          {
-            name: "cursor",
-            in: "query",
-            required: false,
-            description: "`nextCursor` from the previous page.",
-            schema: { type: "string" },
-          },
-          {
-            name: "expired",
-            in: "query",
-            required: false,
-            description:
-              "Whether expired pastes are listed: `exclude` leaves them out, `include` adds them and `only` lists nothing else. An expired paste's `expiresAt` is in the past, and reading it answers 404.",
-            schema: { type: "string", enum: ["exclude", "include", "only"], default: "exclude" },
-          },
+          queryParam(
+            "q",
+            { type: "string", maxLength: 120, examples: ["button"] },
+            "Words to find. Every word must appear in the title, slug, description, a tag, a file path or the code.",
+          ),
+          queryParam(
+            "tag",
+            { type: "array", items: str, examples: [["react"]] },
+            "Repeat for several tags.",
+            { explode: true },
+          ),
+          queryParam(
+            "language",
+            { type: "string", examples: ["typescript"] },
+            "A language id any of the paste's files is in.",
+          ),
+          queryParam("collection", { type: "string", examples: ["ui"] }, "A collection slug."),
+          queryParam("limit", { type: "integer", minimum: 1, maximum: 100, default: 20 }),
+          cursorParameter,
+          queryParam(
+            "expired",
+            { type: "string", enum: ["exclude", "include", "only"], default: "exclude" },
+            "Whether expired pastes are listed: `exclude` leaves them out, `include` adds them and `only` lists nothing else. An expired paste's `expiresAt` is in the past, and reading it answers 404.",
+          ),
         ],
         responses: {
-          "200": {
-            description: "One page of pastes.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["pastes", "nextCursor"],
-                  properties: {
-                    pastes: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/PasteSummary" },
-                    },
-                    nextCursor: { type: ["string", "null"] },
-                  },
-                },
-                example: { pastes: [pasteExample.summary], nextCursor: null },
+          "200": jsonResponse(
+            "One page of pastes.",
+            obj(
+              {
+                pastes: { type: "array", items: ref("PasteSummary") },
+                nextCursor: nullStr,
               },
-            },
-          },
+              ["pastes", "nextCursor"],
+            ),
+            { pastes: [pasteExample.summary], nextCursor: null },
+          ),
           "400": tokenJsonError(
             400,
             "A filter or the cursor isn't valid.",
@@ -836,29 +778,9 @@ export const openApiDocument = {
           "storage and hourly create limits apply, as in the editor. `sniptide push` sends this.",
         ].join("\n"),
         ...tokenAccess("write"),
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/Capture" },
-              example: pasteExample.capture,
-            },
-          },
-        },
+        requestBody: jsonRequest(ref("Capture"), pasteExample.capture),
         responses: {
-          "201": {
-            description: "The paste, as saved.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["paste"],
-                  properties: { paste: { $ref: "#/components/schemas/Paste" } },
-                },
-                example: { paste: pasteExample.paste },
-              },
-            },
-          },
+          "201": pasteResponse("The paste, as saved."),
           "400": tokenJsonError(400, "The capture isn't valid.", "Give the paste a title."),
           "409": tokenJsonError(
             409,
@@ -896,24 +818,8 @@ export const openApiDocument = {
           },
         ],
         responses: {
-          "200": {
-            description: "The paste.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["paste"],
-                  properties: { paste: { $ref: "#/components/schemas/Paste" } },
-                },
-                example: { paste: pasteExample.paste },
-              },
-            },
-          },
-          "404": tokenJsonError(
-            404,
-            "No paste of yours has that id, or it is trashed or expired.",
-            "No paste with that id.",
-          ),
+          "200": pasteResponse("The paste."),
+          "404": noPasteError("No paste of yours has that id, or it is trashed or expired."),
           ...tokenErrors,
         },
       },
@@ -924,34 +830,13 @@ export const openApiDocument = {
         description:
           "Replaces title and all files. Omitted metadata is preserved. Explicit null clears collection/source. Link, expiry, password and burn setting stay unchanged. Records an edit in history. Requires write scope.",
         ...tokenAccess("write"),
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/CaptureUpdate" },
-              example: pasteExample.capture,
-            },
-          },
-        },
+        parameters: [idParameter],
+        requestBody: jsonRequest(ref("CaptureUpdate"), pasteExample.capture),
         responses: {
-          "200": {
-            description: "The updated paste.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  properties: { paste: { $ref: "#/components/schemas/Paste" } },
-                },
-                example: { paste: pasteExample.paste },
-              },
-            },
-          },
+          "200": pasteResponse("The updated paste.", false),
           "400": tokenJsonError(400, "Invalid input.", "Check the paste fields."),
-          "404": tokenJsonError(
-            404,
+          "404": noPasteError(
             "No live paste of yours has that id, or the collection does not exist.",
-            "No paste with that id.",
           ),
           "413": tokenJsonError(
             413,
@@ -968,66 +853,50 @@ export const openApiDocument = {
         description:
           "Changes only the fields sent: visibility, expiry counted from now, a password (null removes it) and burn after read. Title, files and the link stay unchanged. The response says whether a password is set and never returns it. Requires write scope.",
         ...tokenAccess("write"),
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                additionalProperties: false,
-                minProperties: 1,
-                properties: {
-                  visibility: { type: "string", enum: ["private", "unlisted", "public"] },
-                  expiry: { type: "string", enum: ["1h", "1d", "1w", "1m", "1y", "never"] },
-                  password: { type: ["string", "null"], minLength: 1, maxLength: 200 },
-                  burnAfterRead: { type: "boolean" },
-                },
-              },
-              example: { visibility: "unlisted", expiry: "1w" },
+        parameters: [idParameter],
+        requestBody: jsonRequest(
+          obj(
+            {
+              visibility: visibilityEnum,
+              expiry: { type: "string", enum: ["1h", "1d", "1w", "1m", "1y", "never"] },
+              password: { type: ["string", "null"], minLength: 1, maxLength: 200 },
+              burnAfterRead: bool,
             },
-          },
-        },
-        responses: {
-          "200": {
-            description: "The paste without its files, and its sharing settings.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["paste", "settings"],
-                  properties: {
-                    paste: { type: "object" },
-                    settings: {
-                      type: "object",
-                      required: ["visibility", "expiresAt", "passwordProtected", "burnAfterRead"],
-                      properties: {
-                        visibility: { type: "string", enum: ["private", "unlisted", "public"] },
-                        expiresAt: { type: ["string", "null"], format: "date-time" },
-                        passwordProtected: { type: "boolean" },
-                        burnAfterRead: { type: "boolean" },
-                      },
-                    },
-                  },
-                },
-                example: {
-                  paste: pasteFields,
-                  settings: {
-                    visibility: "unlisted",
-                    expiresAt: "2026-11-01T12:00:00.000Z",
-                    passwordProtected: false,
-                    burnAfterRead: false,
-                  },
-                },
-              },
-            },
-          },
-          "400": tokenJsonError(400, "Invalid or empty settings.", "Check the settings."),
-          "404": tokenJsonError(
-            404,
-            "No paste of yours outside the trash has that id.",
-            "No paste with that id.",
+            undefined,
+            { additionalProperties: false, minProperties: 1 },
           ),
+          { visibility: "unlisted", expiry: "1w" },
+        ),
+        responses: {
+          "200": jsonResponse(
+            "The paste without its files, and its sharing settings.",
+            obj(
+              {
+                paste: { type: "object" },
+                settings: obj(
+                  {
+                    visibility: visibilityEnum,
+                    expiresAt: pasteProperties.expiresAt,
+                    passwordProtected: bool,
+                    burnAfterRead: bool,
+                  },
+                  ["visibility", "expiresAt", "passwordProtected", "burnAfterRead"],
+                ),
+              },
+              ["paste", "settings"],
+            ),
+            {
+              paste: pasteFields,
+              settings: {
+                visibility: "unlisted",
+                expiresAt: "2026-11-01T12:00:00.000Z",
+                passwordProtected: false,
+                burnAfterRead: false,
+              },
+            },
+          ),
+          "400": tokenJsonError(400, "Invalid or empty settings.", "Check the settings."),
+          "404": noPasteError("No paste of yours outside the trash has that id."),
           ...tokenErrors,
         },
       },
@@ -1038,32 +907,14 @@ export const openApiDocument = {
         description:
           "Works on live and expired pastes. The link stops working and the paste can be restored from the app until the trash is emptied. The token API never deletes a paste for good. Requires write scope.",
         ...tokenAccess("write"),
-        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+        parameters: [idParameter],
         responses: {
-          "200": {
-            description: "The trashed paste's id and slug.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["trashed"],
-                  properties: {
-                    trashed: {
-                      type: "object",
-                      required: ["id", "slug"],
-                      properties: { id: { type: "string" }, slug: { type: "string" } },
-                    },
-                  },
-                },
-                example: { trashed: { id: pasteExample.paste.id, slug: pasteExample.paste.slug } },
-              },
-            },
-          },
-          "404": tokenJsonError(
-            404,
-            "No paste of yours outside the trash has that id.",
-            "No paste with that id.",
+          "200": jsonResponse(
+            "The trashed paste's id and slug.",
+            obj({ trashed: obj({ id: str, slug: str }, ["id", "slug"]) }, ["trashed"]),
+            { trashed: { id: pasteExample.paste.id, slug: pasteExample.paste.slug } },
           ),
+          "404": noPasteError("No paste of yours outside the trash has that id."),
           ...tokenErrors,
         },
       },
@@ -1076,24 +927,11 @@ export const openApiDocument = {
         description: "Your collections, oldest first, with how many live pastes each holds.",
         ...tokenAccess("read"),
         responses: {
-          "200": {
-            description: "Every collection.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["collections"],
-                  properties: {
-                    collections: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/Collection" },
-                    },
-                  },
-                },
-                example: { collections: [{ slug: "ui", name: "UI", pasteCount: 4 }] },
-              },
-            },
-          },
+          "200": jsonResponse(
+            "Every collection.",
+            obj({ collections: { type: "array", items: ref("Collection") } }, ["collections"]),
+            { collections: [{ slug: "ui", name: "UI", pasteCount: 4 }] },
+          ),
           ...tokenErrors,
         },
       },
@@ -1105,36 +943,13 @@ export const openApiDocument = {
         description:
           "Creates an empty collection and returns its slug. Names are unique per account, and an account holds up to 50 collections. Requires write scope.",
         ...tokenAccess("write"),
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                additionalProperties: false,
-                required: ["name"],
-                properties: { name: { type: "string", minLength: 1, maxLength: 40 } },
-              },
-              example: { name: "Auth recipes" },
-            },
-          },
-        },
+        requestBody: jsonRequest(collectionNameBody, { name: "Auth recipes" }),
         responses: {
-          "201": {
-            description: "The new collection.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["collection"],
-                  properties: { collection: { $ref: "#/components/schemas/Collection" } },
-                },
-                example: {
-                  collection: { slug: "auth-recipes", name: "Auth recipes", pasteCount: 0 },
-                },
-              },
-            },
-          },
+          "201": jsonResponse(
+            "The new collection.",
+            obj({ collection: ref("Collection") }, ["collection"]),
+            { collection: { slug: "auth-recipes", name: "Auth recipes", pasteCount: 0 } },
+          ),
           "400": tokenJsonError(400, "Invalid name.", "Check the name."),
           "409": tokenJsonError(
             409,
@@ -1169,31 +984,17 @@ export const openApiDocument = {
             description: "The collection's slug, as in its URL.",
             schema: { type: "string", examples: ["ui"] },
           },
-          {
-            name: "cursor",
-            in: "query",
-            required: false,
-            description: "`nextCursor` from the previous page.",
-            schema: { type: "string" },
-          },
+          cursorParameter,
         ],
         responses: {
-          "200": {
-            description: "One page of pastes.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["pastes", "nextCursor"],
-                  properties: {
-                    pastes: { type: "array", items: { $ref: "#/components/schemas/Paste" } },
-                    nextCursor: { type: ["string", "null"] },
-                  },
-                },
-                example: { pastes: [pasteExample.paste], nextCursor: null },
-              },
-            },
-          },
+          "200": jsonResponse(
+            "One page of pastes.",
+            obj({ pastes: { type: "array", items: ref("Paste") }, nextCursor: nullStr }, [
+              "pastes",
+              "nextCursor",
+            ]),
+            { pastes: [pasteExample.paste], nextCursor: null },
+          ),
           "400": tokenJsonError(400, "The cursor isn't valid.", "The cursor isn't valid."),
           "404": tokenJsonError(
             404,
@@ -1212,42 +1013,31 @@ export const openApiDocument = {
         description: "Each group's name and how many variables it holds. No values.",
         ...tokenAccess("read"),
         responses: {
-          "200": {
-            description: "Your env groups, most recently pushed first.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["groups"],
-                  properties: {
-                    groups: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        required: ["slug", "variables", "createdAt", "updatedAt"],
-                        properties: {
-                          slug: { type: "string" },
-                          variables: { type: "integer" },
-                          createdAt: { type: "string", format: "date-time" },
-                          updatedAt: { type: "string", format: "date-time" },
-                        },
-                      },
-                    },
-                  },
-                },
-                example: {
-                  groups: [
-                    {
-                      slug: "my-app",
-                      variables: 2,
-                      createdAt: "2026-10-12T09:30:00.000Z",
-                      updatedAt: "2026-10-13T08:02:11.000Z",
-                    },
-                  ],
+          "200": jsonResponse(
+            "Your env groups, most recently pushed first.",
+            obj(
+              {
+                groups: {
+                  type: "array",
+                  items: obj(
+                    { slug: str, variables: int, createdAt: dateTime, updatedAt: dateTime },
+                    ["slug", "variables", "createdAt", "updatedAt"],
+                  ),
                 },
               },
+              ["groups"],
+            ),
+            {
+              groups: [
+                {
+                  slug: "my-app",
+                  variables: 2,
+                  createdAt: "2026-10-12T09:30:00.000Z",
+                  updatedAt: "2026-10-13T08:02:11.000Z",
+                },
+              ],
             },
-          },
+          ),
           ...tokenErrors,
         },
       },
@@ -1262,19 +1052,7 @@ export const openApiDocument = {
         ...tokenAccess("read"),
         parameters: [envGroupParameter],
         responses: {
-          "200": {
-            description: "The group.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["group"],
-                  properties: { group: { $ref: "#/components/schemas/EnvGroup" } },
-                },
-                example: { group: envExample },
-              },
-            },
-          },
+          "200": envGroupResponse("The group."),
           "404": tokenJsonError(
             404,
             "You have no env group by that name.",
@@ -1297,40 +1075,21 @@ export const openApiDocument = {
         ].join("\n"),
         ...tokenAccess("write"),
         parameters: [envGroupParameter],
-        requestBody: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                required: ["variables"],
-                properties: {
-                  variables: { $ref: "#/components/schemas/EnvVariables" },
-                  revision: {
-                    type: "integer",
-                    minimum: 0,
-                    description: "The revision the variables are based on, from a read.",
-                  },
-                },
+        requestBody: jsonRequest(
+          obj(
+            {
+              variables: ref("EnvVariables"),
+              revision: {
+                ...nonNegInt,
+                description: "The revision the variables are based on, from a read.",
               },
-              example: { variables: envExample.variables, revision: envExample.revision - 1 },
             },
-          },
-        },
+            ["variables"],
+          ),
+          { variables: envExample.variables, revision: envExample.revision - 1 },
+        ),
         responses: {
-          "200": {
-            description: "The group, as saved.",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["group"],
-                  properties: { group: { $ref: "#/components/schemas/EnvGroup" } },
-                },
-                example: { group: envExample },
-              },
-            },
-          },
+          "200": envGroupResponse("The group, as saved."),
           "400": tokenJsonError(
             400,
             "A name or value isn't valid, or the group is over its limits.",
@@ -1357,15 +1116,7 @@ export const openApiDocument = {
         ...tokenAccess("write"),
         parameters: [envGroupParameter],
         responses: {
-          "200": {
-            description: "Deleted.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Success" },
-                example: { ok: true },
-              },
-            },
-          },
+          "200": successResponse("Deleted."),
           "404": tokenJsonError(
             404,
             "You have no env group by that name.",
@@ -1383,24 +1134,14 @@ export const openApiDocument = {
         description:
           "Runs a trivial query. Point an uptime check or a container health check at it.",
         responses: {
-          "200": {
-            description: "The server is up and the database answers.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Success" },
-                example: { ok: true },
-              },
+          "200": successResponse("The server is up and the database answers."),
+          "503": jsonResponse(
+            "The database doesn't answer.",
+            obj({ ok: { const: false } }, ["ok"]),
+            {
+              ok: false,
             },
-          },
-          "503": {
-            description: "The database doesn't answer.",
-            content: {
-              "application/json": {
-                schema: { type: "object", required: ["ok"], properties: { ok: { const: false } } },
-                example: { ok: false },
-              },
-            },
-          },
+          ),
         },
       },
     },
@@ -1412,18 +1153,11 @@ export const openApiDocument = {
         description:
           "This reference as an OpenAPI 3.1 document, for generating clients or loading into a tool like Postman.",
         responses: {
-          "200": {
-            description: "The OpenAPI document.",
-            content: {
-              "application/json": {
-                schema: { type: "object" },
-                example: {
-                  openapi: "3.1.0",
-                  info: { title: "Sniptide HTTP API", version: "1.0.0" },
-                },
-              },
-            },
-          },
+          "200": jsonResponse(
+            "The OpenAPI document.",
+            { type: "object" },
+            { openapi: "3.1.0", info: { title: "Sniptide HTTP API", version: "1.0.0" } },
+          ),
         },
       },
     },
@@ -1444,66 +1178,27 @@ export const openApiDocument = {
           },
         ],
         responses: {
-          "200": {
-            description: "Completed, encountered another worker's lock, or disabled.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/JobReport" },
-                example: {
-                  name: "usage",
-                  runId: "b3e950b7-3c5f-4aeb-bb96-fd2ce606e901",
-                  outcome: "completed",
-                  startedAt: 1793268000000,
-                  finishedAt: 1793268000010,
-                  durationMs: 10,
-                  failureCode: null,
-                },
-              },
-            },
-          },
-          "409": {
-            description: "This process is already running this job.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/JobReport" },
-                example: {
-                  name: "usage",
-                  runId: "b3e950b7-3c5f-4aeb-bb96-fd2ce606e901",
-                  outcome: "busy",
-                  startedAt: 1793268000000,
-                  finishedAt: null,
-                  durationMs: null,
-                  failureCode: null,
-                },
-              },
-            },
-          },
-          "500": {
-            description: "The attempt failed. Job-specific retries remain in effect.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/JobReport" },
-                example: {
-                  name: "usage",
-                  runId: "b3e950b7-3c5f-4aeb-bb96-fd2ce606e901",
-                  outcome: "failed",
-                  startedAt: 1793268000000,
-                  finishedAt: 1793268000010,
-                  durationMs: 10,
-                  failureCode: "execution_failed",
-                },
-              },
-            },
-          },
+          "200": jsonResponse(
+            "Completed, encountered another worker's lock, or disabled.",
+            ref("JobReport"),
+            jobReportExample({}),
+          ),
+          "409": jsonResponse(
+            "This process is already running this job.",
+            ref("JobReport"),
+            jobReportExample({ outcome: "busy", finishedAt: null, durationMs: null }),
+          ),
+          "500": jsonResponse(
+            "The attempt failed. Job-specific retries remain in effect.",
+            ref("JobReport"),
+            jobReportExample({ outcome: "failed", failureCode: "execution_failed" }),
+          ),
           "401": textError("The operator bearer token is missing or wrong.", "Unauthorized"),
           "404": {
             description: "METRICS_TOKEN is unset or the job name is unknown.",
             content: {
-              "text/plain": { schema: { type: "string" }, example: "Not found" },
-              "application/json": {
-                schema: { type: "object", properties: { error: { type: "string" } } },
-                example: { error: "Unknown maintenance job." },
-              },
+              "text/plain": { schema: str, example: "Not found" },
+              ...jsonContent(obj({ error: str }), { error: "Unknown maintenance job." }),
             },
           },
         },
@@ -1524,52 +1219,44 @@ export const openApiDocument = {
         ].join("\n"),
         security: [{ metricsToken: [] }],
         responses: {
-          "200": {
-            description: "A snapshot of the metrics.",
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/Metrics" },
-                example: {
-                  uptimeSeconds: 86412.7,
-                  memory: {
-                    rss: 218103808,
-                    heapTotal: 94371840,
-                    heapUsed: 71254016,
-                    external: 4410221,
-                    arrayBuffers: 168402,
-                  },
-                  cpu: { user: 41820000, system: 9120000 },
-                  eventLoop: { p99Ms: 21.3, maxMs: 64.8 },
-                  latencyBucketUpperBoundsMs: [10, 50, 100, 250, 500, 1000, 3000, 10000, null],
-                  metrics: {
-                    "db:select": {
-                      count: 1840,
-                      errors: 0,
-                      sumMs: 6120.4,
-                      maxMs: 212.5,
-                      buckets: [1502, 301, 28, 7, 2, 0, 0, 0, 0],
-                    },
-                  },
-                  maintenance: {
-                    lastRunAt: 1791806400000,
-                    durationMs: 38.2,
-                    batches: 1,
-                    trashed: 3,
-                    expired: 9,
-                    historyRows: 140,
-                    exhausted: true,
-                  },
-                  database: {
-                    bytes: 18874368,
-                    connections: 6,
-                    lock_waiters: 0,
-                    active_connections: 1,
-                  },
-                  purgeBacklog: { pastes: 0 },
-                },
+          "200": jsonResponse("A snapshot of the metrics.", ref("Metrics"), {
+            uptimeSeconds: 86412.7,
+            memory: {
+              rss: 218103808,
+              heapTotal: 94371840,
+              heapUsed: 71254016,
+              external: 4410221,
+              arrayBuffers: 168402,
+            },
+            cpu: { user: 41820000, system: 9120000 },
+            eventLoop: { p99Ms: 21.3, maxMs: 64.8 },
+            latencyBucketUpperBoundsMs: [10, 50, 100, 250, 500, 1000, 3000, 10000, null],
+            metrics: {
+              "db:select": {
+                count: 1840,
+                errors: 0,
+                sumMs: 6120.4,
+                maxMs: 212.5,
+                buckets: [1502, 301, 28, 7, 2, 0, 0, 0, 0],
               },
             },
-          },
+            maintenance: {
+              lastRunAt: 1791806400000,
+              durationMs: 38.2,
+              batches: 1,
+              trashed: 3,
+              expired: 9,
+              historyRows: 140,
+              exhausted: true,
+            },
+            database: {
+              bytes: 18874368,
+              connections: 6,
+              lock_waiters: 0,
+              active_connections: 1,
+            },
+            purgeBacklog: { pastes: 0 },
+          }),
           "401": textError("The bearer token is missing or wrong.", "Unauthorized"),
           "404": textError("`METRICS_TOKEN` isn't set on this server.", "Not found"),
         },
@@ -1622,10 +1309,7 @@ export const openApiDocument = {
         description:
           "What the token may do. Every token can read; write also creates, updates, and deletes account resources.",
       },
-      File: {
-        ...jsonSchema(responseFileSchema),
-        properties: fileProperties,
-      },
+      File: { ...jsonSchema(responseFileSchema), properties: fileProperties },
       CaptureFile: {
         ...jsonSchema(apiCaptureSchema.shape.files.element),
         properties: captureFileProperties,
@@ -1635,10 +1319,7 @@ export const openApiDocument = {
         description:
           "The Git repository and commit the code was captured from. The dirty flag marks changes in the working tree.",
       },
-      Capture: {
-        ...captureInput,
-        properties: captureProperties,
-      },
+      Capture: { ...captureInput, properties: captureProperties },
       CaptureUpdate: {
         ...captureInput,
         description:
@@ -1653,99 +1334,82 @@ export const openApiDocument = {
       },
       PasteSummary: {
         ...jsonSchema(apiPasteSummarySchema),
-        properties: {
-          ...jsonSchema(apiPasteSummarySchema).properties,
-          ...pasteProperties,
-        },
+        properties: { ...jsonSchema(apiPasteSummarySchema).properties, ...pasteProperties },
       },
-      Collection: {
-        type: "object",
-        required: ["slug", "name", "pasteCount"],
-        properties: {
+      Collection: obj(
+        {
           slug: { type: "string", description: "Used as a paste's collection and in links." },
-          name: { type: "string" },
+          name: str,
           pasteCount: { type: "integer", description: "Live pastes in the collection." },
         },
-      },
+        ["slug", "name", "pasteCount"],
+      ),
       Paste: {
         ...pasteInput,
         properties: {
           ...pasteInput.properties,
           ...pasteProperties,
-          files: { type: "array", items: { $ref: "#/components/schemas/File" } },
+          files: { type: "array", items: ref("File") },
         },
       },
-      EnvGroup: {
-        type: "object",
-        required: ["slug", "updatedAt", "revision", "variables"],
-        properties: {
-          slug: { type: "string" },
-          updatedAt: { type: "string", format: "date-time" },
+      EnvGroup: obj(
+        {
+          slug: str,
+          updatedAt: dateTime,
           revision: {
-            type: "integer",
-            minimum: 0,
+            ...nonNegInt,
             description: "Goes up by one with every change to the group.",
           },
-          variables: { $ref: "#/components/schemas/EnvVariables" },
+          variables: ref("EnvVariables"),
         },
-      },
+        ["slug", "updatedAt", "revision", "variables"],
+      ),
       EnvVariables: {
         type: "array",
         maxItems: 500,
         description: "In .env file order. Names are unique.",
-        items: {
-          type: "object",
-          required: ["name", "value"],
-          properties: {
+        items: obj(
+          {
             name: { type: "string", pattern: "^[A-Za-z_][A-Za-z0-9_]{0,255}$" },
             value: { type: "string", description: "Up to 32 KB." },
           },
-        },
+          ["name", "value"],
+        ),
       },
-      Success: {
-        type: "object",
-        required: ["ok"],
-        properties: { ok: { const: true } },
-      },
-      Failure: {
-        type: "object",
-        required: ["ok", "error"],
-        properties: {
+      Success: obj({ ok: { const: true } }, ["ok"]),
+      Failure: obj(
+        {
           ok: { const: false },
           error: { type: "string", description: "A sentence fit to show to a visitor." },
         },
-      },
-      TokenFailure: {
-        type: "object",
-        required: ["ok", "error", "code", "message", "resolution"],
-        properties: {
+        ["ok", "error"],
+      ),
+      TokenFailure: obj(
+        {
           ok: { const: false },
           error: { type: "string", description: "The original human-readable error." },
           code: { type: "string", description: "A broad HTTP error category." },
-          message: { type: "string" },
-          resolution: { type: "string" },
+          message: str,
+          resolution: str,
         },
-      },
-      RevealedPaste: {
-        type: "object",
-        required: ["ok", "title", "files"],
-        properties: {
+        ["ok", "error", "code", "message", "resolution"],
+      ),
+      RevealedPaste: obj(
+        {
           ok: { const: true },
-          title: { type: "string" },
+          title: str,
           files: {
             type: "array",
             description: "In the order the owner arranged them.",
-            items: {
-              type: "object",
-              required: ["name", "language", "content"],
-              properties: {
+            items: obj(
+              {
                 name: { type: "string", examples: ["deploy.sh"] },
                 language: {
                   type: "string",
                   description: "The language the owner chose, as used for highlighting.",
                   examples: ["bash"],
                 },
-                content: { type: "string" },
+                content: str,
                 lines: {
                   type: "array",
                   description:
@@ -1753,69 +1417,150 @@ export const openApiDocument = {
                   items: { type: "array" },
                 },
               },
-            },
+              ["name", "language", "content"],
+            ),
           },
-          author: {
-            type: "object",
-            required: ["id", "username", "handle", "image"],
-            properties: {
+          author: obj(
+            {
               id: { type: "string", description: "The account id." },
-              username: { type: "string" },
+              username: str,
               handle: {
-                type: ["string", "null"],
+                ...nullStr,
                 description: "The profile handle, or null when the account has no profile.",
               },
               image: {
-                type: ["string", "null"],
+                ...nullStr,
                 description: "The profile picture as a data URL, or null when there is none.",
               },
             },
-          },
+            ["id", "username", "handle", "image"],
+          ),
           updatedAt: { type: "number", description: "Milliseconds since the epoch." },
           expiresAt: {
-            type: ["number", "null"],
+            ...nullNum,
             description: "Milliseconds since the epoch, or null when the paste doesn't expire.",
           },
-          views: { type: "integer" },
+          views: int,
           burned: {
             type: "boolean",
             description:
               "Whether this reveal deleted the paste, which is true for every burn-after-read paste.",
           },
         },
-      },
-      JobReport: {
-        type: "object",
-        required: [
-          "name",
-          "runId",
-          "outcome",
-          "startedAt",
-          "finishedAt",
-          "durationMs",
-          "failureCode",
-        ],
-        properties: {
-          name: { type: "string" },
-          runId: { type: ["string", "null"] },
+        ["ok", "title", "files"],
+      ),
+      JobReport: obj(
+        {
+          name: str,
+          runId: nullStr,
           outcome: {
             type: "string",
             enum: ["completed", "contended", "failed", "busy", "disabled"],
           },
-          startedAt: { type: ["number", "null"], description: "Unix time in milliseconds." },
-          finishedAt: { type: ["number", "null"], description: "Unix time in milliseconds." },
-          durationMs: { type: ["number", "null"] },
+          startedAt: { ...nullNum, description: "Unix time in milliseconds." },
+          finishedAt: { ...nullNum, description: "Unix time in milliseconds." },
+          durationMs: nullNum,
           failureCode: {
-            type: ["string", "null"],
+            ...nullStr,
             enum: ["execution_failed", "work_failed", null],
           },
         },
-      },
-      Metrics: {
-        type: "object",
-        description:
-          "Shaped for a monitoring script, not a stable contract: fields can be added between releases.",
-        required: [
+        ["name", "runId", "outcome", "startedAt", "finishedAt", "durationMs", "failureCode"],
+      ),
+      Metrics: obj(
+        {
+          uptimeSeconds: num,
+          memory: {
+            type: "object",
+            description: "Node's `process.memoryUsage()`, in bytes.",
+            additionalProperties: num,
+          },
+          cpu: {
+            type: "object",
+            description: "Node's `process.cpuUsage()`, in microseconds.",
+            additionalProperties: num,
+          },
+          eventLoop: obj({ p99Ms: num, maxMs: num }, ["p99Ms", "maxMs"]),
+          latencyBucketUpperBoundsMs: {
+            type: "array",
+            description:
+              "Upper bound of each latency bucket in milliseconds; `null` is the last, open one.",
+            items: nullNum,
+          },
+          metrics: {
+            type: "object",
+            description: "Timings by name (routes, actions and database calls).",
+            additionalProperties: obj(
+              {
+                count: int,
+                errors: int,
+                sumMs: num,
+                maxMs: num,
+                buckets: {
+                  type: "array",
+                  description:
+                    "Calls per latency bucket, in the order of `latencyBucketUpperBoundsMs`.",
+                  items: int,
+                },
+              },
+              ["count", "errors", "sumMs", "maxMs", "buckets"],
+            ),
+          },
+          maintenance: {
+            type: "object",
+            description: "Results of the last background maintenance run.",
+            additionalProperties: { type: ["number", "boolean"] },
+          },
+          maintenanceJobs: obj(
+            {
+              scope: { const: "process" },
+              resetsOnRestart: { const: true },
+              jobs: {
+                type: "object",
+                additionalProperties: obj({
+                  running: bool,
+                  enabled: bool,
+                  overdue: bool,
+                  lastSucceededAt: nullNum,
+                  lastFailedAt: nullNum,
+                  lastStartedAt: nullNum,
+                  lastFinishedAt: nullNum,
+                  lastFailureCode: nullStr,
+                  lastOutcome: nullStr,
+                  intervalMs: num,
+                  nextDueAt: nullNum,
+                  runId: nullStr,
+                  durationMs: nullNum,
+                }),
+              },
+            },
+            undefined,
+            {
+              description:
+                "Per-process attempts, last success/failure, and overdue state. Resets on restart. Disabled jobs are not overdue; contention does not advance success.",
+            },
+          ),
+          database: obj(
+            {
+              bytes: { type: "number", description: "Size of the database." },
+              connections: int,
+              lock_waiters: { type: "integer", description: "Connections waiting on a lock." },
+              active_connections: { type: "integer", description: "Connections running a query." },
+            },
+            ["bytes", "connections", "lock_waiters", "active_connections"],
+          ),
+          purgeBacklog: obj(
+            {
+              pastes: {
+                type: "integer",
+                description:
+                  "Pastes deleted or expired over 30 days ago that haven't been purged yet.",
+              },
+            },
+            ["pastes"],
+          ),
+        },
+        [
           "uptimeSeconds",
           "memory",
           "cpu",
@@ -1826,107 +1571,11 @@ export const openApiDocument = {
           "database",
           "purgeBacklog",
         ],
-        properties: {
-          uptimeSeconds: { type: "number" },
-          memory: {
-            type: "object",
-            description: "Node's `process.memoryUsage()`, in bytes.",
-            additionalProperties: { type: "number" },
-          },
-          cpu: {
-            type: "object",
-            description: "Node's `process.cpuUsage()`, in microseconds.",
-            additionalProperties: { type: "number" },
-          },
-          eventLoop: {
-            type: "object",
-            required: ["p99Ms", "maxMs"],
-            properties: { p99Ms: { type: "number" }, maxMs: { type: "number" } },
-          },
-          latencyBucketUpperBoundsMs: {
-            type: "array",
-            description:
-              "Upper bound of each latency bucket in milliseconds; `null` is the last, open one.",
-            items: { type: ["number", "null"] },
-          },
-          metrics: {
-            type: "object",
-            description: "Timings by name (routes, actions and database calls).",
-            additionalProperties: {
-              type: "object",
-              required: ["count", "errors", "sumMs", "maxMs", "buckets"],
-              properties: {
-                count: { type: "integer" },
-                errors: { type: "integer" },
-                sumMs: { type: "number" },
-                maxMs: { type: "number" },
-                buckets: {
-                  type: "array",
-                  description:
-                    "Calls per latency bucket, in the order of `latencyBucketUpperBoundsMs`.",
-                  items: { type: "integer" },
-                },
-              },
-            },
-          },
-          maintenance: {
-            type: "object",
-            description: "Results of the last background maintenance run.",
-            additionalProperties: { type: ["number", "boolean"] },
-          },
-          maintenanceJobs: {
-            type: "object",
-            description:
-              "Per-process attempts, last success/failure, and overdue state. Resets on restart. Disabled jobs are not overdue; contention does not advance success.",
-            properties: {
-              scope: { const: "process" },
-              resetsOnRestart: { const: true },
-              jobs: {
-                type: "object",
-                additionalProperties: {
-                  type: "object",
-                  properties: {
-                    running: { type: "boolean" },
-                    enabled: { type: "boolean" },
-                    overdue: { type: "boolean" },
-                    lastSucceededAt: { type: ["number", "null"] },
-                    lastFailedAt: { type: ["number", "null"] },
-                    lastStartedAt: { type: ["number", "null"] },
-                    lastFinishedAt: { type: ["number", "null"] },
-                    lastFailureCode: { type: ["string", "null"] },
-                    lastOutcome: { type: ["string", "null"] },
-                    intervalMs: { type: "number" },
-                    nextDueAt: { type: ["number", "null"] },
-                    runId: { type: ["string", "null"] },
-                    durationMs: { type: ["number", "null"] },
-                  },
-                },
-              },
-            },
-          },
-          database: {
-            type: "object",
-            required: ["bytes", "connections", "lock_waiters", "active_connections"],
-            properties: {
-              bytes: { type: "number", description: "Size of the database." },
-              connections: { type: "integer" },
-              lock_waiters: { type: "integer", description: "Connections waiting on a lock." },
-              active_connections: { type: "integer", description: "Connections running a query." },
-            },
-          },
-          purgeBacklog: {
-            type: "object",
-            required: ["pastes"],
-            properties: {
-              pastes: {
-                type: "integer",
-                description:
-                  "Pastes deleted or expired over 30 days ago that haven't been purged yet.",
-              },
-            },
-          },
+        {
+          description:
+            "Shaped for a monitoring script, not a stable contract: fields can be added between releases.",
         },
-      },
+      ),
     },
   },
 } as const
