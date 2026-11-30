@@ -1,9 +1,11 @@
 import { notFound, redirect } from "next/navigation"
 import { getLocale, getTranslations } from "next-intl/server"
 import { CodeBlock } from "@/components/paste/code-block"
+import { MarkdownBlock } from "@/components/paste/markdown-block"
 import { PrintToolbar } from "@/components/paste/print-toolbar"
 import { byteLength, formatBytes, formatDateTime, lineCount } from "@/lib/format"
 import { highlightFiles } from "@/lib/highlight/highlight"
+import { isMarkdownLanguage } from "@/lib/markdown/parse"
 import { getLanguage } from "@/lib/pastes/languages"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { readSharedPaste } from "@/lib/pastes/store"
@@ -71,12 +73,20 @@ export default async function Page({ params }: PageProps<"/[slug]/print">) {
               })}
             </span>
           </h2>
-          <CodeBlock
-            content={file.content}
-            highlighted={file.lines}
-            wrap
-            className="overflow-visible rounded-lg border border-border px-4 py-3"
-          />
+          {isMarkdownLanguage(file.language) ? (
+            <MarkdownBlock
+              content={file.content}
+              codeHighlights={file.markdownCode}
+              className="rounded-lg border border-border px-5 py-4"
+            />
+          ) : (
+            <CodeBlock
+              content={file.content}
+              highlighted={file.lines}
+              wrap
+              className="overflow-visible rounded-lg border border-border px-4 py-3"
+            />
+          )}
         </section>
       ))}
     </main>

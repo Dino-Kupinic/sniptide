@@ -31,6 +31,8 @@
     "donTWrapLines": "Don't wrap lines",
     "wrapLines": "Wrap lines",
     "viewRaw": "View raw",
+    "viewSource": "View source",
+    "viewRendered": "View rendered",
     "download": "Download",
     "copied": "Copied",
     "open": "Open",
