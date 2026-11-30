@@ -204,6 +204,12 @@ const schema = z.object({
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: origin.default("https://us.i.posthog.com"),
 
+  // Edge caching of public paste views (lib/edge-cache.ts). The proxy reads EDGE_CACHE_TTL from
+  // the environment itself; it is validated here so a typo fails at startup.
+  EDGE_CACHE_TTL: z.coerce.number().int().min(0).max(86_400).default(0),
+  CLOUDFLARE_ZONE_ID: z.string().trim().min(1).optional(),
+  CLOUDFLARE_API_TOKEN: z.string().trim().min(1).optional(),
+
   LINEAR_API_KEY: z.string().optional(),
   LINEAR_TEAM_ID: z.string().optional(),
   LINEAR_PROJECT_ID: z.string().optional(),
@@ -430,6 +436,14 @@ function parseConfig(env: Record<string, string | undefined>) {
       enabled: value.TELEMETRY === "on",
       id: value.TELEMETRY_ID,
       deployment: value.TELEMETRY_DEPLOYMENT,
+    },
+    // Purging needs both Cloudflare values; without them cached views expire after the TTL.
+    edgeCache: {
+      ttl: value.EDGE_CACHE_TTL,
+      purge:
+        value.CLOUDFLARE_ZONE_ID && value.CLOUDFLARE_API_TOKEN
+          ? { zoneId: value.CLOUDFLARE_ZONE_ID, token: value.CLOUDFLARE_API_TOKEN }
+          : undefined,
     },
     analytics: value.POSTHOG_KEY
       ? { key: value.POSTHOG_KEY, host: value.POSTHOG_HOST.replace(/\/$/, "") }
