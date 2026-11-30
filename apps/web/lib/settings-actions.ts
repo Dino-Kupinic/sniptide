@@ -70,7 +70,7 @@ export async function updateProfile(input: z.input<typeof profileSchema>): Promi
   }
 
   const result = await updateUser(body)
-  if (result.ok && renamed && previous) await moveCustomLinks(session.user.id, previous, username)
+  if (result.ok && renamed && previous) await moveCustomLinks(session.user.id)
   return result
 }
 
