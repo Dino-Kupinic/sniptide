@@ -1595,6 +1595,7 @@ export const internalRoutes = [
   "/api/oauth/token",
   "/api/agent-share/[...path]",
   "/[slug]/copy",
+  "/[slug]/view",
   "/[slug]/preview",
   "/analytics/export",
   "/api/[[...path]]",
@@ -1606,6 +1607,8 @@ export const internalRoutes = [
   "/api/integrations/[provider]/callback",
   // Slack's signed link_shared events, for link previews (lib/integrations/slack-unfurl.ts).
   "/api/integrations/[provider]/events",
+  // Images in emails written in the admin app (apps/admin), loaded by mail clients.
+  "/api/email-images/[file]",
   "/api/favicon",
   "/api/notifications",
   "/api/notifications/unsubscribe",

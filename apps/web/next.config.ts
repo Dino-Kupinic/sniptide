@@ -67,6 +67,20 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       {
+        // Per-pull-request preview deployments (pr-<number>.<domain>, or <number>.preview.<domain>
+        // from a PREVIEW_URL_TEMPLATE) are for reviewers. Every response, including the API and
+        // static files, asks search engines to keep them out. The host is read per request, so one
+        // image serves both previews and production.
+        source: "/:path*",
+        has: [{ type: "host", value: "(pr-.*|[0-9]+\\..*)" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }],
+      },
+      {
+        // The API description stays reachable for agents and tools and out of search results.
+        source: "/api/openapi.json",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
         source: framedPath,
         headers: [
           { key: "Content-Security-Policy", value: contentSecurityPolicy("'none'") },

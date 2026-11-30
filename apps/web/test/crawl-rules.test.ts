@@ -4,6 +4,7 @@ import robots from "@/app/robots"
 import { previewMetadata } from "@/lib/pastes/preview"
 import { DAY } from "@/lib/time"
 import { proxy } from "@/proxy"
+import nextConfig from "../next.config"
 
 const demoMode = process.env.DEMO_MODE
 const edition = process.env.SNIPTIDE_EDITION
@@ -94,4 +95,22 @@ test("public pastes from accounts under a week old stay out of search", () => {
     "https://sniptide.com",
   )
   expect(weekOld).not.toHaveProperty("robots")
+})
+
+test("preview hosts and the OpenAPI document send noindex", async () => {
+  const rules = (await nextConfig.headers?.()) ?? []
+  const tags = (path: string, host: string) =>
+    rules
+      .filter((rule) => {
+        const hostRule = rule.has?.find((item) => item.type === "host")
+        if (hostRule && !new RegExp(`^${hostRule.value}$`).test(host)) return false
+        return rule.source === "/:path*" || rule.source === path
+      })
+      .flatMap((rule) => rule.headers)
+      .filter((header) => header.key === "X-Robots-Tag")
+      .map((header) => header.value)
+  expect(tags("/sign-in", "pr-12.sniptide.com")).toEqual(["noindex, nofollow, noarchive"])
+  expect(tags("/sign-in", "12.preview.sniptide.com")).toEqual(["noindex, nofollow, noarchive"])
+  expect(tags("/sign-in", "app.sniptide.com")).toEqual([])
+  expect(tags("/api/openapi.json", "app.sniptide.com")).toEqual(["noindex"])
 })

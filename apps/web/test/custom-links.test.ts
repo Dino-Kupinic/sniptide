@@ -1,5 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+import { user } from "@workspace/db/schema"
+import { eq } from "drizzle-orm"
 import { NextRequest } from "next/server"
+import { getDb } from "@/lib/db"
 import { getPaste, moveCustomLinks } from "@/lib/pastes/store"
 import { proxy } from "@/proxy"
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
@@ -63,16 +66,27 @@ describeDb("handle changes", () => {
 
   test("move the owner's custom links to the new handle and nothing else", async () => {
     await seedPaste({ slug: "@old_name/notes", owner: "owner" })
-    await seedPaste({ slug: "@oldXname/notes", owner: "owner" })
+    await seedPaste({ slug: "@new_name/kept", owner: "owner" })
+    await seedPaste({ slug: "@newXname/escaped", owner: "owner" })
     await seedPaste({ slug: "Ab3xY9qr", owner: "owner" })
     await seedPaste({ slug: "@old_name/theirs", owner: "other" })
 
-    expect(await moveCustomLinks("owner", "old_name", "new")).toBe(1)
-    expect(await getPaste("@new/notes")).not.toBeNull()
+    await getDb().update(user).set({ username: "new_name" }).where(eq(user.id, "owner"))
+    expect(await moveCustomLinks("owner")).toBe(2)
+    expect(await getPaste("@new_name/notes")).not.toBeNull()
+    expect(await getPaste("@new_name/kept")).not.toBeNull()
+    expect(await getPaste("@new_name/escaped")).not.toBeNull()
     expect(await getPaste("@old_name/notes")).toBeNull()
-    expect(await getPaste("@oldXname/notes")).not.toBeNull()
     expect(await getPaste("Ab3xY9qr")).not.toBeNull()
     signInAs("other")
     expect(await getPaste("@old_name/theirs")).not.toBeNull()
+  })
+
+  test("leave a link where it is when the new handle already holds its name", async () => {
+    await seedPaste({ slug: "@old_name/notes", owner: "owner" })
+    await seedPaste({ slug: "@older/notes", owner: "owner" })
+    await getDb().update(user).set({ username: "new_name" }).where(eq(user.id, "owner"))
+    expect(await moveCustomLinks("owner")).toBe(1)
+    expect(await getPaste("@new_name/notes")).not.toBeNull()
   })
 })

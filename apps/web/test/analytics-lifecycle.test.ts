@@ -33,6 +33,9 @@ globalThis.window = {
     removeItem() { sdkConsent = "pending" },
   },
   addEventListener() {},
+  // The component starts analytics when the page is idle; here that is at once.
+  requestIdleCallback(callback) { callback(); return 1 },
+  cancelIdleCallback() {},
   history: {
     state: null,
     replaceState(state, title, url) {
@@ -229,6 +232,28 @@ await cleaned
 assert.equal(sdkLoads, 0)
 assert.deepEqual(captures, [])
 assert.equal(href, "https://app.test/dashboard")
+`)
+})
+
+test("the component waits for an idle page before loading configuration", async () => {
+  await scenario(`${componentSetup}
+let idle
+let cancelled = false
+window.requestIdleCallback = (callback) => { idle = callback; return 7 }
+window.cancelIdleCallback = (handle) => { cancelled = handle === 7 }
+let configCalls = 0
+globalThis.fetch = async () => {
+  configCalls++
+  return new Response(null, { status: 204 })
+}
+Analytics()
+const cleanup = effect()
+assert.equal(configCalls, 0)
+idle()
+await cleaned
+assert.equal(configCalls, 1)
+cleanup()
+assert.equal(cancelled, true)
 `)
 })
 

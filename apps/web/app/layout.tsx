@@ -25,7 +25,7 @@ const fontSans = Inter({
 })
 
 const fontMono = localFont({
-  src: "../../../packages/ui/src/fonts/PaperMono[wght].ttf",
+  src: "../../../packages/ui/src/fonts/PaperMono-Variable.woff2",
   weight: "100 800",
   variable: "--font-mono",
 })

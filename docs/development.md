@@ -714,6 +714,11 @@ The link comes from the `PREVIEW_URL_TEMPLATE` repository variable when it is se
 `https://{{pr_id}}.preview.sniptide.com`. Otherwise it comes from the preview domain Coolify
 reports, or from the preview application's domain and its preview URL template.
 
+Every response from a preview host, whose first label is `pr-<number>` or just the number, carries
+`X-Robots-Tag: noindex, nofollow, noarchive`. `apps/web/next.config.ts` matches the host, so the
+same image serves production without the header. Nothing in the app or the website links to a
+preview host.
+
 ## Revision comparison performance
 
 The browser compares at most 250,000 pairs of lines when displaying revision history.
