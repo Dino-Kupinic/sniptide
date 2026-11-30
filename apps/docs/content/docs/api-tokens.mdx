@@ -82,7 +82,8 @@ Paths are relative to `/api/v1`. `{id}` accepts a paste's id or its link.
 | Replace or delete an env group | `PUT /env/{group}`, `DELETE /env/{group}` | write |
 
 Open `/docs/api` on your instance for the full request and response schemas. Download the
-OpenAPI document from `/api/openapi.json`.
+OpenAPI document from `/api/openapi.json`. The document answers with `X-Robots-Tag: noindex`, so
+search engines leave it out of results while tools and agents can still fetch it.
 
 Behavior to know before you write data:
 

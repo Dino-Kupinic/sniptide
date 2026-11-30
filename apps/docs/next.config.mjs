@@ -46,7 +46,15 @@ const config = {
     inlineCss: true,
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }]
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        // Markdown copies of the pages stay reachable for agents and "Copy page", and search
+        // engines list the HTML pages instead.
+        source: "/llms.mdx/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ]
   },
 }
 
