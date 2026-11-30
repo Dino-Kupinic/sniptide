@@ -1,5 +1,4 @@
 import { initials } from "@/lib/format"
-import { viewerStorage } from "@/lib/mock-data"
 
 // The signed-in account as the shell shows it.
 export interface ViewerSummary {
@@ -9,8 +8,6 @@ export interface ViewerSummary {
   username: string | null
   image: string | null
   initials: string
-  storageUsedMb: number
-  storageLimitMb: number
 }
 
 interface SessionUser {
@@ -22,7 +19,7 @@ interface SessionUser {
   image?: string | null
 }
 
-// Builds the shell's viewer from the signed-in user. Storage stays mocked until pastes exist.
+// Builds the shell's viewer from the signed-in user.
 export function viewerFromUser(user: SessionUser): ViewerSummary {
   const name = user.name || user.displayUsername || user.username || user.email
 
@@ -33,7 +30,6 @@ export function viewerFromUser(user: SessionUser): ViewerSummary {
     username: user.username ?? null,
     image: user.image ?? null,
     initials: initials(name),
-    ...viewerStorage,
   }
 }
 
