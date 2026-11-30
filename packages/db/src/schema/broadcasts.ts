@@ -2,7 +2,7 @@
 // A row exists exactly while the account wants these emails. Keeping the address lets an email
 // change or account deletion find the contact to move or remove.
 import { sql } from "drizzle-orm"
-import { integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+import { bytea, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 
 export const broadcastSubscription = pgTable("broadcast_subscription", {
@@ -38,3 +38,24 @@ export const broadcast = pgTable("broadcast", {
   providerId: text("provider_id"),
   recipients: integer("recipients"),
 })
+
+// An image uploaded in the admin app's editor for one broadcast. The app serves it publicly at
+// /api/email-images/<id>-<width>x<height>.<ext>, because mail clients load images from the
+// recipient's device and block data URIs. Ids are random, so an image can't be found by guessing.
+// Deleting a draft deletes its images; a sent broadcast can't be deleted, so its images stay.
+export const broadcastImage = pgTable(
+  "broadcast_image",
+  {
+    id: text("id").primaryKey(),
+    broadcastId: text("broadcast_id")
+      .notNull()
+      .references(() => broadcast.id, { onDelete: "cascade" }),
+    // "image/png", "image/jpeg" or "image/gif", read from the file's first bytes.
+    contentType: text("content_type").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: bytea("bytes").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("broadcast_image_broadcast_id_idx").on(table.broadcastId)],
+)
