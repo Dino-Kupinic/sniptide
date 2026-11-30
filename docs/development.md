@@ -7,9 +7,9 @@ Follow [AGENTS.md](../AGENTS.md) for Linear, branch naming, and cleanup.
 
 ```bash
 bun install
-cp apps/web/.env.example apps/web/.env.local   # then set BETTER_AUTH_SECRET
-printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > .env
-docker compose up -d db                        # local Postgres on localhost:5432
+bun run setup                  # creates .env and apps/web/.env.local with a generated BETTER_AUTH_SECRET
+bun run doctor                 # checks Bun/Node versions, env files, and local Postgres
+docker compose up -d db        # local Postgres on localhost:5432
 bun dev
 ```
 
@@ -29,6 +29,7 @@ suite, the required `Tests` check passes only when both matrix jobs pass.
 ## Workspace
 
 - `apps/web`: Next.js app, auth route at `app/api/auth/[...all]`, health check at `app/api/health`
+- `apps/admin`: internal operator app for moderation, abuse review, account limits, and Resend broadcasts (port `3002`); see `apps/admin/README.md`
 - `apps/docs`: the documentation site (Next.js and Fumadocs, MDX in `content/docs`); see
   `apps/docs/README.md`
 - `apps/extension`: Sniptide for Chrome, a Manifest V3 extension that saves a selection as a paste.
@@ -48,6 +49,7 @@ suite, the required `Tests` check passes only when both matrix jobs pass.
   and response-size rules the CLI and MCP server call an instance with, and the `.env` parser the CLI
   and the web app share
 - `packages/db`: Drizzle schema, Postgres client and migrations
+- `packages/email`: shared React Email frame, theme, Resend client, and broadcast topics used by `apps/web` and `apps/admin`
 - `packages/oauth-client`: the OAuth 2.1 flow with PKCE that the browser extension and the VS Code
   extension sign in with, the session that stores and renews their tokens, and a stand-in instance
   for their tests
@@ -73,8 +75,8 @@ by the lint configuration. Node types stay on major version 24 to match Docker a
 | Token API | `apps/web/app/api/v1`, `apps/web/lib/api` | `apps/web/test/api-v1.test.ts`, `cli-roundtrip.test.ts` |
 | Shared wire contracts | `packages/contracts/src` | `bun run test:contracts`, CLI contract tests, MCP tests, and web API tests |
 | Documentation site | `apps/docs` | `bun run test:docs` |
-| CLI capture and restore | `packages/cli/src`, `packages/cli/API.md` | `bun run test:contracts` | Base URL validation and the size-capped response reader | Installed dependencies |
-| `bun run test:cli` |
+| Admin console and moderation tools | `apps/admin` | `bun run test:admin` |
+| CLI capture and restore | `packages/cli/src`, `packages/cli/API.md` | `bun run test:cli` |
 | SDKs | `packages/sdk/src`, `packages/sdk-python/sniptide` | `bun run test:sdk` |
 | Browser extension | `apps/extension/src`, with the session and paste rules in `src/lib` | `bun run test:extension`, then load `apps/extension/dist` in Chrome |
 | VS Code extension | `apps/vscode/src`, with the session, share and analytics rules in `src/lib` | `bun run test:vscode`, then press F5 in `apps/vscode` or install the `.vsix` |
@@ -88,7 +90,7 @@ by the lint configuration. Node types stay on major version 24 to match Docker a
 | Shared components and theme | `packages/ui/src` | Typecheck, browser checks, and package consumer checks |
 | Routes and API documentation | `apps/web/lib/openapi.ts` | `apps/web/test/openapi.test.ts` |
 | Translations | `apps/web/messages`, `apps/web/lib/i18n` | `apps/web/test/i18n.test.ts`, `action-errors.test.ts` |
-| Emails | `apps/web/lib/email`, previews in `apps/web/emails` | `apps/web/test/email-templates.test.ts`, `notification-delivery.test.ts` |
+| Emails | `apps/web/lib/email`, `packages/email/src`, previews in `apps/web/emails` | `apps/web/test/email-templates.test.ts`, `notification-delivery.test.ts` |
 
 Use `rg --files` to locate files and `rg` to find callers. Check the current branch before
 changing a contract. Newer branches can have different owners and exports.
@@ -180,11 +182,11 @@ read the files as text and don't compile them.
 The schema lives in `packages/db/src/schema`. After changing it:
 
 ```bash
-bun --filter @workspace/db db:generate   # drizzle-kit writes packages/db/migrations/<timestamp>_<name>/
+bun run db:generate   # drizzle-kit writes packages/db/migrations/<timestamp>_<name>/
 ```
 
 The next start of the app (locally or in production) applies the new migration.
-`bun --filter @workspace/db db:migrate` applies them without starting the app. Both entry points acquire the same Postgres advisory
+`bun run db:migrate` applies them without starting the app. Both entry points acquire the same Postgres advisory
 lock before reading migration state, so simultaneous app starts and manual migrations run in
 sequence. A failure rolls back the migration transaction and releases the lock. Auth tables are
 generated from better-auth's core schema (`packages/db/src/schema/auth.ts`); regenerate them when
@@ -261,20 +263,28 @@ Run these commands from the repository root:
 
 | Command | What it verifies | Requirements |
 | --- | --- | --- |
+| `bun run doctor` | Bun/Node versions, `.env` and `apps/web/.env.local` secrets, local Postgres reachability, and optional tools (`--json` for agents) | Installed dependencies |
+| `bun run fix` | Applies Biome formatting, import sorting, and safe lint fixes across the workspace | Installed dependencies |
 | `bun run check` | Biome formatting, lint, import order, and workspace types. A lint warning fails it like an error | Installed dependencies |
 | `bun run check:unused` | Unused files, exports and exported types, plus everything `check:deps` covers | Installed dependencies |
 | `bun run check:deps` | Unused dependency declarations and undeclared package or binary usage | Installed dependencies |
 | `bun run audit:deps` | Known advisories in the complete dependency lockfile | Access to the npm advisory service |
+| `bun run test:contracts` | Shared wire contracts, base URL validation, `.env` parsing, and size-capped response reading | Installed dependencies |
 | `bun run test:cli` | CLI behavior through its built Node executable | Node and temporary loopback HTTP listeners |
 | `bun run test:mcp` | MCP tool schemas and transports | Temporary loopback HTTP listeners |
+| `bun run test:sdk` | TypeScript and Python SDK tests | Installed dependencies and Python 3 |
 | `bun run test:extension` | The shared OAuth flow and the browser extension's token renewal and paste rules against a stand-in instance | Installed dependencies |
 | `bun run test:vscode` | The VS Code extension's sessions, share options, paste rules and analytics against a stand-in instance | Installed dependencies |
+| `bun run test:raycast` | Raycast extension typecheck, lint, formatting, unit tests, and build | npm dependencies in `plugins/raycast` |
 | `bun run test:docs` | Documentation site metadata, structured data, links, and drift against the code | Installed dependencies |
+| `bun run test:admin` | Admin console moderation and broadcast tests | Installed dependencies |
+| `bun run test:scripts` | Release, deploy, CI planner, setup, and doctor scripts under `scripts/` | Node 24+ |
 | `bun run test:web` | Web unit tests and available integration tests | `TEST_DATABASE_URL` for database coverage |
 | `bun run test:web:unit` | Non-database web cases and Node admission tests; ignores ambient database URLs | Installed dependencies and loopback listeners |
 | `bun run test:web:integration` | Web cases with required database coverage and Node admission tests | A valid dedicated `TEST_DATABASE_URL` |
-| `bun run test` | CLI, MCP, docs, web, SDK, browser extension, then VS Code extension tests in separate processes | Same requirements as the individual suites |
+| `bun run test` | Contracts, CLI, MCP, docs, web, admin, SDK, browser extension, VS Code extension, and Raycast tests in separate processes | Same requirements as the individual suites |
 | `bun run build` | Production workspace builds | Installed dependencies |
+| `bun run verify:changed` | `check`, `check:unused`, and only the test suites affected by the current Git diff (`--dry-run`, `--json`, `--base <ref>`) | Same requirements as selected suites |
 | `bun run verify` | `check`, then `check:unused`, then `test`, then the docs build: the local gate before a pull request | Same requirements as `test` |
 | `bun run test:e2e` | Browser behavior | Chromium and a dedicated `E2E_DATABASE_URL` |
 
@@ -341,8 +351,7 @@ Add new scripts to the workspace entry points instead of ignoring their dependen
 `bun run check:unused` runs all of Knip and is part of `bun run verify` and CI. It fails on a file
 nothing imports and on an export no other file uses. Delete the code, or drop `export` when only
 its own file uses it. A file that a script, a Dockerfile or a test runner starts by path is an
-entry point in `knip.jsonc`. The vendored dither code in `apps/web/lib/dither` keeps the exports
-it ships with.
+entry point in `knip.jsonc`.
 
 Dependabot opens weekly dependency update PRs. Better Auth and its adapters update together, as
 do Next.js and React. Major upgrades outside those groups stay separate from routine updates.
