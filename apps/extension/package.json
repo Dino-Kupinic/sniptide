@@ -26,11 +26,11 @@
   "devDependencies": {
     "@tailwindcss/postcss": "catalog:ui",
     "@types/bun": "catalog:tooling",
-    "@types/chrome": "^0.3.7",
+    "@types/chrome": "^0.3.9",
     "@types/react": "catalog:tooling",
     "@types/react-dom": "catalog:tooling",
     "@workspace/typescript": "workspace:*",
-    "postcss": "^8.5.32",
+    "postcss": "^8.5.34",
     "tailwindcss": "catalog:ui",
     "typescript": "catalog:tooling"
   }
