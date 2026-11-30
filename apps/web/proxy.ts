@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { RETURN_TO_HEADER } from "@/lib/auth-redirect"
+import { cdnCacheHeaders, EDGE_CACHE_HEADER, edgeCacheTtl, isEdgeCacheable } from "@/lib/edge-cache"
 import { hasFeature, shareUrlForEdition } from "@/lib/edition"
 import { ROUTE_SEPARATOR } from "@/lib/pastes/links"
 
@@ -19,8 +20,39 @@ function customLinkRoute(path: string, prefix: "" | "/pastes") {
 // The flags are read at runtime, after next.config.ts headers are fixed at build time.
 const demoFlag = /^(?:true|1|yes|on)$/i
 
+// The app's own pages and routes, as opposed to share links and their views.
+function isAppPath(path: string) {
+  return /^\/(?:abuse|api|\.well-known|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/.test(
+    path,
+  )
+}
+
+// Whether the request asks for Markdown: the agent view of a share link.
+function acceptsMarkdown(request: NextRequest) {
+  return (request.headers.get("accept") ?? "").split(",").some((range) => {
+    const [type, ...parameters] = range.trim().toLowerCase().split(";")
+    return (
+      type === "text/markdown" &&
+      !parameters.some((parameter) => /^q=0(?:\.0*)?$/.test(parameter.trim()))
+    )
+  })
+}
+
 export function proxy(request: NextRequest) {
-  const response = route(request)
+  // The page trusts EDGE_CACHE_HEADER only from here, so a visitor's own copy is dropped.
+  const forwarded = new Headers(request.headers)
+  forwarded.delete(EDGE_CACHE_HEADER)
+  const ttl = edgeCacheTtl()
+  const cacheable =
+    !acceptsMarkdown(request) &&
+    !isAppPath(request.nextUrl.pathname) &&
+    isEdgeCacheable(request, ttl)
+  if (cacheable) forwarded.set(EDGE_CACHE_HEADER, "1")
+  const response = route(request, forwarded)
+  if (cacheable && !response.headers.has("location")) {
+    for (const [name, value] of Object.entries(cdnCacheHeaders(ttl)))
+      response.headers.set(name, value)
+  }
   if (!hasFeature("discovery")) response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive")
   else if (demoFlag.test(process.env.DEMO_MODE?.trim() ?? ""))
     response.headers.set("X-Robots-Tag", "noindex, nofollow")
@@ -30,7 +62,7 @@ export function proxy(request: NextRequest) {
 // When SHARE_URL puts share links on their own domain and that domain points at this app too,
 // keep the share domain for share links only: app pages there redirect to the app's domain
 // (BETTER_AUTH_URL). Without SHARE_URL, or when both are the same domain, nothing changes.
-function route(request: NextRequest) {
+function route(request: NextRequest, forwarded: Headers) {
   const path = request.nextUrl.pathname
   // The Next.js client sends page actions with Next-Action, and multipart uploads use API
   // routes. Reject other multipart page posts before Next tries to decode them.
@@ -53,7 +85,7 @@ function route(request: NextRequest) {
   if (profile) {
     const url = request.nextUrl.clone()
     url.pathname = `/_profile/${profile[1]}`
-    return NextResponse.rewrite(url)
+    return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
   if (/^\/_profile(?:\/|$)/.test(path)) {
     const url = request.nextUrl.clone()
@@ -67,17 +99,8 @@ function route(request: NextRequest) {
     url.pathname = `${internal[1] ?? ""}/@${internal[2]}/${internal[3]}${internal[4] ?? ""}`
     return NextResponse.redirect(url, 308)
   }
-  const appPath =
-    /^\/(?:abuse|api|\.well-known|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/.test(
-      path,
-    )
-  const markdown = (request.headers.get("accept") ?? "").split(",").some((range) => {
-    const [type, ...parameters] = range.trim().toLowerCase().split(";")
-    return (
-      type === "text/markdown" &&
-      !parameters.some((parameter) => /^q=0(?:\.0*)?$/.test(parameter.trim()))
-    )
-  })
+  const appPath = isAppPath(path)
+  const markdown = acceptsMarkdown(request)
   if (
     request.method === "GET" &&
     markdown &&
@@ -88,26 +111,29 @@ function route(request: NextRequest) {
   ) {
     const url = request.nextUrl.clone()
     url.pathname = `/api/agent-share${path}`
-    return NextResponse.rewrite(url, { headers: { vary: "Accept, Cookie" } })
+    return NextResponse.rewrite(url, {
+      headers: { vary: "Accept, Cookie" },
+      request: { headers: forwarded },
+    })
   }
   const shareRoute = customLinkRoute(path, "")
   if (shareRoute) {
     const url = request.nextUrl.clone()
     url.pathname = shareRoute
-    return NextResponse.rewrite(url)
+    return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
   // The workspace pages of a custom link: /pastes/@<handle>/<name> and its /edit.
   const next = () => {
     const pasteRoute = customLinkRoute(path, "/pastes")
     if (!pasteRoute) {
       // Tells requireSession which page to return to after sign-in, replacing any client value.
-      const headers = new Headers(request.headers)
+      const headers = new Headers(forwarded)
       headers.set(RETURN_TO_HEADER, `${path}${request.nextUrl.search}`)
       return NextResponse.next({ request: { headers } })
     }
     const url = request.nextUrl.clone()
     url.pathname = pasteRoute
-    return NextResponse.rewrite(url)
+    return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
   if (
     path !== "/" &&

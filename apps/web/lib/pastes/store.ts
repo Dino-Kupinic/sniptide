@@ -38,6 +38,7 @@ import {
   type SidebarViews,
 } from "@/components/shell/sidebar-state"
 import { getDb } from "@/lib/db"
+import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { initials } from "@/lib/format"
 import { recordAccountRead } from "@/lib/instance-activity"
 import { queueScreening } from "@/lib/moderation/queue"
@@ -61,6 +62,7 @@ import {
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 
 import { recordPasteEvent } from "./events"
+import { isHumanVisit } from "./hit"
 import { isLive, liveWhere, openToAnyone, restoredFields, unexpiredWhere } from "./lifecycle"
 import { type PasswordField, passwordIntent } from "./password-intent"
 import { hashPassword } from "./passwords"
@@ -578,6 +580,8 @@ async function claimBurn(tx: Transaction, record: PasteRecord, now: Date, owned:
     .where(eq(pasteTable.id, record.id))
     .returning()
   if (!row) throw new Error("The locked burn paste disappeared.")
+  // A cached share page would keep offering the reveal.
+  purgeEdgeCache([record.slug])
   await tx
     .insert(pasteViewDay)
     .values({ pasteId: record.id, day: utcDay(now.getTime()), views: 1 })
@@ -800,6 +804,20 @@ export async function readRawFile(slug: string, name: string | null): Promise<Ra
 export async function recordCopy(slug: string) {
   const access = await sharedAccess(slug)
   if (access.status === "ok" && !access.owned) await recordPasteEvent(access.record.id, "copy")
+}
+
+// A share page served from a CDN's cache reports its visit here (components/paste/view-beacon.tsx),
+// counted like a view on the server: not for the owner, not for a burn-after-read paste, and only
+// for a paste the visitor could open. `headers` are the visit's, with the page's own referrer.
+export async function recordBeaconView(slug: string, headers: Headers) {
+  if (!isHumanVisit(headers)) return
+  const access = await sharedAccess(slug)
+  if (access.status !== "ok" || access.owned || access.record.burnAfterRead) return
+  const now = new Date()
+  await getDb()
+    .insert(pasteVisit)
+    .values({ pasteId: access.record.id, acceptedAt: now, day: utcDay(now.getTime()) })
+  await recordPasteEvent(access.record.id, "view", headers)
 }
 
 // The share page's title and indexing, without loading files or counting a view. A title is
@@ -1080,14 +1098,14 @@ export async function summarizePastes(
 // leave the links under the middle handle, which anyone may claim next. Whichever rename runs
 // last reads the final handle, so the links always end up under it.
 export async function moveCustomLinks(ownerId: string) {
-  return getDb().transaction(async (tx) => {
+  const purged = await getDb().transaction(async (tx) => {
     const [account] = await tx
       .select({ username: user.username })
       .from(user)
       .where(eq(user.id, ownerId))
       .for("update")
     const handle = account?.username
-    if (!handle) return 0
+    if (!handle) return []
     const stranded = await tx
       .select({ id: pasteTable.id, slug: pasteTable.slug })
       .from(pasteTable)
@@ -1099,7 +1117,7 @@ export async function moveCustomLinks(ownerId: string) {
         ),
       )
       .for("update")
-    let moved = 0
+    const slugs: string[] = []
     for (const link of stranded) {
       const slug = customLink(handle, link.slug.slice(link.slug.indexOf("/") + 1))
       // Two old handles can hold the same name; the first keeps it and the other stays put.
@@ -1109,10 +1127,13 @@ export async function moveCustomLinks(ownerId: string) {
         .where(eq(pasteTable.slug, slug))
       if (taken) continue
       await tx.update(pasteTable).set({ slug }).where(eq(pasteTable.id, link.id))
-      moved++
+      slugs.push(link.slug, slug)
     }
-    return moved
+    return slugs
   })
+  // Both the old links and the new ones, which may hold a cached "not found".
+  purgeEdgeCache(purged)
+  return purged.length / 2
 }
 
 // Whether `handle` can give a paste the link `slug`. Keeping the paste's current link (`except`)
@@ -1223,6 +1244,7 @@ export async function renamePaste(slug: string, title: string) {
     .update(pasteTable)
     .set({ title, version: sql`${pasteTable.version} + 1` })
     .where(and(allowedPaste(), eq(pasteTable.id, record.id)))
+  purgeEdgeCache([record.slug])
 }
 
 // Validate membership while holding the same account lock as collection deletion.
@@ -1266,6 +1288,7 @@ export async function restorePaste(slug: string) {
       .where(eq(pasteTable.id, locked.id))
     if (locked.burnedAt) await tx.delete(pasteShare).where(eq(pasteShare.pasteId, locked.id))
     await queueScreening(tx, locked.id)
+    purgeEdgeCache([locked.slug])
     return true
   })
 }

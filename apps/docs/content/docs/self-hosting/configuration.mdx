@@ -261,6 +261,15 @@ still allow an already sending generic email to arrive.
 
 Pick these to match what sits in front of the app: see [Reverse proxy and client IP](/self-hosting/reverse-proxy).
 
+## Edge caching
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `EDGE_CACHE_TTL` | `0` | Seconds Cloudflare may keep a public share page, embed or preview image, up to `86400`. `0` turns edge caching off. |
+| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | unset | The zone that serves share links and a token with the **Zone → Cache Purge** permission, so Sniptide can clear a paste's cached copies when it changes. |
+
+Edge caching also needs two rules in Cloudflare: see [Edge caching](/self-hosting/edge-caching).
+
 ## Database and capacity
 
 Each process uses its configured pool and can open one dedicated live-update listener. Budget for
