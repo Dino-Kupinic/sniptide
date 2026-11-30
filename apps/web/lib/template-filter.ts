@@ -2,7 +2,14 @@
 // the search the in-app catalog runs. Free of server imports, so the catalog filters in the
 // browser. Values the website adds later still list under All, without a label.
 
-export const TEMPLATE_DEPARTMENTS = ["engineering", "product", "marketing"] as const
+export const TEMPLATE_DEPARTMENTS = [
+  "engineering",
+  "product",
+  "marketing",
+  "sales",
+  "people",
+  "operations",
+] as const
 export const TEMPLATE_CATEGORIES = [
   "agents",
   "deploy",
@@ -10,6 +17,12 @@ export const TEMPLATE_CATEGORIES = [
   "specs",
   "discovery",
   "writing",
+  "email",
+  "strategy",
+  "planning",
+  "research",
+  "hiring",
+  "meetings",
 ] as const
 
 export type TemplateDepartment = (typeof TEMPLATE_DEPARTMENTS)[number]

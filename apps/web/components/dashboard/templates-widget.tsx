@@ -54,11 +54,20 @@ export function useTemplateLabels() {
     specs: t("templates_category_specs"),
     discovery: t("templates_category_discovery"),
     writing: t("templates_category_writing"),
+    email: t("templates_category_email"),
+    strategy: t("templates_category_strategy"),
+    planning: t("templates_category_planning"),
+    research: t("templates_category_research"),
+    hiring: t("templates_category_hiring"),
+    meetings: t("templates_category_meetings"),
   }
   const departments: Record<TemplateDepartment, string> = {
     engineering: t("templates_department_engineering"),
     product: t("templates_department_product"),
     marketing: t("templates_department_marketing"),
+    sales: t("templates_department_sales"),
+    people: t("templates_department_people"),
+    operations: t("templates_department_operations"),
   }
   return {
     category: (category: TemplateCategory | null) => (category ? categories[category] : null),
