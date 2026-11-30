@@ -29,14 +29,27 @@ app adds and removes them in the Resend segment. This admin app only writes and 
 - **New email** asks for the kind of email, then opens its editor. Every kind has a subject,
   preview text and a Markdown body. The finished email shows beside the form as you type, and
   drafts save on their own.
-  - A **product update** adds a cover label and an optional https screenshot link at least 700px
-    wide.
+  - A **product update** adds a cover label and an optional screenshot at least 700px wide,
+    uploaded or pasted, or given as an https link.
   - A **survey or feedback request** adds a heading, the https survey link, a button label, the
     minutes it takes and an optional rating question. The question shows scores from 1 to 5, and
     each opens the survey link with `?rating=` and the score. A survey can't be sent without its
     link.
   - **Educational content** adds a title, a topic, a reading time and an optional link to the full
     guide.
+- **Images** go into any email body. Drop or paste an image into the body, or choose one with
+  **Add image**, and it lands at the cursor as Markdown with its file name selected, so typing a
+  short description replaces the name as the alt text. The editor scales images wider than
+  1200px down and turns WebP into PNG and other types such as HEIC into JPEG, because mail clients
+  only show PNG, JPEG and GIF everywhere. GIFs keep their animation, and each image can be up to
+  5 MB.
+
+  Images are stored in the shared database (`broadcast_image`) and the Sniptide app serves them at
+  `APP_URL/api/email-images/<id>-<width>x<height>.<ext>`, a public address with a random id that
+  browsers and the CDN may cache for a year. Every mail client loads images from an address like
+  this, and Gmail and Outlook block images embedded as data. The size in the address gives each
+  image a width attribute in the email, at most the 552px text column, which Outlook on Windows
+  needs. Deleting a draft deletes its images, and a sent email keeps them.
 - **Send test** sends one copy, with `[Test]` before the subject, to `BROADCAST_TEST_TO`.
 - **Send to subscribers** asks for confirmation with the subscriber count, then creates the Resend
   broadcast and sends it at once. A sent email can no longer change, and sending it twice is
