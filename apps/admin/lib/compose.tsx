@@ -156,11 +156,27 @@ export function BroadcastEmail({
   )
 }
 
+// The width of the email's text column: 600px less 24px of padding on each side.
+const BODY_WIDTH = 552
+
+// Images uploaded in the editor carry their size in the address (lib/images.ts). Outlook on
+// Windows ignores max-width, so each such image in the body gets a width attribute: its own width,
+// or the text column's when it is wider. Other clients still scale it down on narrow screens.
+export function fitImages(html: string) {
+  return html.replace(/<img\b[^>]*>/g, (tag) => {
+    if (/\swidth=/.test(tag)) return tag
+    const size = /\ssrc="[^"]*-(\d{1,5})x\d{1,5}\.(?:png|jpg|gif)"/.exec(tag)
+    if (!size?.[1]) return tag
+    const width = Math.min(Number(size[1]), BODY_WIDTH)
+    return tag.replace(/^<img\b/, `<img width="${width}"`)
+  })
+}
+
 export async function renderBroadcastEmail(input: Parameters<typeof BroadcastEmail>[0]) {
   const element = <BroadcastEmail {...input} />
   return {
     subject: input.content.subject,
-    html: await render(element),
+    html: fitImages(await render(element)),
     // Headings keep their case in the plain-text part instead of html-to-text's capitals.
     text: await render(element, {
       plainText: true,
