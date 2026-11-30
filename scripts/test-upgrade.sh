@@ -186,7 +186,8 @@ up "$new"
 client verify "$slugs"
 test "$(fingerprint)" = "$before"
 if [ "${EXPECT_MIGRATION_LOG:-}" = 1 ]; then
-  docker compose logs app | grep -q '"event":"migrations"'
+  # grep reads every line so docker compose logs never hits SIGPIPE, which pipefail would report.
+  docker compose logs app | grep '"event":"migrations"' >/dev/null
 fi
 echo "The upgrade kept every paste, file, account and token."
 
