@@ -1,0 +1,134 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f72a58ec-ca9f-4419-b46a-8678b9659235",
+  "prevIds": [
+    "28df6477-1190-4ede-a430-00434e69b7de"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paste"
+      ],
+      "writes": [
+        "s|ck|public.paste.paste_burned_in_trash",
+        "n|ck|public.paste.paste_burned_in_trash",
+        "e|ck|public.paste.paste_burned_in_trash",
+        "n|con|public.paste.paste_burned_in_trash"
+      ],
+      "reads": [
+        "n|tbl|public.paste",
+        "n|sch|public",
+        "n|col|public.paste.burned_at",
+        "n|col|public.paste.deleted_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paste"
+      ],
+      "writes": [
+        "s|ck|public.paste.paste_encrypted_not_public",
+        "n|ck|public.paste.paste_encrypted_not_public",
+        "e|ck|public.paste.paste_encrypted_not_public",
+        "n|con|public.paste.paste_encrypted_not_public"
+      ],
+      "reads": [
+        "n|tbl|public.paste",
+        "n|sch|public",
+        "n|col|public.paste.encryption_key_id",
+        "n|col|public.paste.visibility"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paste"
+      ],
+      "writes": [
+        "s|ck|public.paste.paste_legal_hold_withheld",
+        "n|ck|public.paste.paste_legal_hold_withheld",
+        "e|ck|public.paste.paste_legal_hold_withheld",
+        "n|con|public.paste.paste_legal_hold_withheld"
+      ],
+      "reads": [
+        "n|tbl|public.paste",
+        "n|sch|public",
+        "n|col|public.paste.legal_hold_case",
+        "n|col|public.paste.legal_hold_at",
+        "n|col|public.paste.moderation_state"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "paste_file"
+      ],
+      "writes": [
+        "s|ck|public.paste_file.paste_file_line_range",
+        "n|ck|public.paste_file.paste_file_line_range",
+        "e|ck|public.paste_file.paste_file_line_range",
+        "n|con|public.paste_file.paste_file_line_range"
+      ],
+      "reads": [
+        "n|tbl|public.paste_file",
+        "n|sch|public",
+        "n|col|public.paste_file.start_line",
+        "n|col|public.paste_file.end_line"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paste",
+        "name": "paste_burned_in_trash",
+        "value": "\"burned_at\" IS NULL OR \"deleted_at\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paste",
+        "name": "paste_encrypted_not_public",
+        "value": "\"encryption_key_id\" IS NULL OR \"visibility\" <> 'public'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paste",
+        "name": "paste_legal_hold_withheld",
+        "value": "(\"legal_hold_case\" IS NULL) = (\"legal_hold_at\" IS NULL) AND (\"legal_hold_case\" IS NULL OR \"moderation_state\" IN ('quarantined', 'removed'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paste_file",
+        "name": "paste_file_line_range",
+        "value": "(\"start_line\" IS NULL AND \"end_line\" IS NULL) OR (\"start_line\" IS NOT NULL AND \"end_line\" IS NOT NULL AND \"start_line\" >= 1 AND \"end_line\" >= \"start_line\")",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
