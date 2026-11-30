@@ -9,7 +9,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 const fontHeading = Archivo({ subsets: ["latin"], weight: "700", variable: "--font-heading" })
 const fontSans = Inter({ subsets: ["latin"], variable: "--font-sans" })
 const fontMono = localFont({
-  src: "../../../packages/ui/src/fonts/PaperMono[wght].ttf",
+  src: "../../../packages/ui/src/fonts/PaperMono-Variable.woff2",
   weight: "100 800",
   variable: "--font-mono",
 })

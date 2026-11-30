@@ -14,7 +14,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { KeyRoundIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
-import { type BrowserHighlightedFile, highlightInBrowser } from "@/lib/highlight/highlight-browser"
+import type { BrowserHighlightedFile } from "@/lib/highlight/highlight-browser"
 import { findKey, rememberKey } from "@/lib/pastes/keyring"
 import { FileViewer } from "./file-viewer"
 import { GateLayout, PasteGate } from "./paste-gate"
@@ -46,6 +46,9 @@ export async function availableKey(keyId: string) {
 
 async function open(envelope: string, key: string): Promise<Decrypted> {
   const payload: EncryptedPayload = await decryptPayload(envelope, key)
+  // Loaded on demand: the share page renders this component for every paste, and only an
+  // encrypted one needs the syntax engine in the browser.
+  const { highlightInBrowser } = await import("@/lib/highlight/highlight-browser")
   return {
     status: "open",
     description: payload.description,

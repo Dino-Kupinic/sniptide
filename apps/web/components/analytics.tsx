@@ -17,16 +17,25 @@ export function Analytics() {
       consumeAuthMarker()
       return
     }
-    fetch(ANALYTICS_PATH)
-      .then((response) =>
-        response.status === 200 ? (response.json() as Promise<AnalyticsConfig>) : null,
-      )
-      .then(async (config) => {
-        if (config) await startAnalytics(config)
-        // Also without a key, so the marker never lingers in the address bar.
-        consumeAuthMarker()
-      })
-      .catch(() => consumeAuthMarker())
+    // The SDK is a few hundred kilobytes, so it loads once the page is idle and never competes
+    // with hydration. Like before it starts, events tracked until then are not sent.
+    const start = () =>
+      fetch(ANALYTICS_PATH)
+        .then((response) =>
+          response.status === 200 ? (response.json() as Promise<AnalyticsConfig>) : null,
+        )
+        .then(async (config) => {
+          if (config) await startAnalytics(config)
+          // Also without a key, so the marker never lingers in the address bar.
+          consumeAuthMarker()
+        })
+        .catch(() => consumeAuthMarker())
+    if (typeof window.requestIdleCallback !== "function") {
+      const timer = setTimeout(start, 1000)
+      return () => clearTimeout(timer)
+    }
+    const handle = window.requestIdleCallback(start, { timeout: 2000 })
+    return () => window.cancelIdleCallback(handle)
   }, [])
 
   return null
