@@ -39,8 +39,6 @@ export function UsageMeters({ metrics }: { metrics: UsageMetric[] }) {
                 <ProgressBar
                   value={state.percent}
                   label={metric.label}
-                  hideLabel
-                  size="sm"
                   color="--primary"
                   valueText={t("usageOfLimit", {
                     used: metric.format(metric.used),
