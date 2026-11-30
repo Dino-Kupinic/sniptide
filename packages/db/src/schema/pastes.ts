@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm"
 import {
   bigint,
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -133,6 +134,22 @@ export const paste = pgTable(
     index("paste_title_search_idx").using("gin", table.title.op("gin_trgm_ops")),
     index("paste_slug_search_idx").using("gin", table.slug.op("gin_trgm_ops")),
     index("paste_tags_idx").using("gin", table.tags),
+    // A burned paste is in the trash: Restore clears both together (lib/pastes/lifecycle.ts).
+    check(
+      "paste_burned_in_trash",
+      sql`${table.burnedAt} IS NULL OR ${table.deletedAt} IS NOT NULL`,
+    ),
+    // An encrypted paste would be listed and indexed without its key, so it is never public.
+    check(
+      "paste_encrypted_not_public",
+      sql`${table.encryptionKeyId} IS NULL OR ${table.visibility} <> 'public'`,
+    ),
+    // A hold records its case and its time together, and holds only a withheld paste, so a held
+    // paste never shows to anyone while it waits for the case.
+    check(
+      "paste_legal_hold_withheld",
+      sql`(${table.legalHoldCase} IS NULL) = (${table.legalHoldAt} IS NULL) AND (${table.legalHoldCase} IS NULL OR ${table.moderationState} IN ('quarantined', 'removed'))`,
+    ),
   ],
 )
 
@@ -151,7 +168,14 @@ export const pasteFile = pgTable(
     startLine: integer("start_line"),
     endLine: integer("end_line"),
   },
-  (table) => [index("paste_file_paste_idx").on(table.pasteId, table.position)],
+  (table) => [
+    index("paste_file_paste_idx").on(table.pasteId, table.position),
+    // Readers show a range only when both ends are set, so a capture sets both or neither.
+    check(
+      "paste_file_line_range",
+      sql`(${table.startLine} IS NULL AND ${table.endLine} IS NULL) OR (${table.startLine} IS NOT NULL AND ${table.endLine} IS NOT NULL AND ${table.startLine} >= 1 AND ${table.endLine} >= ${table.startLine})`,
+    ),
+  ],
 )
 
 export const pasteRevision = pgTable(
