@@ -54,11 +54,17 @@ ready "${old[@]}"
 # The new template must reject the old volume, not initialize an empty cluster.
 "${new[@]}" up -d db
 container=$("${new[@]}" ps -aq db)
+# grep reads the whole log instead of stopping at the first match with -q. The container restarts
+# and logs the refusal again each time, so with -q docker logs can be killed by SIGPIPE while it
+# still writes, and pipefail turns that into a failure even though the line was found.
+refused() {
+  docker logs "$container" 2>&1 | grep 'PostgreSQL 17 data detected' >/dev/null
+}
 for attempt in {1..30}; do
-  if docker logs "$container" 2>&1 | grep -q 'PostgreSQL 17 data detected'; then break; fi
+  if refused; then break; fi
   sleep 1
 done
-docker logs "$container" 2>&1 | grep -q 'PostgreSQL 17 data detected'
+refused
 "${new[@]}" down
 # Match the documented switch to a new volume.
 export POSTGRES_VOLUME=postgres18
