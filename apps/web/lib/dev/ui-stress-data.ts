@@ -192,8 +192,6 @@ export function stressData(dataset: Dataset) {
     username: worst ? "platform-infrastructure-team" : "jane",
     image: worst ? "/ui-stress-missing-avatar.png" : null,
     initials: initials(worst ? "👩🏽‍💻 Aleksandra Wiśniewska-Kowalczyk" : "Jane Doe"),
-    storageUsedMb: 38.2,
-    storageLimitMb: 100,
   }
   const editor: EditorInitial = {
     title: dataset === "empty" ? "" : (pastes[0]?.title ?? "Deployment notes"),
