@@ -77,25 +77,30 @@ export function TemplateCatalog({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <SegmentedControl
-          aria-label={t("templates_department_label")}
-          value={department}
-          onValueChange={pick}
-          options={(["all", ...TEMPLATE_DEPARTMENTS] as const).map((key) => ({
-            value: key,
-            label: (
-              <span className="inline-flex items-center gap-1.5">
-                {key === "all" ? t("templates_all") : labels.department(key)}
-                <span className="font-normal text-muted-foreground tabular-nums max-sm:hidden">
-                  {count(key)}
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        {/* Seven departments don't fit beside the search field below xl, so the tabs scroll
+            sideways there and bleed into the page padding to let the last tab scroll fully into
+            view. */}
+        <div className="-mx-4 flex min-w-0 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-7 lg:px-7 xl:mx-0 xl:overflow-visible xl:px-0">
+          <SegmentedControl
+            aria-label={t("templates_department_label")}
+            value={department}
+            onValueChange={pick}
+            options={(["all", ...TEMPLATE_DEPARTMENTS] as const).map((key) => ({
+              value: key,
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  {key === "all" ? t("templates_all") : labels.department(key)}
+                  <span className="font-normal text-muted-foreground tabular-nums max-sm:hidden">
+                    {count(key)}
+                  </span>
                 </span>
-              </span>
-            ),
-          }))}
-          className="w-full lg:w-auto"
-          itemClassName="px-3 max-lg:py-2.5"
-        />
+              ),
+            }))}
+            className="w-max min-w-full shrink-0 xl:w-auto xl:min-w-0"
+            itemClassName="whitespace-nowrap px-3 max-lg:py-2.5"
+          />
+        </div>
         <SearchField value={query} onChange={search} placeholder={t("templates_search")} />
       </div>
 
