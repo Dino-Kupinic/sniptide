@@ -81,7 +81,9 @@ export async function deleteCollection(slug: string): Promise<store.CollectionSn
 }
 
 const snapshotSchema = z.object({
-  slug: z.string().min(1).max(60),
+  // The snapshot comes back from the browser, so its link has to be one `createCollection` could
+  // have made: what /collections/<slug> and the API's 40-character collection field can address.
+  slug: z.string().regex(/^[a-z0-9-]{1,40}$/),
   name: nameSchema,
   icon: z.enum(ICONS),
   hue: z.enum(HUES),

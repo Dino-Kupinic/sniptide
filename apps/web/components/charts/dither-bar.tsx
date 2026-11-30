@@ -1,7 +1,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import type { CSSProperties } from "react"
 import { ditherSettings } from "@/lib/dither/settings"
-import { fillStyle } from "@/lib/dither/style"
+import { hatchedFillStyle } from "@/lib/dither/style"
 
 // Hatched dithercn fill with a solid leading edge. Labels live outside the masked layer.
 export function DitherBar({
@@ -21,7 +21,7 @@ export function DitherBar({
       <span
         className="absolute inset-0"
         style={{
-          ...fillStyle(ditherSettings.fill, { color, cell: ditherSettings.cell }),
+          ...hatchedFillStyle({ color, cell: ditherSettings.cell }),
           opacity: active ? 1 : 0.8,
         }}
       />

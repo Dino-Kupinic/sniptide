@@ -45,7 +45,11 @@ describeDb("account safety restrictions", () => {
     const held = await seedPaste({ slug: "held", owner: "ada" })
     await getDb()
       .update(paste)
-      .set({ moderationState: "quarantined", legalHoldCase: crypto.randomUUID() })
+      .set({
+        moderationState: "quarantined",
+        legalHoldCase: crypto.randomUUID(),
+        legalHoldAt: new Date(),
+      })
       .where(eq(paste.id, held.id))
     await expect(beforeDelete?.(ada)).rejects.toMatchObject({
       body: { code: "ACCOUNT_DELETION_UNAVAILABLE" },

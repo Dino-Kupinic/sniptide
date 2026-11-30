@@ -12,8 +12,10 @@ import { GateLayout } from "@/components/paste/paste-gate"
 import { RevealPaste } from "@/components/paste/reveal-paste"
 import { SharedPasteView, sharedViewerProps } from "@/components/paste/shared-paste-view"
 import { UnlockForm } from "@/components/paste/unlock-form"
+import { ViewBeacon } from "@/components/paste/view-beacon"
 import { PublicHeader } from "@/components/public-header"
 import { getConfig } from "@/lib/config"
+import { EDGE_CACHE_HEADER } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
 import { highlightFiles } from "@/lib/highlight/highlight"
 import { isHumanVisit } from "@/lib/pastes/hit"
@@ -43,8 +45,13 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">) {
 // password or burn-after-read setting applies to everyone who opens the link, its owner included.
 export default async function Page({ params }: PageProps<"/[slug]">) {
   const slug = slugFromRoute((await params).slug)
+  const requestHeaders = await headers()
+  // A response a CDN may cache counts its visits from the browser instead (ViewBeacon).
+  const edgeCached = requestHeaders.get(EDGE_CACHE_HEADER) === "1"
   // Crawlers, link unfurlers, prefetches and scripts don't count as views.
-  const read = await readSharedPaste(slug, { visit: isHumanVisit(await headers()) })
+  const read = await readSharedPaste(slug, {
+    visit: !edgeCached && isHumanVisit(requestHeaders),
+  })
   if (read.status === "missing") notFound()
 
   const { signedIn } = read
@@ -88,6 +95,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
     const { files: _files, ...details } = paste
     return (
       <Shell signedIn={signedIn}>
+        {edgeCached ? <ViewBeacon /> : null}
         <EncryptedSharedPaste
           slug={slug}
           paste={details}
@@ -107,6 +115,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
 
   return (
     <Shell signedIn={signedIn}>
+      {edgeCached ? <ViewBeacon /> : null}
       <SharedPasteView
         slug={slug}
         paste={paste}

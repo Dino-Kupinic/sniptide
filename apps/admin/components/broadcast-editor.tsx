@@ -14,8 +14,18 @@ import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
 import { Textarea } from "@sniptide/ui/components/textarea"
 import { toast } from "@sniptide/ui/components/toast"
+import { ImagePlusIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
-import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from "react"
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react"
 import { BackLink } from "@/components/back-link"
 import { PageHeader } from "@/components/page-header"
 import {
@@ -29,6 +39,13 @@ import type { BroadcastContent, EmailDetails } from "@/lib/compose"
 import { formatDate, people } from "@/lib/format"
 import { KINDS } from "@/lib/kinds"
 import type { BroadcastError } from "@/lib/store"
+import {
+  altFromName,
+  isImageFile,
+  UploadError,
+  type UploadFailure,
+  uploadImage,
+} from "@/lib/upload-image"
 
 type SaveState = "idle" | "saving" | "saved" | "failed"
 
@@ -45,7 +62,28 @@ const ERRORS: Record<BroadcastError, string> = {
 }
 
 const MARKDOWN_HINT =
-  "Write in Markdown: ## for a heading, - for a list item and [text](https://example.com) for a link."
+  "Write in Markdown: ## for a heading, - for a list item and [text](https://example.com) for a link. Drop or paste an image to add it at the cursor, and replace its selected name with a short description."
+
+const UPLOAD_ERRORS: Record<UploadFailure, string> = {
+  notFound: ERRORS.notFound,
+  alreadySent: ERRORS.alreadySent,
+  signedOut: ERRORS.signedOut,
+  tooLarge: "That image is over 5 MB. Export a smaller one and try again.",
+  unsupported: "Couldn't read that image. Use a PNG, JPEG, GIF or WebP file.",
+  failed: "Couldn't upload the image. Check your connection and try again.",
+}
+
+// The cover screenshot sits in a column next to the cover text, which needs this much width.
+const COVER_MIN_WIDTH = 700
+
+function uploadMessage(error: unknown) {
+  return UPLOAD_ERRORS[error instanceof UploadError ? error.code : "failed"]
+}
+
+// Files from a drop or a paste, keeping only images.
+function imageFiles(list: FileList | null | undefined) {
+  return Array.from(list ?? []).filter(isImageFile)
+}
 
 // One labeled control with an optional hint under it.
 function Field({
@@ -101,6 +139,13 @@ export function BroadcastEditor({
   const [deleting, startDelete] = useTransition()
   const latest = useRef(content)
   const dirty = useRef(false)
+  const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const bodyFiles = useRef<HTMLInputElement>(null)
+  const coverFiles = useRef<HTMLInputElement>(null)
+  const uploadCount = useRef(0)
+  const [uploading, setUploading] = useState(0)
+  const [coverUploading, setCoverUploading] = useState(false)
+  const [dragging, setDragging] = useState(false)
 
   const readOnly = sent !== null
 
@@ -130,6 +175,106 @@ export function BroadcastEditor({
 
   function updateDetails(patch: Partial<EmailDetails>) {
     update({ details: { ...latest.current.details, ...patch } })
+  }
+
+  // Each image gets its own paragraph at the cursor, first as a placeholder that names the file,
+  // then as Markdown with the public address once the upload finishes. The name is selected
+  // afterwards, so typing a description replaces it as the alt text.
+  async function addImages(files: File[]) {
+    if (readOnly || files.length === 0) return
+    const area = bodyRef.current
+    let cursor = area ? area.selectionEnd : latest.current.body.length
+    const pending = files.map((file) => {
+      uploadCount.current += 1
+      const alt = altFromName(file.name)
+      const placeholder = `![Uploading ${alt}…](uploading-${uploadCount.current})`
+      const body = latest.current.body
+      const before = body.slice(0, cursor)
+      const after = body.slice(cursor)
+      const lead = !before || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n"
+      const trail = !after || after.startsWith("\n\n") ? "" : after.startsWith("\n") ? "\n" : "\n\n"
+      const head = `${before}${lead}${placeholder}${trail}`
+      update({ body: `${head}${after}` })
+      cursor = head.length
+      return { file, alt, placeholder }
+    })
+
+    setUploading((count) => count + pending.length)
+    await Promise.all(
+      pending.map(async ({ file, alt, placeholder }) => {
+        try {
+          const image = await uploadImage(id, file)
+          const markdown = `![${alt}](${image.url})`
+          const body = latest.current.body
+          const start = body.indexOf(placeholder)
+          // The writer deleted the placeholder while it uploaded, so the image isn't wanted.
+          if (start === -1) return
+          update({ body: body.replace(placeholder, markdown) })
+          if (pending.length === 1 && area) {
+            requestAnimationFrame(() => {
+              area.focus()
+              area.setSelectionRange(start + 2, start + 2 + alt.length)
+            })
+          }
+        } catch (error) {
+          update({ body: latest.current.body.replace(placeholder, "") })
+          toast.error(uploadMessage(error))
+        } finally {
+          setUploading((count) => count - 1)
+        }
+      }),
+    )
+  }
+
+  async function setCoverImage(file: File | undefined) {
+    if (readOnly || !file) return
+    setCoverUploading(true)
+    try {
+      const image = await uploadImage(id, file)
+      if (image.width < COVER_MIN_WIDTH) {
+        toast.error(
+          `That image is ${image.width}px wide. The cover needs one at least ${COVER_MIN_WIDTH}px wide.`,
+        )
+        return
+      }
+      update({ imageUrl: image.url })
+    } catch (error) {
+      toast.error(uploadMessage(error))
+    } finally {
+      setCoverUploading(false)
+    }
+  }
+
+  function pasteImages(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const files = imageFiles(event.clipboardData.files)
+    if (files.length === 0) return
+    event.preventDefault()
+    void addImages(files)
+  }
+
+  function dragImages(event: DragEvent<HTMLTextAreaElement>) {
+    if (readOnly || !Array.from(event.dataTransfer.types).includes("Files")) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = "copy"
+    setDragging(true)
+  }
+
+  function dropImages(event: DragEvent<HTMLTextAreaElement>) {
+    setDragging(false)
+    const files = imageFiles(event.dataTransfer.files)
+    if (files.length === 0) return
+    event.preventDefault()
+    // Puts the cursor where the file was dropped, in browsers that can tell.
+    const area = event.currentTarget
+    area.focus()
+    const position = (
+      document as Document & { caretPositionFromPoint?: (x: number, y: number) => unknown }
+    ).caretPositionFromPoint?.(event.clientX, event.clientY) as
+      | { offsetNode: Node; offset: number }
+      | null
+      | undefined
+    if (position?.offsetNode === area) area.setSelectionRange(position.offset, position.offset)
+    void addImages(files)
   }
 
   function errorMessage(code: BroadcastError) {
@@ -262,18 +407,47 @@ export function BroadcastEditor({
                 <Field
                   id={field("image")}
                   label="Screenshot link"
-                  hint="An https link to an image at least 700px wide. Leave it empty for a cover without a screenshot."
+                  hint="Upload or paste an image at least 700px wide, or enter an https link to one. Leave it empty for a cover without a screenshot."
                 >
-                  <Input
-                    id={field("image")}
-                    type="url"
-                    inputMode="url"
-                    value={content.imageUrl ?? ""}
-                    maxLength={2000}
-                    placeholder="https://"
-                    aria-describedby={field("image-hint")}
-                    onChange={(event) => update({ imageUrl: event.target.value || null })}
-                  />
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Input
+                      id={field("image")}
+                      type="url"
+                      inputMode="url"
+                      value={content.imageUrl ?? ""}
+                      maxLength={2000}
+                      placeholder="https://"
+                      className="min-w-0 flex-1"
+                      aria-describedby={field("image-hint")}
+                      onChange={(event) => update({ imageUrl: event.target.value || null })}
+                      onPaste={(event) => {
+                        const [file] = imageFiles(event.clipboardData.files)
+                        if (!file) return
+                        event.preventDefault()
+                        void setCoverImage(file)
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      loading={coverUploading}
+                      onClick={() => coverFiles.current?.click()}
+                    >
+                      <ImagePlusIcon />
+                      Upload
+                    </Button>
+                    <input
+                      ref={coverFiles}
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={(event) => {
+                        void setCoverImage(event.target.files?.[0])
+                        event.target.value = ""
+                      }}
+                    />
+                  </div>
                 </Field>
               </>
             ) : (
@@ -332,18 +506,51 @@ export function BroadcastEditor({
               hint={MARKDOWN_HINT}
             >
               <Textarea
+                ref={bodyRef}
                 id={field("body")}
                 value={content.body}
                 maxLength={50000}
                 rows={content.kind === "survey" ? 8 : 16}
                 aria-describedby={field("body-hint")}
+                data-dragging={dragging || undefined}
                 className={
                   content.kind === "survey"
-                    ? "min-h-40 font-mono text-[13px] leading-5"
-                    : "min-h-80 font-mono text-[13px] leading-5"
+                    ? "min-h-40 font-mono text-[13px] leading-5 data-dragging:border-primary data-dragging:bg-muted"
+                    : "min-h-80 font-mono text-[13px] leading-5 data-dragging:border-primary data-dragging:bg-muted"
                 }
                 onChange={(event) => update({ body: event.target.value })}
+                onPaste={pasteImages}
+                onDragOver={dragImages}
+                onDragLeave={() => setDragging(false)}
+                onDrop={dropImages}
               />
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => bodyFiles.current?.click()}
+                >
+                  <ImagePlusIcon />
+                  Add image
+                </Button>
+                <input
+                  ref={bodyFiles}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={(event) => {
+                    void addImages(imageFiles(event.target.files))
+                    event.target.value = ""
+                  }}
+                />
+                {uploading > 0 ? (
+                  <span role="status" className="text-[13px] text-muted-foreground">
+                    {uploading === 1 ? "Uploading 1 image…" : `Uploading ${uploading} images…`}
+                  </span>
+                ) : null}
+              </div>
             </Field>
             {content.kind === "survey" ? (
               <Field
