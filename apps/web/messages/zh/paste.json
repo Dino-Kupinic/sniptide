@@ -31,6 +31,8 @@
     "donTWrapLines": "取消自动换行",
     "wrapLines": "自动换行",
     "viewRaw": "查看原始内容",
+    "viewSource": "查看源码",
+    "viewRendered": "查看渲染效果",
     "download": "下载",
     "copied": "已复制",
     "open": "打开",

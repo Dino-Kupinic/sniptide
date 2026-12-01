@@ -4,6 +4,7 @@ import { envInteger } from "@workspace/db/config"
 import { highlightCache } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { getDb } from "@/lib/db"
+import { highlightMarkdown, isMarkdownLanguage } from "@/lib/markdown/parse"
 import type { PasteFile } from "@/lib/pastes/types"
 import { observe, recordMetric } from "@/lib/telemetry"
 import { editorLineCount } from "./editor-limits"
@@ -167,18 +168,33 @@ async function tokenizeFile(file: PasteFile): Promise<HighlightedLines | undefin
   }
 }
 
-export type HighlightedFile<F extends PasteFile = PasteFile> = F & { lines?: HighlightedLines }
+export type HighlightedFile<F extends PasteFile = PasteFile> = F & {
+  lines?: HighlightedLines
+  markdownCode?: Record<string, HighlightedLines>
+}
 
-// Adds `lines` to every file that can be highlighted. A grammar failing must never take a paste
-// down with it, so those files come back unchanged and render as plain text.
+// Adds `lines` to every file that can be highlighted, and `markdownCode` for fenced code blocks
+// inside Markdown files. A grammar failing must never take a paste down with it, so those files
+// come back unchanged and render as plain text.
 export async function highlightFiles<F extends PasteFile>(
   files: F[],
 ): Promise<HighlightedFile<F>[]> {
   return Promise.all(
     files.map(async (file) => {
       try {
-        const lines = await tokenizeFile(file)
-        return lines ? { ...file, lines } : file
+        const [lines, markdownCode] = await Promise.all([
+          tokenizeFile(file),
+          isMarkdownLanguage(file.language) && Buffer.byteLength(file.content, "utf8") <= maxBytes
+            ? highlightMarkdown(file.content).catch(() => undefined)
+            : Promise.resolve(undefined),
+        ])
+        const hasMarkdownCode = markdownCode && Object.keys(markdownCode).length > 0
+        if (!lines && !hasMarkdownCode) return file
+        return {
+          ...file,
+          ...(lines ? { lines } : {}),
+          ...(hasMarkdownCode ? { markdownCode } : {}),
+        }
       } catch (error) {
         console.error(`Could not highlight ${file.name}`, error)
         return file

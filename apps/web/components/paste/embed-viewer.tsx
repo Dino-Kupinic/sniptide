@@ -3,14 +3,16 @@
 import { LogoMark } from "@sniptide/ui/components/logo"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { cn } from "@sniptide/ui/lib/utils"
-import { CopyIcon } from "lucide-react"
+import { BookOpenIcon, CodeIcon, CopyIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
 import { navigateTabs } from "@/components/tab-navigation"
 import type { HighlightedLines } from "@/lib/highlight/types"
+import { isMarkdownLanguage } from "@/lib/markdown/parse"
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
 import { LanguageIcon } from "./language-icon"
+import { MarkdownBlock } from "./markdown-block"
 import { panelToolClass } from "./side-panel"
 
 interface EmbedFile {
@@ -18,6 +20,7 @@ interface EmbedFile {
   language: string
   content: string
   lines?: HighlightedLines
+  markdownCode?: Record<string, HighlightedLines>
 }
 
 // The paste card at /<slug>/embed, filling the iframe another site puts it in: the title (linking
@@ -37,9 +40,27 @@ export function EmbedViewer({
   const t = useTranslations("Paste")
   const panelId = React.useId()
   const [activeName, setActiveName] = React.useState(files[0]?.name ?? "")
+  const [sourceFiles, setSourceFiles] = React.useState<Set<string>>(() => new Set())
   const { copied, copy } = useCopy()
   const active = files.find((file) => file.name === activeName) ?? files[0]
   if (!active) return null
+  const isMarkdown = isMarkdownLanguage(active.language)
+  const showRendered = isMarkdown && !sourceFiles.has(active.name)
+  const activeTabId =
+    files.length > 1
+      ? `${panelId}-tab-${files.findIndex((file) => file.name === active.name)}`
+      : undefined
+
+  function toggleSource() {
+    if (!active) return
+    const name = active.name
+    setSourceFiles((current) => {
+      const next = new Set(current)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
 
   return (
     <div className="flex h-svh min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background">
@@ -54,6 +75,17 @@ export function EmbedViewer({
         >
           {title}
         </a>
+        {isMarkdown ? (
+          <button
+            type="button"
+            aria-label={showRendered ? t("viewSource") : t("viewRendered")}
+            aria-pressed={!showRendered}
+            onClick={toggleSource}
+            className={panelToolClass}
+          >
+            {showRendered ? <CodeIcon /> : <BookOpenIcon />}
+          </button>
+        ) : null}
         <button
           type="button"
           aria-label={copied ? t("copied") : t("copyFileContents")}
@@ -115,20 +147,29 @@ export function EmbedViewer({
         </div>
       ) : null}
 
-      <CodeBlock
-        id={panelId}
-        role={files.length > 1 ? "tabpanel" : "region"}
-        aria-labelledby={
-          files.length > 1
-            ? `${panelId}-tab-${files.findIndex((file) => file.name === active.name)}`
-            : undefined
-        }
-        aria-label={files.length === 1 ? active.name : undefined}
-        tabIndex={0}
-        content={active.content}
-        highlighted={active.lines}
-        className="scrollbar-subtle min-h-0 flex-1 overflow-y-auto bg-sidebar outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      />
+      {showRendered ? (
+        <MarkdownBlock
+          id={panelId}
+          role={files.length > 1 ? "tabpanel" : "region"}
+          aria-labelledby={activeTabId}
+          aria-label={files.length === 1 ? active.name : undefined}
+          tabIndex={0}
+          content={active.content}
+          codeHighlights={active.markdownCode}
+          className="scrollbar-subtle min-h-0 flex-1 overflow-y-auto bg-background outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        />
+      ) : (
+        <CodeBlock
+          id={panelId}
+          role={files.length > 1 ? "tabpanel" : "region"}
+          aria-labelledby={activeTabId}
+          aria-label={files.length === 1 ? active.name : undefined}
+          tabIndex={0}
+          content={active.content}
+          highlighted={active.lines}
+          className="scrollbar-subtle min-h-0 flex-1 overflow-y-auto bg-sidebar outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        />
+      )}
     </div>
   )
 }

@@ -31,6 +31,8 @@
     "donTWrapLines": "Zeilenumbruch deaktivieren",
     "wrapLines": "Zeilen umbrechen",
     "viewRaw": "Rohtext anzeigen",
+    "viewSource": "Quellcode anzeigen",
+    "viewRendered": "Gerenderte Ansicht",
     "download": "Herunterladen",
     "copied": "Kopiert",
     "open": "Öffnen",

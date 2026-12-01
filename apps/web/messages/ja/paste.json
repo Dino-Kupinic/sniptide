@@ -31,6 +31,8 @@
     "donTWrapLines": "折り返しを解除",
     "wrapLines": "行を折り返す",
     "viewRaw": "生データを表示",
+    "viewSource": "ソースを表示",
+    "viewRendered": "レンダリングを表示",
     "download": "ダウンロード",
     "copied": "コピー済み",
     "open": "開く",

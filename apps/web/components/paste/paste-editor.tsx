@@ -62,6 +62,7 @@ import { GuestSignInDialog } from "@/components/paste/guest-sign-in"
 import { HighlightedTextarea } from "@/components/paste/highlighted-textarea"
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { LanguagePicker } from "@/components/paste/language-picker"
+import { MarkdownBlock } from "@/components/paste/markdown-block"
 import {
   type PanelSection,
   SidePanel,
@@ -92,6 +93,7 @@ import { editorLineCount, isLargeEditorContent } from "@/lib/highlight/editor-li
 import { useHighlight } from "@/lib/highlight/use-highlight"
 import type { Locale } from "@/lib/i18n/config"
 import { isOverlayOpen } from "@/lib/keyboard"
+import { isMarkdownLanguage } from "@/lib/markdown/parse"
 import { autosavePaste, finishEditing, type SavePasteInput, savePaste } from "@/lib/pastes/actions"
 import { rememberKey } from "@/lib/pastes/keyring"
 import { detectLanguage, getLanguage, renameForLanguage } from "@/lib/pastes/languages"
@@ -1349,12 +1351,19 @@ export function PasteEditor({
               className="flex flex-1 flex-col"
             >
               {preview ? (
-                <CodeBlock
-                  content={active?.content || " "}
-                  highlighted={previewLines}
-                  lineNumbers={lineNumbers}
-                  className="flex-1 bg-card lg:bg-muted lg:dark:bg-sidebar"
-                />
+                isMarkdownLanguage(language.id) ? (
+                  <MarkdownBlock
+                    content={active?.content ?? ""}
+                    className="flex-1 bg-card lg:bg-background"
+                  />
+                ) : (
+                  <CodeBlock
+                    content={active?.content || " "}
+                    highlighted={previewLines}
+                    lineNumbers={lineNumbers}
+                    className="flex-1 bg-card lg:bg-muted lg:dark:bg-sidebar"
+                  />
+                )
               ) : (
                 <div className="group/code flex flex-1 gap-[18px] overflow-auto bg-card p-4 font-mono text-[13px] leading-[22px] lg:bg-muted lg:dark:bg-sidebar">
                   {lineNumbers && !plainEditor ? (

@@ -3,16 +3,26 @@
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@sniptide/ui/components/tooltip"
 import { cn } from "@sniptide/ui/lib/utils"
-import { CopyIcon, DownloadIcon, FileCodeIcon, PrinterIcon, WrapTextIcon } from "lucide-react"
+import {
+  BookOpenIcon,
+  CodeIcon,
+  CopyIcon,
+  DownloadIcon,
+  FileCodeIcon,
+  PrinterIcon,
+  WrapTextIcon,
+} from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
 import { navigateTabs } from "@/components/tab-navigation"
 import { byteLength, formatBytes, lineCount } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
+import { isMarkdownLanguage } from "@/lib/markdown/parse"
 import { getLanguage } from "@/lib/pastes/languages"
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
 import { LanguageIcon } from "./language-icon"
+import { MarkdownBlock } from "./markdown-block"
 import { panelToolClass, SidePanelToggle } from "./side-panel"
 
 interface ViewerFile {
@@ -21,6 +31,8 @@ interface ViewerFile {
   content: string
   // Syntax-coloured lines from highlightFiles; plain code without them.
   lines?: HighlightedLines
+  // Syntax-coloured fenced code blocks for Markdown files.
+  markdownCode?: Record<string, HighlightedLines>
 }
 
 // The file open in the code card, for actions that live outside it (the mobile bottom bar's Copy
@@ -85,6 +97,7 @@ export function FileViewer({
   const locale = useLocale()
   const panelId = React.useId()
   const [activeName, setActiveName] = React.useState(files[0]?.name ?? "")
+  const [sourceFiles, setSourceFiles] = React.useState<Set<string>>(() => new Set())
   const [wrap, setWrap] = React.useState(false)
   const [expanded, setExpanded] = React.useState(false)
   const { copied, copy } = useCopy()
@@ -94,6 +107,20 @@ export function FileViewer({
     if (active) report?.({ name: active.name, content: active.content })
   }, [active, report])
   if (!active) return null
+  const isMarkdown = isMarkdownLanguage(active.language)
+  const showRendered = isMarkdown && !sourceFiles.has(active.name)
+  const activeTabId = `${panelId}-tab-${files.findIndex((file) => file.name === active.name)}`
+
+  function toggleSource() {
+    if (!active) return
+    const name = active.name
+    setSourceFiles((current) => {
+      const next = new Set(current)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
 
   const rawHref = `/${slug}/raw?file=${encodeURIComponent(active.name)}`
   const collapsed =
@@ -162,17 +189,32 @@ export function FileViewer({
           })}
         </div>
         <div className="ml-auto flex h-11 shrink-0 items-center gap-0.5">
-          <Tool label={wrap ? t("donTWrapLines") : t("wrapLines")}>
-            <button
-              type="button"
-              aria-label={t("wrapLines")}
-              aria-pressed={wrap}
-              onClick={() => setWrap(!wrap)}
-              className={panelToolClass}
-            >
-              <WrapTextIcon />
-            </button>
-          </Tool>
+          {isMarkdown ? (
+            <Tool label={showRendered ? t("viewSource") : t("viewRendered")}>
+              <button
+                type="button"
+                aria-label={showRendered ? t("viewSource") : t("viewRendered")}
+                aria-pressed={!showRendered}
+                onClick={toggleSource}
+                className={panelToolClass}
+              >
+                {showRendered ? <CodeIcon /> : <BookOpenIcon />}
+              </button>
+            </Tool>
+          ) : null}
+          {!showRendered ? (
+            <Tool label={wrap ? t("donTWrapLines") : t("wrapLines")}>
+              <button
+                type="button"
+                aria-label={t("wrapLines")}
+                aria-pressed={wrap}
+                onClick={() => setWrap(!wrap)}
+                className={panelToolClass}
+              >
+                <WrapTextIcon />
+              </button>
+            </Tool>
+          ) : null}
           {rawAllowed ? (
             <Tool label={t("viewRaw")}>
               <a href={rawHref} aria-label={t("viewRaw")} className={panelToolClass}>
@@ -223,21 +265,37 @@ export function FileViewer({
         </div>
       </div>
 
-      <CodeBlock
-        id={panelId}
-        role="tabpanel"
-        aria-labelledby={`${panelId}-tab-${files.findIndex((file) => file.name === active.name)}`}
-        tabIndex={0}
-        content={active.content}
-        highlighted={active.lines}
-        wrap={wrap}
-        mobileMaxLines={collapsed ? collapseAt : undefined}
-        lineNumbers={lineNumbers}
-        className={cn(
-          "min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          bodyClassName,
-        )}
-      />
+      {showRendered ? (
+        <MarkdownBlock
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          tabIndex={0}
+          content={active.content}
+          codeHighlights={active.markdownCode}
+          mobileCollapsed={collapsed}
+          className={cn(
+            "min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            bodyClassName,
+          )}
+        />
+      ) : (
+        <CodeBlock
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          tabIndex={0}
+          content={active.content}
+          highlighted={active.lines}
+          wrap={wrap}
+          mobileMaxLines={collapsed ? collapseAt : undefined}
+          lineNumbers={lineNumbers}
+          className={cn(
+            "min-h-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+            bodyClassName,
+          )}
+        />
+      )}
       {collapsed ? (
         <button
           type="button"

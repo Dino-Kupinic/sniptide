@@ -1,3 +1,4 @@
+import { highlightMarkdown, isMarkdownLanguage } from "@/lib/markdown/parse"
 import { detectLanguage } from "@/lib/pastes/languages"
 import { isLargeEditorContent } from "./editor-limits"
 import { grammarFor } from "./grammars"
@@ -9,6 +10,7 @@ export interface BrowserHighlightedFile {
   language: string
   content: string
   lines?: HighlightedLines
+  markdownCode?: Record<string, HighlightedLines>
 }
 
 // Syntax colours computed in the browser, for files the server never sees in the clear (an
@@ -26,8 +28,17 @@ export async function highlightInBrowser(
       if (!grammar || isLargeEditorContent(content)) return file
       try {
         // Same trailing-newline handling as the code view, so the lines line up.
-        const lines = tokenize(await loadGrammar(grammar), content.replace(/\n$/, ""), grammar)
-        return { ...file, lines }
+        const [lines, markdownCode] = await Promise.all([
+          loadGrammar(grammar).then((core) => tokenize(core, content.replace(/\n$/, ""), grammar)),
+          isMarkdownLanguage(language)
+            ? highlightMarkdown(content).catch(() => undefined)
+            : Promise.resolve(undefined),
+        ])
+        return {
+          ...file,
+          lines,
+          ...(markdownCode && Object.keys(markdownCode).length > 0 ? { markdownCode } : {}),
+        }
       } catch {
         return file
       }
