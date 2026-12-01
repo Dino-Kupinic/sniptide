@@ -1,8 +1,8 @@
 # Sniptide Python SDK
 
-Use Sniptide from Python scripts, command-line tools, and server applications. The official SDK provides access to code snippets, collections, environment variable groups, and account usage through the Sniptide REST API.
+Use Sniptide from Python scripts, command-line tools, and server applications. The official SDK provides typed access to code snippets, collections, environment variable groups, batch creates, and account usage through the Sniptide REST API.
 
-The client is synchronous, uses the Python standard library, and has no runtime dependencies. Requires Python 3.9 or later.
+The client is synchronous, ships with `TypedDict` definitions and a `py.typed` marker, uses only the Python standard library, and has no runtime dependencies. Requires Python 3.9 or later.
 
 ## Install
 
@@ -12,22 +12,23 @@ python -m pip install sniptide
 
 ## Connect your account
 
-Create a token in **Settings** > **API tokens** on your instance. Enable **Write access** if
-your application creates or changes data. Keep the token out of source control and logs.
-The client calls Sniptide Cloud at `https://app.sniptide.com` by default. For a self-hosted
-instance, pass its address as `base_url`.
+Create a personal API token in [Sniptide Settings](https://app.sniptide.com/settings) with the scopes your application needs. Read operations require `read`; creating or changing data requires `write`. Keep tokens out of source control and logs.
 
 ```python
 import os
+import uuid
 from sniptide import SniptideClient
 
 client = SniptideClient(os.environ["SNIPTIDE_TOKEN"])
-page = client.list_pastes(limit=20)
+page = client.pastes.list(limit=20)
 
-created = client.create_paste({
-    "title": "Hello from the Python SDK",
-    "files": [{"name": "hello.py", "content": 'print("hello")'}],
-})
+created = client.pastes.create(
+    {
+        "title": "Hello from the Python SDK",
+        "files": [{"name": "hello.py", "content": 'print("hello")'}],
+    },
+    idempotency_key=str(uuid.uuid4()),
+)
 paste = created["paste"]
 ```
 
@@ -35,21 +36,23 @@ paste = created["paste"]
 
 | Area | Methods |
 | --- | --- |
-| Snippets | `list_pastes`, `read_paste`, `create_paste`, `update_paste`, `update_settings`, `trash_paste` |
-| Collections | `list_collections`, `create_collection`, `collection_pastes` |
-| Environment variables | `list_env_groups`, `read_env_group`, `write_env_group`, `delete_env_group` |
-| Account | `me`, `usage` |
+| Snippets | `pastes.list`, `pastes.iter`, `pastes.get`, `pastes.create`, `pastes.update`, `pastes.update_settings`, `pastes.trash` |
+| Collections | `collections.list`, `collections.create`, `collections.pastes`, `collections.iter_pastes` |
+| Environment variables | `env.list`, `env.get`, `env.write`, `env.delete` |
+| Account and batch | `me`, `usage`, `batch` |
 
-Methods return the API's JSON envelopes as Python dictionaries. For example, `read_paste` returns a dictionary containing `paste`. `list_pastes` and `collection_pastes` return pages with a `nextCursor` when more results are available.
+Methods return the API's JSON envelopes as Python dictionaries. For example, `pastes.get` returns a dictionary containing `paste`, and `pastes.list` and `collections.pastes` return pages with a `nextCursor` when more results are available. Use `pastes.iter` or `collections.iter_pastes` to walk every page automatically:
 
 ```python
-if page["nextCursor"]:
-    next_page = client.list_pastes(cursor=page["nextCursor"], limit=20)
+for paste in client.pastes.iter(q="retry", limit=100):
+    print(paste["slug"], paste["title"])
 ```
 
-`write_env_group` replaces a group's variables. Environment group reads and writes return values that may contain secrets. Listing groups returns counts without exposing values.
+`env.write` replaces a group's variables and accepts `revision=` for optimistic concurrency checks. Environment group reads and writes return values that may contain secrets. Listing groups returns counts without exposing values.
 
-## Client options
+Legacy flat methods (`list_pastes`, `read_paste`, `create_paste`, etc.) remain supported for backwards compatibility.
+
+## Self-hosted instances
 
 Set `base_url` to your instance URL. A path prefix is supported.
 
@@ -62,7 +65,7 @@ client = SniptideClient(
 )
 ```
 
-HTTPS is required except on loopback addresses. Redirects are rejected. The default request timeout is 30 seconds. The response-size limit defaults to 64 MiB; `max_response_bytes` must be a positive integer.
+HTTPS is required except on loopback addresses. Redirects are rejected. The default request timeout is 30 seconds, and every method accepts a per-request `timeout=` override. The response-size limit defaults to 64 MiB; `max_response_bytes` must be a positive integer.
 
 ## Errors and retries
 
@@ -72,11 +75,11 @@ from sniptide import SniptideError
 try:
     client.me()
 except SniptideError as error:
-    print(error.status, error.code, error.retry_after)
+    print(error.status, error.code, error.retry_after_seconds, error.resolution)
     raise
 ```
 
-The SDK does not retry requests automatically. `create_paste` and `create_collection` accept an optional `idempotency_key` argument. Servers with idempotency support use that key to prevent duplicate creates; older instances may ignore it. Other mutations do not gain an automatic retry guarantee.
+The SDK does not retry requests automatically. `pastes.create` and `collections.create` accept an optional `idempotency_key` argument to prevent duplicate creates on retry, and `batch` sends up to 20 keyed create operations in one request.
 
 See the [SDK documentation](https://docs.sniptide.com/sdks/python) and [source repository](https://github.com/Dino-Kupinic/sniptide/tree/main/packages/sdk-python) for more details.
 

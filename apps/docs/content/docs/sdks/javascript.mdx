@@ -1,6 +1,6 @@
 ---
 title: JavaScript and TypeScript
-description: Install @sniptide/sdk, authenticate with an API token, and save, list, update and share pastes, collections and env groups from Node.js.
+description: Install @sniptide/sdk, authenticate with an API token, and save, list, update and share pastes, collections, env groups and batches from Node.js.
 ---
 
 `@sniptide/sdk` is the official client for Node.js scripts, developer tools and server
@@ -12,16 +12,14 @@ applications. It ships as an ES module with TypeScript declarations and has no d
 npm install @sniptide/sdk
 ```
 
-It needs Node.js 18 or newer, or any runtime with the standard `fetch`, `URL` and `AbortSignal`,
+It needs Node.js 18 or newer, or any runtime with the standard `fetch`, `URL` and `AbortController`,
 such as Bun or Deno. Run it on a server: a token in a browser bundle is readable by anyone who
 loads the page.
 
 ## Authenticate
 
 Create a token in **Settings** > **API tokens** with the access your code needs (see
-[API tokens](/api-tokens)), put it in your server's environment, and pass it to the client. The client calls Sniptide Cloud
-by default. For a self-hosted instance, pass its address as the second argument, such as
-`new SniptideClient(token, "https://paste.example.com")`.
+[API tokens](/api-tokens)), put it in your server's environment, and pass it to the client:
 
 ```ts
 import { SniptideClient } from "@sniptide/sdk"
@@ -29,21 +27,17 @@ import { SniptideClient } from "@sniptide/sdk"
 const token = process.env.SNIPTIDE_TOKEN
 if (!token) throw new Error("Set SNIPTIDE_TOKEN in the server environment.")
 
-const client = new SniptideClient(token)
+const client = new SniptideClient({ token })
 const { user, scopes } = await client.me()
 ```
 
 `me` reads the token's account and access without changing anything, which makes it a good first
 call. `scopes` is `["read"]` for a read-only token and `["read", "write"]` otherwise.
 
-The examples below are excerpts that assume `client` is configured as shown above. When testing
-writes, call `trashPaste` or `deleteEnvGroup` afterward, or use a
-[separate test instance](/agent-sandbox).
-
 ## Save a paste
 
 ```ts
-const { paste } = await client.createPaste(
+const { paste } = await client.pastes.create(
   {
     title: "Retry helper",
     description: "Exponential backoff for fetch.",
@@ -54,55 +48,49 @@ const { paste } = await client.createPaste(
     tags: ["http", "utils"],
     collection: "snippets",
   },
-  crypto.randomUUID(),
+  { idempotencyKey: crypto.randomUUID() },
 )
 
 console.log(paste.url)
 ```
 
 New pastes are **private** unless you set `visibility` when creating them. To set an expiry,
-call `updateSettings` after creation. Sniptide sets each file's language from its name. A
-collection must already exist, so create it first with
-`createCollection`. The second argument is an optional idempotency key: send the same
-key again after a timeout and the server returns the original paste instead of a duplicate.
+call `pastes.updateSettings` after creation. Sniptide sets each file's language from its name. A
+collection must already exist, so create it first with `collections.create`. Pass `idempotencyKey`
+so retrying after a timeout returns the original paste instead of a duplicate.
 
 To record where code came from, add `source` with the repository URL, the commit and whether the
 working tree had changes. To capture part of a file, set `lines` to `{ start, end }`.
 
 ## List and search
 
-`listPastes` returns one page of your pastes, most recently updated first (`updatedAt` descending).
-`nextCursor` is `null` on the last page.
+`pastes.list` returns one page of your pastes, newest first. `nextCursor` is `null` on the last
+page. Use `pastes.iterate` to stream every matching paste across pages:
 
 ```ts
-const results = []
-let cursor: string | undefined
-
-do {
-  const page = await client.listPastes({ q: "retry", tag: ["http"], limit: 100, cursor })
-  results.push(...page.pastes)
-  cursor = page.nextCursor ?? undefined
-} while (cursor)
+for await (const paste of client.pastes.iterate({ q: "retry", tag: ["http"], limit: 100 })) {
+  console.log(paste.slug, paste.title)
+}
 ```
 
-`q` is capped at 120 characters and matches up to the first 8 unique words against the title, slug,
-description, tags, file paths and code. `limit` is 1 to 100 and defaults to 20. List results are
-summaries without file contents, so call `readPaste` with an id or slug for the code:
+`q` matches every word against the title, description, tags, file paths and code. `limit` is 1 to
+100 and defaults to 20. List results are summaries without file contents, so call `pastes.get`
+with an id or slug for the code:
 
 ```ts
-const { paste } = await client.readPaste("k3j9xq")
+const { paste } = await client.pastes.get("k3j9xq")
 for (const file of paste.files) console.log(file.name, file.language)
 ```
 
 ## Update a paste
 
-`updatePaste` replaces the title and the **whole file list**, and the previous version stays in
+`pastes.update` replaces the title and the **whole file list**, and the previous version stays in
 the paste's [revisions](/core-concepts/revisions). Read the paste first and send every file you
 want to keep:
 
 ```ts
-const { paste } = await client.readPaste("k3j9xq")
-await client.updatePaste(paste.id, {
+const { paste } = await client.pastes.get("k3j9xq")
+await client.pastes.update(paste.id, {
   title: paste.title,
   files: paste.files.map((file) =>
     file.name === "retry.ts" ? { ...file, content: newSource } : file,
@@ -110,11 +98,11 @@ await client.updatePaste(paste.id, {
 })
 ```
 
-Sharing settings change separately with `updateSettings`. Send only the fields you want to
+Sharing settings change separately with `pastes.updateSettings`. Send only the fields you want to
 change:
 
 ```ts
-const { settings } = await client.updateSettings("k3j9xq", {
+const { settings } = await client.pastes.updateSettings("k3j9xq", {
   visibility: "unlisted",
   expiry: "1w",
   password: null,
@@ -122,19 +110,21 @@ const { settings } = await client.updateSettings("k3j9xq", {
 ```
 
 `expiry` is counted from now and is one of `1h`, `1d`, `1w`, `1m`, `1y` or `never`. A `password`
-string protects the paste and `null` removes protection. `trashPaste` moves a paste to the trash,
-where it stays for 30 days.
+string protects the paste and `null` removes protection. `pastes.trash` moves a paste to the
+trash, where it stays for 30 days.
 
 ## Collections
 
 ```ts
-const { collection } = await client.createCollection("UI components")
-const { collections } = await client.listCollections()
-const page = await client.collectionPastes(collection.slug)
+const { collection } = await client.collections.create("UI components")
+const { collections } = await client.collections.list()
+for await (const paste of client.collections.iteratePastes(collection.slug)) {
+  console.log(paste.slug, paste.files.length)
+}
 ```
 
-`collectionPastes` returns full pastes, files included, oldest first. Pass `page.nextCursor` as the
-second argument for the next page.
+`collections.pastes` and `collections.iteratePastes` return full pastes, files included, oldest
+first.
 
 ## Env groups
 
@@ -142,37 +132,68 @@ Env groups hold a project's environment variables, encrypted at rest. They are t
 [CLI](/cli#sync-env-files) and the [Secrets editor](/core-concepts/secrets) use.
 
 ```ts
-await client.writeEnvGroup("my-app", [
+await client.env.write("my-app", [
   { name: "DATABASE_URL", value: process.env.DATABASE_URL! },
   { name: "LOG_LEVEL", value: "info" },
 ])
 
-const { group } = await client.readEnvGroup("my-app")
+const { group } = await client.env.get("my-app")
 ```
 
-`writeEnvGroup` **replaces** every variable in the group. `readEnvGroup` and `writeEnvGroup` return
-the values in plain text, so keep their results out of logs. `listEnvGroups` returns names and
-counts without values.
+`env.write` **replaces** every variable in the group. `env.get` and `env.write` return the values
+in plain text, so keep their results out of logs. `env.list` returns names and counts without
+values.
 
 To refuse a write when someone changed the group after you read it, pass the revision you read:
-`writeEnvGroup("my-app", variables, { revision: group.revision })`. A newer group fails with
+`client.env.write("my-app", variables, { revision: group.revision })`. A newer group fails with
 status 412 and stays as it was.
+
+## Batch creates
+
+`batch` sends 1 to 20 keyed `create_paste` or `create_collection` operations in one `POST /batch`
+request and returns the HTTP `207` `results` array:
+
+```ts
+const { results } = await client.batch([
+  { operation: "create_collection", key: "import-col", body: { name: "Imported" } },
+  {
+    operation: "create_paste",
+    key: "import-paste-1",
+    body: {
+      title: "Example",
+      collection: "imported",
+      files: [{ name: "example.ts", content: "export const value = 1" }],
+    },
+  },
+])
+
+for (const item of results) {
+  if (item.status !== 201) console.error(item.key, item.status, item.body)
+}
+```
+
+Check each item's `status`, because the batch call succeeds even when individual operations fail.
+See [API reliability](/api-reliability#create-in-batches) for batch quotas and idempotency rules.
 
 ## Client options
 
-Pass your instance's address as the second argument, including any path prefix:
+Pass an options object to configure your instance URL, timeout, custom `fetch`, response size
+limit or `User-Agent`:
 
 ```ts
-const client = new SniptideClient(token, "https://paste.example.com")
+const client = new SniptideClient({
+  token,
+  baseUrl: "https://paste.example.com",
+  timeoutMs: 15_000,
+  fetch: customFetch,
+  maxResponseBytes: 8 * 1024 * 1024,
+})
 ```
 
-The third argument replaces `fetch`, which helps in tests or behind a proxy. The fourth sets the
-largest response the client accepts, in bytes, and defaults to 64 MiB. Each request uses a fixed
-30-second timeout (`AbortSignal.timeout(30_000)`).
-
-```ts
-const client = new SniptideClient(token, "https://app.sniptide.com", mockFetch, 8 * 1024 * 1024)
-```
+Every method also accepts a trailing `RequestOptions` object with `{ signal, timeoutMs }` so you
+can cancel in-flight requests or tighten a single call's timeout. The positional constructor
+`new SniptideClient(token, baseUrl?, fetcher?, maxResponseBytes?)` and flat method aliases
+(`listPastes`, `readPaste`, `createPaste`, etc.) remain supported for backwards compatibility.
 
 ## Handle errors
 
@@ -180,26 +201,26 @@ const client = new SniptideClient(token, "https://app.sniptide.com", mockFetch, 
 import { SniptideError } from "@sniptide/sdk"
 
 try {
-  await client.createPaste(capture, key)
+  await client.pastes.create(capture, { idempotencyKey: key })
 } catch (error) {
   if (error instanceof SniptideError && error.code === "too_many_requests") {
-    const wait = error.retryAfter ? ` Try again in ${error.retryAfter} seconds.` : ""
-    console.warn(`Rate limited.${wait}`)
+    console.warn(`Rate limited. Try again in ${error.retryAfterSeconds} seconds.`)
   }
   throw error
 }
 ```
 
-`SniptideError` has `message`, `status`, `code` and `retryAfter`. The [SDK overview](/sdks#errors)
-lists every code. The client never retries for you. Retry a create only with the same idempotency
-key, and read a paste back before you retry an update.
+`SniptideError` has `message`, `status`, `code`, `retryAfter`, `retryAfterSeconds`, `resolution`
+and `cause`. The [SDK overview](/sdks#errors) lists every code. The client never retries for you.
+Retry a create only with the same idempotency key, and read a paste back before you retry an
+update.
 
 ## Reference
 
 ### Client
 
 ```ts
-new SniptideClient(token, baseUrl?, fetcher?, maxResponseBytes?)
+new SniptideClient({ token, baseUrl?, timeoutMs?, fetch?, maxResponseBytes?, userAgent? })
 ```
 
 <Params>
@@ -209,37 +230,46 @@ A personal API token from **Settings** > **API tokens**.
 <Param name="baseUrl" type="string" default='"https://app.sniptide.com"'>
 The instance's address, including any path prefix it is served under.
 </Param>
-<Param name="fetcher" type="typeof fetch" default="globalThis.fetch">
+<Param name="timeoutMs" type="number" default="30000">
+Milliseconds to wait for each request before failing with `timeout`.
+</Param>
+<Param name="fetch" type="typeof fetch" default="globalThis.fetch">
 The `fetch` function the client sends every request with.
 </Param>
 <Param name="maxResponseBytes" type="number" default="67108864">
 The largest response body the client accepts, 64 MiB by default.
 </Param>
+<Param name="userAgent" type="string" default='"@sniptide/sdk/<version>"'>
+The `User-Agent` header sent on every request.
+</Param>
 </Params>
 
-The constructor throws a `TypeError` for an empty token or a token containing `\r` or `\n`, a base
-URL that isn't HTTPS (outside loopback) or that has credentials, a query or a fragment, and a size
-limit that isn't a positive integer.
+The constructor throws a `TypeError` for an empty token, a base URL that isn't HTTPS (outside
+loopback) or that has credentials, a query or a fragment, a non-positive timeout, a size limit
+that isn't a positive integer, or headers containing CR/LF characters.
 
 ### Methods
 
 | Method | Request | Access | Returns |
 | --- | --- | --- | --- |
-| `me()` | `GET /me` | read | `{ user, scopes }` |
-| `usage()` | `GET /usage` | read | `Usage` |
-| `listPastes(options?)` | `GET /pastes` | read | `Page<PasteSummary>` |
-| `readPaste(id)` | `GET /pastes/{id}` | read | `{ paste: Paste }` |
-| `createPaste(input, idempotencyKey?)` | `POST /pastes` | write | `{ paste: Paste }` |
-| `updatePaste(id, { title, files })` | `PUT /pastes/{id}` | write | `{ paste: Paste }` |
-| `updateSettings(id, input)` | `PATCH /pastes/{id}` | write | `{ paste: Omit<Paste, "files">; settings: Settings }` |
-| `trashPaste(id)` | `DELETE /pastes/{id}` | write | `{ trashed: { id, slug } }` |
-| `listCollections()` | `GET /collections` | read | `{ collections: Collection[] }` |
-| `createCollection(name, idempotencyKey?)` | `POST /collections` | write | `{ collection: Collection }` |
-| `collectionPastes(slug, cursor?)` | `GET /collections/{slug}/pastes` | read | `Page<Paste>` |
-| `listEnvGroups()` | `GET /env` | read | `{ groups: EnvGroupSummary[] }` |
-| `readEnvGroup(group)` | `GET /env/{group}` | read | `{ group: EnvGroup }` |
-| `writeEnvGroup(group, variables, options?)` | `PUT /env/{group}` | write | `{ group: EnvGroup }` |
-| `deleteEnvGroup(group)` | `DELETE /env/{group}` | write | `{ ok: true }` |
+| `me(options?)` | `GET /me` | read | `Account` (`{ user, scopes }`) |
+| `usage(options?)` | `GET /usage` | read | `Usage` |
+| `batch(operations, options?)` | `POST /batch` | write | `BatchResponse` (`{ results }`) |
+| `pastes.list(options?, requestOptions?)` | `GET /pastes` | read | `Page<PasteSummary>` |
+| `pastes.iterate(options?, requestOptions?)` | `GET /pastes` | read | `AsyncGenerator<PasteSummary>` |
+| `pastes.get(id, requestOptions?)` | `GET /pastes/{id}` | read | `{ paste: Paste }` |
+| `pastes.create(input, requestOptions?)` | `POST /pastes` | write | `{ paste: Paste }` |
+| `pastes.update(id, { title, files }, requestOptions?)` | `PUT /pastes/{id}` | write | `{ paste: Paste }` |
+| `pastes.updateSettings(id, input, requestOptions?)` | `PATCH /pastes/{id}` | write | `{ paste, settings: Settings }` |
+| `pastes.trash(id, requestOptions?)` | `DELETE /pastes/{id}` | write | `{ trashed: { id, slug } }` |
+| `collections.list(requestOptions?)` | `GET /collections` | read | `{ collections: Collection[] }` |
+| `collections.create(name, requestOptions?)` | `POST /collections` | write | `{ collection: Collection }` |
+| `collections.pastes(slug, options?)` | `GET /collections/{slug}/pastes` | read | `Page<Paste>` |
+| `collections.iteratePastes(slug, options?)` | `GET /collections/{slug}/pastes` | read | `AsyncGenerator<Paste>` |
+| `env.list(requestOptions?)` | `GET /env` | read | `{ groups: EnvGroupSummary[] }` |
+| `env.get(group, requestOptions?)` | `GET /env/{group}` | read | `{ group: EnvGroup }` |
+| `env.write(group, variables, options?)` | `PUT /env/{group}` | write | `{ group: EnvGroup }` |
+| `env.delete(group, requestOptions?)` | `DELETE /env/{group}` | write | `{ ok: true }` |
 
 `id` accepts a paste's id or its slug. Identifiers are URL-encoded for you, and an empty value,
 `.` or `..` throws a `TypeError` before any request is sent.
@@ -251,28 +281,23 @@ Every type is exported from the package.
 ```ts
 type Visibility = "public" | "unlisted" | "private"
 
-interface Source {
-  repository: string | null
-  commit: string | null
-  dirty: boolean
-}
-
-interface CodeFile {
+interface CodeFileInput {
   name: string
   content: string
-  language: string
   lines?: { start: number; end: number }
 }
 
 interface CaptureInput {
   title: string
-  files: Array<Omit<CodeFile, "language">>
+  files: CodeFileInput[]
   description?: string
   visibility?: Visibility
   collection?: string | null
   tags?: string[]
-  source?: Source | null
+  source?: { repository: string | null; commit: string | null; dirty: boolean } | null
 }
+
+type UpdatePasteInput = Pick<CaptureInput, "title" | "files">
 
 interface Paste {
   id: string
@@ -326,16 +351,11 @@ interface Collection {
   pasteCount: number
 }
 
-interface EnvVariable {
-  name: string
-  value: string
-}
-
 interface EnvGroup {
   slug: string
   updatedAt: string
   revision: number
-  variables: EnvVariable[]
+  variables: Array<{ name: string; value: string }>
 }
 
 interface EnvGroupSummary {
@@ -343,6 +363,11 @@ interface EnvGroupSummary {
   variables: number
   createdAt: string
   updatedAt: string
+}
+
+interface Account {
+  user: { id: string; name: string; username: string | null }
+  scopes: string[]
 }
 
 interface Usage {
@@ -354,10 +379,30 @@ interface Usage {
   apiRequests: Array<{ tokenId: string; day: number; requests: number }>
 }
 
+type BatchOperation =
+  | { operation: "create_paste"; key: string; body: CaptureInput }
+  | { operation: "create_collection"; key: string; body: { name: string } }
+
+interface BatchResultItem<T = { paste: Paste } | { collection: Collection }> {
+  index: number
+  key: string
+  status: number
+  body: T | BatchErrorBody
+  retryAfterSeconds?: number
+}
+
+interface RequestOptions {
+  signal?: AbortSignal
+  timeoutMs?: number
+  idempotencyKey?: string
+}
+
 class SniptideError extends Error {
   status?: number
-  code?: string
+  code?: SniptideErrorCode
   retryAfter?: string | null
+  readonly retryAfterSeconds: number | null
+  readonly resolution?: string
 }
 ```
 
