@@ -15,6 +15,10 @@ export const broadcastSubscription = pgTable("broadcast_subscription", {
   // their owners agreed to.
   topics: text("topics").array().notNull().default(sql`ARRAY['update']::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // When the address last reached the Resend segment. Null while the subscription waits for a
+  // verified address, such as an opt-in at email sign-up, or until the backfill script runs for
+  // rows written before this column existed.
+  syncedAt: timestamp("synced_at", { withTimezone: true }),
 })
 
 // An email to subscribers written in the admin app (apps/admin): a draft until it is sent, then a

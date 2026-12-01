@@ -64,6 +64,9 @@ export interface AuthConfig {
   // Called after any change to an account and before an account is deleted, so the app can keep
   // copies of the email address elsewhere, such as an email provider's contact list, in step.
   afterUserUpdate?: (user: { id: string; email: string }) => Promise<void>
+  // Called after an email sign-up whose form ticked `productEmails`, so the app can record the
+  // subscription. Errors are logged and never block the sign-up.
+  optInAtSignUp?: (user: { id: string; email: string; emailVerified: boolean }) => Promise<void>
   beforeUserDelete?: (user: { id: string; email: string }) => Promise<void>
   // Where GitHub and Google sign-in failures land, with the reason as ?error=<code>.
   errorURL?: string
@@ -89,6 +92,7 @@ export function createAuth({
   sendChangeEmailConfirmation,
   sendWelcomeEmail,
   afterUserUpdate,
+  optInAtSignUp,
   beforeUserDelete,
   errorURL,
   plugins = [],
@@ -216,6 +220,18 @@ export function createAuth({
                 welcomePending: true,
               },
             }
+          },
+          // The sign-up form's product email box arrives as an extra body field, which Better Auth
+          // passes through without storing.
+          after: async (user, ctx) => {
+            const body = ctx?.body as { productEmails?: unknown } | undefined
+            if (!optInAtSignUp || ctx?.path !== "/sign-up/email" || body?.productEmails !== true)
+              return
+            await optInAtSignUp({
+              id: user.id,
+              email: user.email,
+              emailVerified: user.emailVerified === true,
+            }).catch((error) => console.error("Product email opt-in at sign-up failed", error))
           },
         },
         update: {

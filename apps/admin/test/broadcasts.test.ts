@@ -3,7 +3,7 @@ import path from "node:path"
 import { render } from "@react-email/render"
 import { migrateDb } from "@workspace/db/migrate"
 import { broadcast, broadcastSubscription, user } from "@workspace/db/schema"
-import { ResendError } from "@workspace/email/resend"
+import { type ResendClient, ResendError } from "@workspace/email/resend"
 import { eq } from "drizzle-orm"
 import { createElement } from "react"
 import { type BroadcastContent, monthLabel, renderBroadcastEmail, safeUrl } from "@/lib/compose"
@@ -29,6 +29,24 @@ if (testDatabaseUrl && !/\/[A-Za-z0-9_-]+_test(\?.*)?$/.test(testDatabaseUrl))
   throw new Error("TEST_DATABASE_URL must name a database ending in _test.")
 if (testDatabaseUrl) process.env.DATABASE_URL = testDatabaseUrl
 const describeDb = testDatabaseUrl ? describe : describe.skip
+
+// A Resend client that accepts everything and sends nothing.
+function resendStub(): ResendClient {
+  return {
+    subscribe: async () => {},
+    unsubscribe: async () => {},
+    remove: async () => {},
+    setTopics: async () => {},
+    getContact: async () => null,
+    createContact: async () => {},
+    addToSegment: async () => {},
+    inSegment: async () => false,
+    segmentHasContacts: async () => true,
+    createBroadcast: async () => "bc",
+    sendBroadcast: async () => {},
+    sendEmail: async () => {},
+  }
+}
 
 // Only the rows these tests write, so the app's own test data is left alone.
 async function resetDatabase() {
@@ -272,6 +290,7 @@ describeDb("writing and sending emails", () => {
     "RESEND_TOPIC_GUIDES",
   ] as const
   let original: Record<string, string | undefined>
+  let segmentFilled = true
   let actions: string[]
   let failSend: boolean
 
@@ -300,11 +319,17 @@ describeDb("writing and sending emails", () => {
     await resetDatabase()
     actions = []
     failSend = false
+    segmentFilled = true
     setResendClientForTests({
       subscribe: async () => {},
       unsubscribe: async () => {},
       remove: async () => {},
       setTopics: async () => {},
+      getContact: async () => null,
+      createContact: async () => {},
+      addToSegment: async () => {},
+      inSegment: async () => false,
+      segmentHasContacts: async () => segmentFilled,
       createBroadcast: async (input) => {
         actions.push(`create ${input.subject} to ${input.topicId}`)
         return "bc_9"
@@ -365,6 +390,29 @@ describeDb("writing and sending emails", () => {
     expect(row?.recipients).toBe(1)
     expect(await saveDraft(id, { subject: "Changed" })).toBe(false)
     expect((await getBroadcast(id))?.subject).toBe("November")
+  })
+
+  test("an empty Resend segment stops the send before a broadcast is created", async () => {
+    const id = await draft()
+    segmentFilled = false
+    expect(await sendToSubscribers(id)).toEqual({ ok: false, error: "noSubscribers" })
+    expect((await getBroadcast(id))?.sentAt).toBeNull()
+    expect(actions).toEqual([])
+  })
+
+  test("Resend's empty segment answer gets the same message", async () => {
+    const id = await draft()
+    setResendClientForTests({
+      ...resendStub(),
+      createBroadcast: async () => {
+        throw new ResendError(
+          422,
+          'Resend POST broadcasts failed with 422: {"message":"The audience you are sending has no contacts"}',
+        )
+      },
+    })
+    expect(await sendToSubscribers(id)).toEqual({ ok: false, error: "noSubscribers" })
+    expect((await getBroadcast(id))?.sentAt).toBeNull()
   })
 
   test("a failed send leaves the draft ready to try again", async () => {
