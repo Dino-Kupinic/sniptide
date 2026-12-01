@@ -1,10 +1,11 @@
 ---
 title: Python
-description: Install the sniptide package, authenticate with an API token, and save, list, update and share pastes, collections and env groups from Python.
+description: Install the sniptide package, authenticate with an API token, and save, list, update and share pastes, collections, env groups and batches from Python.
 ---
 
 `sniptide` is the official client for Python scripts, command-line tools and server applications.
-It is synchronous, uses only the standard library and has no runtime dependencies.
+It is synchronous, ships with `TypedDict` types and a `py.typed` marker, uses only the standard
+library and has no runtime dependencies.
 
 ## Install
 
@@ -17,37 +18,28 @@ It needs Python 3.9 or newer. The import name is `sniptide`, the same as the pac
 ## Authenticate
 
 Create a token in **Settings** > **API tokens** with the access your code needs (see
-[API tokens](/api-tokens)), put it in the environment, and pass it to the client. The client calls Sniptide Cloud by default.
-For a self-hosted instance, pass its address as `base_url`, such as `https://paste.example.com`.
+[API tokens](/api-tokens)), put it in the environment, and pass it to the client:
 
 ```python
 import os
 from sniptide import SniptideClient
 
-token = os.environ.get("SNIPTIDE_TOKEN")
-if not token:
-    raise RuntimeError("Set SNIPTIDE_TOKEN in the environment.")
-
-client = SniptideClient(token)
+client = SniptideClient(os.environ["SNIPTIDE_TOKEN"])
 account = client.me()
 ```
 
 `me` reads the token's account and access without changing anything, which makes it a good first
 call. `account["scopes"]` is `["read"]` for a read-only token and `["read", "write"]` otherwise.
 
-Every method returns the API's JSON envelope as a dictionary, with the API's camelCase keys such
-as `nextCursor` and `createdAt`.
-
-The examples below are excerpts that assume `client` is configured as shown above. When testing
-writes, call `trash_paste` or `delete_env_group` afterward, or use a
-[separate test instance](/agent-sandbox).
+Every method returns the API's JSON envelope as a typed dictionary, with the API's camelCase keys
+such as `nextCursor` and `createdAt`. `SniptideClient` also supports the `with` statement.
 
 ## Save a paste
 
 ```python
 import uuid
 
-created = client.create_paste(
+created = client.pastes.create(
     {
         "title": "Retry helper",
         "description": "Exponential backoff for requests.",
@@ -65,61 +57,55 @@ print(created["paste"]["url"])
 ```
 
 New pastes are **private** unless you set `visibility` when creating them. To set an expiry,
-call `update_settings` after creation. Sniptide sets each file's language from its name. A
-collection must already exist, so create it first with
-`create_collection`. Send the same `idempotency_key` again after a timeout and the server returns
-the original paste instead of a duplicate.
+call `pastes.update_settings` after creation. Sniptide sets each file's language from its name. A
+collection must already exist, so create it first with `collections.create`. Send the same
+`idempotency_key` again after a timeout and the server returns the original paste instead of a
+duplicate.
 
 To record where code came from, add `source` with `repository`, `commit` and `dirty`. To capture
 part of a file, set `lines` to `{"start": 10, "end": 35}`.
 
 ## List and search
 
-`list_pastes` takes the API's query parameters as keyword arguments and returns one page, most
-recently updated first (`updatedAt` descending). `nextCursor` is `None` on the last page.
+`pastes.list` takes the API's query parameters as keyword arguments and returns one page, newest
+first. `nextCursor` is `None` on the last page. Use `pastes.iter` to yield every matching paste
+across pages:
 
 ```python
-results = []
-cursor = None
-
-while True:
-    page = client.list_pastes(q="retry", tag=["http"], limit=100, cursor=cursor)
-    results.extend(page["pastes"])
-    cursor = page["nextCursor"]
-    if not cursor:
-        break
+for paste in client.pastes.iter(q="retry", tag=["http"], limit=100):
+    print(paste["slug"], paste["title"])
 ```
 
-`q` is capped at 120 characters and matches up to the first 8 unique words against the title, slug,
-description, tags, file paths and code. `tag` takes a list, `limit` is 1 to 100 and defaults to 20,
-and `None` values are left out. List results are summaries without file contents, so call
-`read_paste` with an id or slug for the code:
+`q` matches every word against the title, description, tags, file paths and code. `tag` takes a
+sequence of strings, `limit` is 1 to 100 and defaults to 20, and `None` values are left out. List
+results are summaries without file contents, so call `pastes.get` with an id or slug for the code:
 
 ```python
-paste = client.read_paste("k3j9xq")["paste"]
+paste = client.pastes.get("k3j9xq")["paste"]
 for file in paste["files"]:
     print(file["name"], file["language"])
 ```
 
 ## Update a paste
 
-`update_paste` replaces the title and the **whole file list**, and the previous version stays in
+`pastes.update` replaces the title and the **whole file list**, and the previous version stays in
 the paste's [revisions](/core-concepts/revisions). Read the paste first and send every file you
 want to keep:
 
 ```python
-paste = client.read_paste("k3j9xq")["paste"]
+paste = client.pastes.get("k3j9xq")["paste"]
 files = [
-    {**file, "content": new_source} if file["name"] == "retry.py" else file
+    {"name": file["name"], "content": new_source if file["name"] == "retry.py" else file["content"]}
     for file in paste["files"]
 ]
-client.update_paste(paste["id"], {"title": paste["title"], "files": files})
+client.pastes.update(paste["id"], {"title": paste["title"], "files": files})
 ```
 
-Sharing settings change separately with `update_settings`. Send only the keys you want to change:
+Sharing settings change separately with `pastes.update_settings`. Send only the keys you want to
+change:
 
 ```python
-result = client.update_settings("k3j9xq", {
+result = client.pastes.update_settings("k3j9xq", {
     "visibility": "unlisted",
     "expiry": "1w",
     "password": None,
@@ -127,19 +113,20 @@ result = client.update_settings("k3j9xq", {
 ```
 
 `expiry` is counted from now and is one of `1h`, `1d`, `1w`, `1m`, `1y` or `never`. A `password`
-string protects the paste and `None` removes protection. `trash_paste` moves a paste to the trash,
-where it stays for 30 days.
+string protects the paste and `None` removes protection. `pastes.trash` moves a paste to the
+trash, where it stays for 30 days.
 
 ## Collections
 
 ```python
-collection = client.create_collection("UI components")["collection"]
-collections = client.list_collections()["collections"]
-page = client.collection_pastes(collection["slug"])
+collection = client.collections.create("UI components")["collection"]
+collections = client.collections.list()["collections"]
+for paste in client.collections.iter_pastes(collection["slug"]):
+    print(paste["slug"], len(paste["files"]))
 ```
 
-`collection_pastes` returns full pastes, files included, oldest first. Pass `cursor=` with
-`page["nextCursor"]` for the next page.
+`collections.pastes` and `collections.iter_pastes` return full pastes, files included, oldest
+first.
 
 ## Env groups
 
@@ -147,21 +134,48 @@ Env groups hold a project's environment variables, encrypted at rest. They are t
 [CLI](/cli#sync-env-files) and the [Secrets editor](/core-concepts/secrets) use.
 
 ```python
-client.write_env_group("my-app", [
+client.env.write("my-app", [
     {"name": "DATABASE_URL", "value": os.environ["DATABASE_URL"]},
     {"name": "LOG_LEVEL", "value": "info"},
 ])
 
-group = client.read_env_group("my-app")["group"]
+group = client.env.get("my-app")["group"]
 ```
 
-`write_env_group` **replaces** every variable in the group. `read_env_group` and `write_env_group`
-return the values in plain text, so keep their results out of logs. `list_env_groups` returns
-names and counts without values.
+`env.write` **replaces** every variable in the group. `env.get` and `env.write` return the values
+in plain text, so keep their results out of logs. `env.list` returns names and counts without
+values.
 
 To refuse a write when someone changed the group after you read it, pass the revision you read:
-`write_env_group("my-app", variables, revision=group["revision"])`. A newer group fails with
+`client.env.write("my-app", variables, revision=group["revision"])`. A newer group fails with
 status 412 and stays as it was.
+
+## Batch creates
+
+`batch` sends 1 to 20 keyed `create_paste` or `create_collection` operations in one `POST /batch`
+request and returns the HTTP `207` `results` list:
+
+```python
+response = client.batch([
+    {"operation": "create_collection", "key": "import-col", "body": {"name": "Imported"}},
+    {
+        "operation": "create_paste",
+        "key": "import-paste-1",
+        "body": {
+            "title": "Example",
+            "collection": "imported",
+            "files": [{"name": "example.py", "content": "value = 1"}],
+        },
+    },
+])
+
+for item in response["results"]:
+    if item["status"] != 201:
+        print(item["key"], item["status"], item["body"])
+```
+
+Check each item's `status`, because the batch call succeeds even when individual operations fail.
+See [API reliability](/api-reliability#create-in-batches) for batch quotas and idempotency rules.
 
 ## Client options
 
@@ -176,8 +190,10 @@ client = SniptideClient(
 )
 ```
 
-`timeout` is in seconds and defaults to 30. `max_response_bytes` sets the largest response the
-client accepts and defaults to 64 MiB.
+`timeout` is in seconds and defaults to 30; every method also accepts a per-request `timeout=`
+keyword argument. `max_response_bytes` sets the largest response the client accepts and defaults
+to 64 MiB. Legacy flat methods (`list_pastes`, `read_paste`, `create_paste`, etc.) remain
+supported for backwards compatibility.
 
 ## Handle errors
 
@@ -186,26 +202,34 @@ import time
 from sniptide import SniptideError
 
 try:
-    client.create_paste(capture, idempotency_key=key)
+    client.pastes.create(capture, idempotency_key=key)
 except SniptideError as error:
-    if error.code == "too_many_requests" and error.retry_after:
-        time.sleep(int(error.retry_after))
+    if error.code == "too_many_requests" and error.retry_after_seconds is not None:
+        time.sleep(error.retry_after_seconds)
     raise
 ```
 
-`SniptideError` has the message as its string, plus `status`, `code` and `retry_after`. The
-[SDK overview](/sdks#errors) lists every code. The client never retries for you. Retry a create
-only with the same idempotency key, and read a paste back before you retry an update.
+`SniptideError` has the message as its string, plus `status`, `code`, `retry_after`,
+`retry_after_seconds` and `resolution`. The [SDK overview](/sdks#errors) lists every code. The
+client never retries for you. Retry a create only with the same idempotency key, and read a paste
+back before you retry an update.
 
 The client blocks while a request runs. In an async application, call it from a worker thread,
-for example with `await asyncio.to_thread(client.read_paste, "k3j9xq")`.
+for example with `await asyncio.to_thread(client.pastes.get, "k3j9xq")`.
 
 ## Reference
 
 ### Client
 
 ```python
-SniptideClient(token, base_url="https://app.sniptide.com", timeout=30, max_response_bytes=64 * 1024 * 1024)
+SniptideClient(
+    token,
+    base_url="https://app.sniptide.com",
+    timeout=30,
+    max_response_bytes=64 * 1024 * 1024,
+    *,
+    user_agent=None,
+)
 ```
 
 <Params>
@@ -215,37 +239,43 @@ A personal API token from **Settings** > **API tokens**.
 <Param name="base_url" type="str" default='"https://app.sniptide.com"'>
 The instance's address, including any path prefix it is served under.
 </Param>
-<Param name="timeout" type="float | None" default="30">
-Seconds to wait for each request before it fails with `network_error`. Passing `None` falls back to Python's global socket default timeout.
+<Param name="timeout" type="float" default="30">
+Seconds to wait for each request before it fails with `timeout`.
 </Param>
 <Param name="max_response_bytes" type="int" default="67108864">
 The largest response body the client accepts, 64 MiB by default.
 </Param>
+<Param name="user_agent" type="str | None" default='"sniptide-python/<version>"'>
+The `User-Agent` header sent on every request.
+</Param>
 </Params>
 
-The constructor raises `ValueError` for an empty token or a token containing `\r` or `\n`, a base
-URL that isn't HTTPS (outside loopback) or that has credentials, a query or a fragment, and a size
-limit that isn't a positive integer (including `bool`).
+The constructor raises `ValueError` for an empty token, a base URL that isn't HTTPS (outside
+loopback) or that has credentials, a query or a fragment, a non-positive or non-finite timeout, a
+size limit that isn't a positive integer, or headers containing CR/LF characters.
 
 ### Methods
 
 | Method | Request | Access | Keys returned |
 | --- | --- | --- | --- |
-| `me()` | `GET /me` | read | `user`, `scopes` |
-| `usage()` | `GET /usage` | read | The [`Usage`](/sdks/javascript#types) fields |
-| `list_pastes(q=None, tag=None, language=None, collection=None, limit=None, cursor=None)` | `GET /pastes` | read | `pastes`, `nextCursor` |
-| `read_paste(identifier)` | `GET /pastes/{id}` | read | `paste` |
-| `create_paste(capture, idempotency_key=None)` | `POST /pastes` | write | `paste` |
-| `update_paste(identifier, capture)` | `PUT /pastes/{id}` | write | `paste` |
-| `update_settings(identifier, settings)` | `PATCH /pastes/{id}` | write | `paste`, `settings` |
-| `trash_paste(identifier)` | `DELETE /pastes/{id}` | write | `trashed` |
-| `list_collections()` | `GET /collections` | read | `collections` |
-| `create_collection(name, idempotency_key=None)` | `POST /collections` | write | `collection` |
-| `collection_pastes(slug, cursor=None)` | `GET /collections/{slug}/pastes` | read | `pastes`, `nextCursor` |
-| `list_env_groups()` | `GET /env` | read | `groups` |
-| `read_env_group(group)` | `GET /env/{group}` | read | `group` |
-| `write_env_group(group, variables, revision=None)` | `PUT /env/{group}` | write | `group` |
-| `delete_env_group(group)` | `DELETE /env/{group}` | write | `ok` |
+| `me(timeout=None)` | `GET /me` | read | `user`, `scopes` |
+| `usage(timeout=None)` | `GET /usage` | read | The [`Usage`](/sdks/javascript#types) fields |
+| `batch(operations, timeout=None)` | `POST /batch` | write | `results` |
+| `pastes.list(q=None, tag=None, language=None, collection=None, limit=None, cursor=None, timeout=None)` | `GET /pastes` | read | `pastes`, `nextCursor` |
+| `pastes.iter(q=None, tag=None, language=None, collection=None, limit=None, cursor=None, timeout=None)` | `GET /pastes` | read | Yields each `PasteSummary` |
+| `pastes.get(identifier, timeout=None)` | `GET /pastes/{id}` | read | `paste` |
+| `pastes.create(capture, idempotency_key=None, timeout=None)` | `POST /pastes` | write | `paste` |
+| `pastes.update(identifier, capture, timeout=None)` | `PUT /pastes/{id}` | write | `paste` |
+| `pastes.update_settings(identifier, settings, timeout=None)` | `PATCH /pastes/{id}` | write | `paste`, `settings` |
+| `pastes.trash(identifier, timeout=None)` | `DELETE /pastes/{id}` | write | `trashed` |
+| `collections.list(timeout=None)` | `GET /collections` | read | `collections` |
+| `collections.create(name, idempotency_key=None, timeout=None)` | `POST /collections` | write | `collection` |
+| `collections.pastes(slug, cursor=None, timeout=None)` | `GET /collections/{slug}/pastes` | read | `pastes`, `nextCursor` |
+| `collections.iter_pastes(slug, cursor=None, timeout=None)` | `GET /collections/{slug}/pastes` | read | Yields each `Paste` |
+| `env.list(timeout=None)` | `GET /env` | read | `groups` |
+| `env.get(group, timeout=None)` | `GET /env/{group}` | read | `group` |
+| `env.write(group, variables, revision=None, timeout=None)` | `PUT /env/{group}` | write | `group` |
+| `env.delete(group, timeout=None)` | `DELETE /env/{group}` | write | `ok` |
 
 `identifier` accepts a paste's id or its slug. Identifiers are URL-encoded for you, and an empty
 value, `.` or `..` raises `ValueError` before any request is sent. The dictionaries have the same
