@@ -1,0 +1,1 @@
+ALTER TABLE "broadcast_subscription" ADD COLUMN "synced_at" timestamp with time zone;

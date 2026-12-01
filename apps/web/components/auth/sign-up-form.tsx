@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@sniptide/ui/components/button"
+import { Checkbox } from "@sniptide/ui/components/checkbox"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
 import { cn } from "@sniptide/ui/lib/utils"
@@ -44,13 +45,16 @@ function useUsernameAvailability(username: string) {
   return status
 }
 
-// `redirectTo` is where the new account goes next (lib/auth-redirect.ts).
+// `redirectTo` is where the new account goes next (lib/auth-redirect.ts). `offerProductEmails`
+// shows an unticked box for product update emails on servers that send them.
 export function SignUpForm({
   socialProviders,
   redirectTo = "/dashboard",
+  offerProductEmails = false,
 }: {
   socialProviders: SocialProvider[]
   redirectTo?: string
+  offerProductEmails?: boolean
 }) {
   const t = useTranslations("Auth")
   const host = useSiteHost()
@@ -59,6 +63,7 @@ export function SignUpForm({
   const [password, setPassword] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(false)
+  const [productEmails, setProductEmails] = React.useState(false)
   const [verificationEmail, setVerificationEmail] = React.useState<string | null>(null)
   const availability = useUsernameAvailability(username)
 
@@ -81,6 +86,7 @@ export function SignUpForm({
         email,
         password,
         callbackURL: redirectTo,
+        ...(offerProductEmails && productEmails ? { productEmails: true } : {}),
       })
       .catch(() => ({ error: { status: 0, code: "NETWORK_ERROR" } }))
 
@@ -195,6 +201,20 @@ export function SignUpForm({
             labelClassName="text-sm lg:text-[13px]"
           />
         </div>
+
+        {offerProductEmails ? (
+          <label
+            htmlFor="product-emails"
+            className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm lg:min-h-0 lg:text-[13px]"
+          >
+            <Checkbox
+              id="product-emails"
+              checked={productEmails}
+              onCheckedChange={(checked) => setProductEmails(checked === true)}
+            />
+            {t("productEmailsOptIn")}
+          </label>
+        ) : null}
 
         <FormError message={error} />
 

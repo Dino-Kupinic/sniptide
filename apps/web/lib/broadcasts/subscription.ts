@@ -1,9 +1,14 @@
 import "server-only"
 
 import { broadcastSubscription, user } from "@workspace/db/schema"
-import { createResendClient, type ResendClient } from "@workspace/email/resend"
-import { EMAIL_TOPICS, type EmailTopic, type TopicIds } from "@workspace/email/topics"
-import { eq } from "drizzle-orm"
+import { createResendClient, type ResendClient, syncContact } from "@workspace/email/resend"
+import {
+  EMAIL_TOPICS,
+  type EmailTopic,
+  type TopicIds,
+  topicSubscriptions,
+} from "@workspace/email/topics"
+import { and, eq, isNull } from "drizzle-orm"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 
@@ -50,12 +55,8 @@ export type ProductEmailsResult = { ok: true } | { ok: false; error: string }
 // Opts the contact in to exactly the chosen kinds. Without configured topics there is only one
 // kind, and the segment alone decides who gets it.
 async function syncTopics(resend: ResendClient, email: string, topics: string[]) {
-  const ids = topicIds()
-  if (!ids) return
-  await resend.setTopics(
-    email,
-    EMAIL_TOPICS.map((topic) => ({ id: ids[topic], subscribed: topics.includes(topic) })),
-  )
+  const choices = topicSubscriptions(topicIds(), topics)
+  if (choices.length) await resend.setTopics(email, choices)
 }
 
 // Turns one kind of email on or off for an account. Turning off the last kind unsubscribes the
@@ -90,10 +91,10 @@ export async function setProductEmails(
       if (row && row.email !== account.email) await resend.remove(row.email)
       await db
         .insert(broadcastSubscription)
-        .values({ userId, email: account.email, topics })
+        .values({ userId, email: account.email, topics, syncedAt: new Date() })
         .onConflictDoUpdate({
           target: broadcastSubscription.userId,
-          set: { email: account.email, topics },
+          set: { email: account.email, topics, syncedAt: new Date() },
         })
     } else {
       await resend.unsubscribe(row?.email ?? account.email)
@@ -106,8 +107,64 @@ export async function setProductEmails(
   return { ok: true }
 }
 
+// The box on the sign-up form records the subscription right away with product updates on, the
+// default for a new subscriber. The address reaches Resend once it is verified: at once for GitHub
+// and Google, and after the verification link for email sign-up (see syncPendingSubscription).
+// The Resend calls run in the background and log their failures, because an email provider must
+// never slow down or stop a sign-up.
+export async function optInAtSignUp(created: {
+  id: string
+  email: string
+  emailVerified?: boolean
+}) {
+  if (!getConfig().broadcasts) return
+  await getDb()
+    .insert(broadcastSubscription)
+    .values({ userId: created.id, email: created.email, topics: ["update"] })
+    .onConflictDoNothing()
+  if (created.emailVerified)
+    void syncPendingSubscription(created.id).catch((error) =>
+      console.error("Syncing the sign-up opt-in to Resend failed", error),
+    )
+}
+
+// Sends a subscription that hasn't reached Resend yet, once its address is verified. It never
+// re-subscribes an address that unsubscribed through Resend's own link (see syncContact).
+async function syncPendingSubscription(userId: string) {
+  const resend = resendClient()
+  if (!resend) return
+  const db = getDb()
+  const [row] = await db
+    .select({
+      email: broadcastSubscription.email,
+      topics: broadcastSubscription.topics,
+      accountEmail: user.email,
+      emailVerified: user.emailVerified,
+    })
+    .from(broadcastSubscription)
+    .innerJoin(user, eq(user.id, broadcastSubscription.userId))
+    .where(and(eq(broadcastSubscription.userId, userId), isNull(broadcastSubscription.syncedAt)))
+  if (!row?.emailVerified || row.email !== row.accountEmail) return
+  const outcome = await syncContact(resend, row.email, topicSubscriptions(topicIds(), row.topics))
+  // The address unsubscribed through Resend's link before, so the subscription follows Resend.
+  if (outcome === "unsubscribed") {
+    await db.delete(broadcastSubscription).where(eq(broadcastSubscription.userId, userId))
+    return
+  }
+  await db
+    .update(broadcastSubscription)
+    .set({ syncedAt: new Date() })
+    .where(eq(broadcastSubscription.userId, userId))
+}
+
 // After an email change the contact moves to the new address, so updates follow the account and
-// the old address stops getting them.
+// the old address stops getting them. After an email verification a waiting sign-up opt-in goes
+// out.
+export async function afterAccountUpdate(changed: { id: string; email: string }) {
+  await followEmailChange(changed)
+  await syncPendingSubscription(changed.id)
+}
+
 export async function followEmailChange(changed: { id: string; email: string }) {
   const resend = resendClient()
   if (!resend) return
@@ -117,6 +174,16 @@ export async function followEmailChange(changed: { id: string; email: string }) 
     .from(broadcastSubscription)
     .where(eq(broadcastSubscription.userId, changed.id))
   if (!row || row.email === changed.email) return
+  // A subscription that hasn't reached the segment yet is sent from the new address afterwards
+  // (see afterAccountUpdate). An older contact at the previous address, if Resend has one, goes.
+  if (!row.syncedAt) {
+    await resend.remove(row.email)
+    await db
+      .update(broadcastSubscription)
+      .set({ email: changed.email })
+      .where(eq(broadcastSubscription.userId, changed.id))
+    return
+  }
   await resend.subscribe(changed.email)
   await syncTopics(resend, changed.email, row.topics)
   await resend.remove(row.email)

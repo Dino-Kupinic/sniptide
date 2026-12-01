@@ -53,7 +53,10 @@ app adds and removes them in the Resend segment. This admin app only writes and 
 - **Send test** sends one copy, with `[Test]` before the subject, to `BROADCAST_TEST_TO`.
 - **Send to subscribers** asks for confirmation with the subscriber count, then creates the Resend
   broadcast and sends it at once. A sent email can no longer change, and sending it twice is
-  refused.
+  refused. When the Resend segment has no contacts, it stops before creating the broadcast and
+  says "No subscribers synced to Resend yet". Run the segment backfill from the
+  [configuration docs](https://docs.sniptide.com/self-hosting/configuration#backfill-the-segment),
+  then send again.
 
 ## Run it locally
 
