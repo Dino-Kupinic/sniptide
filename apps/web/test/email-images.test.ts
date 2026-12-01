@@ -8,7 +8,7 @@ import { hasDatabase, migrate, resetDatabase } from "./harness"
 // address the admin app hands out.
 
 const describeDb = hasDatabase ? describe : describe.skip
-const id = "A".repeat(21) + "b"
+const id = `${"A".repeat(21)}b`
 const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
 
 function get(file: string) {

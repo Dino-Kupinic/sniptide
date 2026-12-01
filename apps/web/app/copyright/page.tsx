@@ -4,11 +4,13 @@ import { getTranslations } from "next-intl/server"
 import { PublicHeader } from "@/components/public-header"
 import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
-import { getSiteOrigin } from "@/lib/site"
+import { getAppOrigin, getSiteOrigin } from "@/lib/site"
 
-// How to send a copyright (DMCA) takedown notice or counter-notice. Published only when
-// COPYRIGHT_EMAIL is set; OPERATOR_NAME and OPERATOR_ADDRESS name the designated agent. Served on
-// the share domain too, next to the pastes it is about.
+// How to send a copyright notice and how to appeal a removal. Notices follow the same notice and
+// action process as other reports, so the page names no designated agent under 17 U.S.C. § 512.
+// Published only when COPYRIGHT_EMAIL is set; OPERATOR_NAME and OPERATOR_ADDRESS name who receives
+// notices, and the report form is offered when ABUSE_REPORTS_ENABLED is on. Served on the share
+// domain too, next to the pastes it is about.
 
 async function operatorName() {
   return getConfig().legal.operator?.name ?? (await getSiteOrigin()).host
@@ -23,7 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const { copyrightEmail, operator } = getConfig().legal
+  const config = getConfig()
+  const { copyrightEmail, operator } = config.legal
+  const { abuseReportsEnabled } = config
   if (!copyrightEmail) notFound()
   const [t, session, name] = await Promise.all([
     getTranslations("Copyright"),
@@ -47,8 +51,22 @@ export default async function Page() {
 
         <section className="flex flex-col gap-2">
           <h2 className="font-heading text-xl leading-7 font-bold tracking-[-0.02em]">
-            {t("agentHeading")}
+            {t("contactHeading")}
           </h2>
+          {abuseReportsEnabled ? (
+            <p className="text-sm leading-5">
+              {t.rich("contactForm", {
+                form: (chunks) => (
+                  <a
+                    href={`${getAppOrigin()}/abuse`}
+                    className="text-link underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          ) : null}
           <address className="text-sm leading-5 whitespace-pre-line not-italic">
             {operator ? <span className="block font-medium">{operator.name}</span> : null}
             {operator?.address ? <span className="block">{operator.address}</span> : null}
