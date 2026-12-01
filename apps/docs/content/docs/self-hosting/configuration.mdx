@@ -70,7 +70,7 @@ above.
 | `TEMPLATES_URL` | unset | Template catalog address for the `cloud` edition. Leave unset when self-hosting. See [Start from a template](/core-concepts/pastes#start-from-a-template). |
 | `TERMS_URL`, `PRIVACY_URL` | unset | Turn "Terms" and "Privacy Policy" under the sign-in and sign-up forms into links. Without them that line is left out. |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS` | unset | Sign the foot of every email with who sends it and a postal address. |
-| `COPYRIGHT_EMAIL` | unset | Publishes `/copyright`, which explains how to send a copyright takedown notice or counter-notice to this address, with `OPERATOR_NAME` and `OPERATOR_ADDRESS` as the agent. |
+| `COPYRIGHT_EMAIL` | unset | Publishes `/copyright`, which explains how to send a copyright notice to this address, or through the report form when `ABUSE_REPORTS_ENABLED` is on, and how to appeal a removal. `OPERATOR_NAME` and `OPERATOR_ADDRESS` name who receives notices. |
 
 A private server can leave all of these unset.
 

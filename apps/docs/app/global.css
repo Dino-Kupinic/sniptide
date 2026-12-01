@@ -73,6 +73,12 @@ html {
   letter-spacing: -0.02em;
 }
 
+/* Code inside a link keeps the link's colour. It comes before the chip rule below because
+   that rule is more specific and sets none of the same properties. */
+#nd-page .prose a:not(.not-prose *, [data-card]) code {
+  color: inherit;
+}
+
 /* Inline code reads as a chip on --muted, as identifiers do in the app and on sniptide.com. */
 #nd-page .prose :not(pre) > code:not(.not-prose code) {
   border: 0;
@@ -163,10 +169,6 @@ html {
 
 #nd-page .prose a:not(.not-prose *, [data-card]):hover {
   text-decoration-color: var(--link);
-}
-
-#nd-page .prose a:not(.not-prose *, [data-card]) code {
-  color: inherit;
 }
 
 /* Lists indent a step further than the text. Bullets are small blue squares, like the collection
