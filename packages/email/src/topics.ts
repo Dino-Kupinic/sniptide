@@ -12,3 +12,11 @@ export function isEmailTopic(value: unknown): value is EmailTopic {
 // The Resend topic id of each kind, from RESEND_TOPIC_UPDATES, RESEND_TOPIC_SURVEYS and
 // RESEND_TOPIC_GUIDES.
 export type TopicIds = Record<EmailTopic, string>
+
+// The Resend topic choices for a set of kinds: the chosen kinds opted in and the rest opted out.
+// Without configured topics there are none, and the segment alone decides who gets email.
+export function topicSubscriptions(ids: TopicIds | undefined, topics: readonly string[]) {
+  return ids
+    ? EMAIL_TOPICS.map((topic) => ({ id: ids[topic], subscribed: topics.includes(topic) }))
+    : []
+}

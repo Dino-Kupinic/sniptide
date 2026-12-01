@@ -232,9 +232,31 @@ afterwards.
 
 Sniptide keeps the segment in step: turning a switch on subscribes the verified address and opts
 it in to that topic, turning the last one off unsubscribes it, an email change moves it, and
-deleting the account deletes the contact. Choices made on Resend's unsubscribe page are recorded in
-Resend only, so Settings keeps showing the switches as they were. Send from a subdomain of
-your own, so a complaint about a broadcast can't affect password reset and notification emails.
+deleting the account deletes the contact. The email sign-up form also shows an unticked box for
+product updates. A ticked box subscribes the account with product updates on and the other kinds
+off, and the address joins the segment once it is verified. A Resend error there is logged and
+never stops the sign-up. GitHub and Google sign-ups turn the emails on in Settings. Choices made
+on Resend's unsubscribe page are recorded in Resend only, so Settings keeps showing the switches as
+they were. Send from a subdomain of your own, so a complaint about a broadcast can't affect password
+reset and notification emails.
+
+#### Backfill the segment
+
+Subscriptions recorded before the segment was set, or whose sync with Resend failed, can be missing
+from the segment. Run the backfill from a checkout of the repository with the app's
+`DATABASE_URL` and `RESEND_*` variables. Start with a dry run, which only reads and prints counts:
+
+```bash
+cd apps/web
+bun run resend:backfill --dry-run
+bun run resend:backfill
+```
+
+It creates each missing contact in the segment with its topics, adds known contacts to the segment
+without changing their topics, and removes the subscription of an address that unsubscribed through
+Resend's link instead of subscribing it again. It skips addresses that aren't verified yet. It keeps
+to Resend's default limit of two requests a second, waits out a rate limit response, and prints
+counts and account ids but never email addresses. A second run changes nothing.
 
 The app only manages who is subscribed. Updates are written and sent from a separate admin app,
 `apps/admin` in the repository, which isn't part of the Docker image. Its

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1f1cbeaa-22e7-4364-a4fe-63d4eac39783",
+  "prevIds": [
+    "f72a58ec-ca9f-4419-b46a-8678b9659235"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "broadcast_subscription",
+        "synced_at"
+      ],
+      "writes": [
+        "s|col|public.broadcast_subscription.synced_at",
+        "n|col|public.broadcast_subscription.synced_at",
+        "e|col|public.broadcast_subscription.synced_at"
+      ],
+      "reads": [
+        "n|tbl|public.broadcast_subscription",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "broadcast_subscription",
+        "name": "synced_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

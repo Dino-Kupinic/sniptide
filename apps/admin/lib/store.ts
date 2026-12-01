@@ -2,7 +2,7 @@ import "server-only"
 
 import { randomUUID } from "node:crypto"
 import { broadcast, broadcastSubscription } from "@workspace/db/schema"
-import { createResendClient, type ResendClient } from "@workspace/email/resend"
+import { createResendClient, type ResendClient, ResendError } from "@workspace/email/resend"
 import { and, arrayContains, count, desc, eq, isNull } from "drizzle-orm"
 import {
   type BroadcastContent,
@@ -42,6 +42,7 @@ export type BroadcastError =
   | "noOperator"
   | "testFailed"
   | "sendFailed"
+  | "noSubscribers"
   | "signedOut"
 
 export type BroadcastResult = { ok: true } | { ok: false; error: BroadcastError }
@@ -56,6 +57,11 @@ export async function listBroadcasts() {
 export async function getBroadcast(id: string) {
   const [row] = await getDb().select().from(broadcast).where(eq(broadcast.id, id))
   return row
+}
+
+// Resend's answer when the segment empties between the check and the send.
+function emptySegment(error: unknown) {
+  return error instanceof ResendError && error.status === 422 && /no contacts/i.test(error.message)
 }
 
 // Everyone subscribed to any kind, or only those who turned on one kind.
@@ -189,6 +195,14 @@ export async function sendToSubscribers(id: string): Promise<BroadcastResult> {
   if (row.sentAt) return { ok: false, error: "alreadySent" }
   const problem = missing(rowContent(row))
   if (problem) return { ok: false, error: problem }
+  // Resend refuses a broadcast to an empty segment with a 422, so an empty segment gets its own
+  // message before anything is claimed or created.
+  try {
+    if (!(await resend.segmentHasContacts())) return { ok: false, error: "noSubscribers" }
+  } catch (error) {
+    console.error("Checking the Resend segment failed", error)
+    return { ok: false, error: "sendFailed" }
+  }
   const db = getDb()
   const sentAt = new Date()
   const [claimed] = await db
@@ -212,10 +226,7 @@ export async function sendToSubscribers(id: string): Promise<BroadcastResult> {
   } catch (error) {
     console.error("Broadcast failed", error)
     await db.update(broadcast).set({ sentAt: null }).where(eq(broadcast.id, id))
-    return {
-      ok: false,
-      error: "sendFailed",
-    }
+    return { ok: false, error: emptySegment(error) ? "noSubscribers" : "sendFailed" }
   }
   // The broadcast is out, so a failure here only loses the bookkeeping, never the sent state.
   await db
