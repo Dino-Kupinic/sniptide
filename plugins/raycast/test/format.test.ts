@@ -20,8 +20,9 @@ describe("fileMarkdown", () => {
   })
 
   test("handles a large paste with many separate backtick runs", () => {
-    const content = "`x".repeat(200_000) + "`````"
-    expect(fileMarkdown({ content, language: "text" })).toBe("``````\n" + content + "\n``````")
+    const fence = "`".repeat(6)
+    const content = `${"`x".repeat(200_000)}${"`".repeat(5)}`
+    expect(fileMarkdown({ content, language: "text" })).toBe(`${fence}\n${content}\n${fence}`)
   })
 
   test("drops a language name that could break the fence", () => {
