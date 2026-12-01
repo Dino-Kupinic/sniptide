@@ -58,6 +58,8 @@ const ERRORS: Record<BroadcastError, string> = {
   noOperator: "Set OPERATOR_NAME and OPERATOR_ADDRESS so the email names its sender.",
   testFailed: "Couldn't send the test email. Try again in a minute.",
   sendFailed: "Couldn't send the email. Nothing went out, so try again in a minute.",
+  noSubscribers:
+    "No subscribers synced to Resend yet. Run the Resend backfill, then send again. Nothing went out.",
   signedOut: "Your session ended. Sign in again and retry.",
 }
 
