@@ -124,7 +124,7 @@ export function extractCodeFences(tree: Root): CodeFence[] {
   return fences
 }
 
-export async function highlightMarkdownTree(tree: Root): Promise<Record<string, HighlightedLines>> {
+async function highlightMarkdownTree(tree: Root): Promise<Record<string, HighlightedLines>> {
   const fences = extractCodeFences(tree)
   if (!fences.length) return {}
 
