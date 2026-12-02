@@ -35,26 +35,22 @@ export async function fingerprint(tarball) {
   const files = []
   await list({
     file: tarball,
-    onReadEntry(entry) {
-      if (entry.type === "Directory") {
-        entry.resume()
-        return
-      }
+    // list() awaits each call, so the body is read before the next entry replaces it.
+    async onEntry(entry) {
+      if (entry.type === "Directory") return
       if (entry.type !== "File" && entry.type !== "OldFile")
         throw new Error("Unsupported package archive entry")
-      const chunks = []
-      files.push({ name: entry.path, chunks })
-      entry.on("data", (chunk) => chunks.push(chunk))
+      files.push({ name: entry.path, bytes: Buffer.from(await entry.bytes()) })
     },
   })
   files.sort((a, b) => a.name.localeCompare(b.name))
   if (new Set(files.map((file) => file.name)).size !== files.length)
     throw new Error("Duplicate package archive entries")
   const hash = createHash("sha256")
-  for (const { name, chunks } of files) {
+  for (const { name, bytes: content } of files) {
     if (!name.startsWith("package/") || name.split("/").includes(".."))
       throw new Error(`Invalid package archive path: ${name}`)
-    let bytes = Buffer.concat(chunks)
+    let bytes = content
     if (name === "package/package.json") {
       const manifest = JSON.parse(bytes)
       delete manifest.gitHead
