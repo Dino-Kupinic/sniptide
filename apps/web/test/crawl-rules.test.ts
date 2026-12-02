@@ -43,6 +43,11 @@ test("a demo instance tells search engines not to index any page", () => {
   process.env.DEMO_MODE = "true"
   for (const path of ["/", "/k7Qe2x", "/dashboard", "/@dino"])
     expect(robotsTag(path)).toBe("noindex, nofollow")
+  expect(robots().rules).toEqual({
+    userAgent: "*",
+    allow: "/",
+    disallow: ["/api/", "/cdn-cgi/l/email-protection", "/demo"],
+  })
   process.env.DEMO_MODE = "false"
   expect(robotsTag("/k7Qe2x")).toBeNull()
   delete process.env.DEMO_MODE
