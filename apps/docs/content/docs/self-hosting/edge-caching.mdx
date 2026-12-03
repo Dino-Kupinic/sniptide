@@ -1,12 +1,12 @@
 ---
 title: Edge caching
-description: Let Cloudflare serve public share pages, embeds and preview images from its cache, so people far from your server get them in tens of milliseconds.
+description: Let Cloudflare serve public share pages, embeds, preview images and raw files from its cache, so people far from your server get them in tens of milliseconds.
 ---
 
 With edge caching on, Cloudflare keeps the public views of a paste in its data centers: the share
-page, the embed and the link preview image. A visitor near any Cloudflare location gets them
-without a round trip to your server. Sniptide clears a paste's cached copies when someone changes
-it, and a cached copy expires after `EDGE_CACHE_TTL` seconds at the latest.
+page, the embed, the link preview image and the raw file. A visitor near any Cloudflare location
+gets them without a round trip to your server. Sniptide clears a paste's cached copies when someone
+changes it, and a cached copy expires after `EDGE_CACHE_TTL` seconds at the latest.
 
 Edge caching is off by default. It needs Cloudflare in front of the app with its proxy (the orange
 cloud) on, and it works on every Cloudflare plan, including Free.
@@ -15,15 +15,17 @@ cloud) on, and it works on every Cloudflare plan, including Free.
 
 Sniptide marks a response as cacheable only when every anonymous visitor would get the same one:
 
-- The request is a `GET` or `HEAD` for a share page (`/<slug>` or `/@handle/name`), its `/embed`
-  or its `/preview` image, with no query string.
+- The request is a `GET` or `HEAD` for a share page (`/<slug>` or `/@handle/name`), its `/embed`,
+  its `/preview` image or its `/raw` file, with no query string.
 - The visitor has no session, no unlock cookie for a password-protected paste and no language
-  chosen in Sniptide, and their browser asks for English.
+  chosen in Sniptide, and their browser asks for English (or sends no `Accept-Language` header,
+  such as `curl`).
 
 Private, password-protected, burn-after-read and encrypted pastes still get a cached page, but only
 the page every stranger sees: "not found", the password form, the reveal button or the ciphertext.
-Signing in, unlocking or revealing goes past the cache. Raw files, the Markdown view for agents,
-the API, the MCP server and every page of the app stay uncached.
+Signing in, unlocking or revealing goes past the cache. Private, password-protected,
+burn-after-read, encrypted, signed-in and query-string (`?file=` or `?download=1`) raw requests,
+the Markdown view for agents, the API, the MCP server and every page of the app stay uncached.
 
 Cloudflare can't put a visitor's language in the cache key below Enterprise, so the cache rule
 below skips visitors whose browser asks for another language. They still get their language,
@@ -34,7 +36,8 @@ straight from your server.
 A visitor served from the cache never reaches your server, so a cacheable share page counts its
 view from the browser instead, with the same rules as before: not for the owner, crawlers, link
 previews or prefetches. A visitor with JavaScript turned off isn't counted while edge caching is
-on. The view count shown on a cached page can lag by up to `EDGE_CACHE_TTL` seconds.
+on. Cached `/raw` hits are served straight from the edge and aren't counted in raw-read analytics.
+The view count shown on a cached page can lag by up to `EDGE_CACHE_TTL` seconds.
 
 ## Turn it on
 

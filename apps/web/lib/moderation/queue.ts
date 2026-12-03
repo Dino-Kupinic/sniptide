@@ -13,6 +13,7 @@ import {
 import { and, asc, eq, lte, sql } from "drizzle-orm"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
+import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { MINUTE } from "@/lib/time"
 import { screeningInput } from "./content"
 import { actionOf, decide, type Finding, POLICY_VERSION } from "./policy"
@@ -234,6 +235,7 @@ async function quarantine(tx: Transaction, pasteId: string, caseReference: strin
     contentVersion: current.version,
     moderationVersion: current.moderationVersion + 1,
   })
+  purgeEdgeCache([current.slug])
   return true
 }
 

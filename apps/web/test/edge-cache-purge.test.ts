@@ -47,9 +47,10 @@ test("writes close together go out as one purge of every view on both domains", 
   expect(calls).toHaveLength(1)
   expect(calls[0].url).toBe("https://api.cloudflare.com/client/v4/zones/zone123/purge_cache")
   expect(calls[0].auth).toBe("Bearer token456")
-  expect(calls[0].body.files).toHaveLength(12)
+  expect(calls[0].body.files).toHaveLength(16)
   expect(calls[0].body.files).toContain("https://sniptide.test/k7Qe2x/embed")
   expect(calls[0].body.files).toContain("https://app.sniptide.test/@dino/notes/preview")
+  expect(calls[0].body.files).toContain("https://sniptide.test/k7Qe2x/raw")
 })
 
 test("nothing is sent without the Cloudflare settings or with caching off", async () => {

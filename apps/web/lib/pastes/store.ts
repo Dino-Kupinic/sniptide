@@ -69,6 +69,12 @@ import { type PasswordField, passwordIntent } from "./password-intent"
 import { hashPassword } from "./passwords"
 import type { PastePreview } from "./preview"
 import { TRASH_DAYS } from "./purge"
+import {
+  getCachedRaw,
+  getCachedSharedSnapshot,
+  setCachedRaw,
+  setCachedSharedSnapshot,
+} from "./read-cache"
 
 export { PasteBudgetError } from "./budget"
 export { PasteCollectionError } from "./mutations"
@@ -668,8 +674,13 @@ async function canOpenSnapshot(
 
 // Single-statement MVCC snapshot of a live shared paste, its author, share access and files.
 // Memoized per React render so generateMetadata and the share page execute one query total with
-// no read transaction or FOR SHARE lock contention.
+// no read transaction or FOR SHARE lock contention. Anonymous public/unlisted snapshots also use
+// the short-TTL in-process LRU cache (invalidated immediately on mutations).
 const loadSharedSnapshot = cache(async (slug: string, viewer: string | null) => {
+  if (viewer === null) {
+    const cached = getCachedSharedSnapshot(slug)
+    if (cached) return cached
+  }
   const [row] = await getDb()
     .select({
       id: pasteTable.id,
@@ -707,6 +718,23 @@ const loadSharedSnapshot = cache(async (slug: string, viewer: string | null) => 
     .leftJoin(user, eq(user.id, pasteTable.ownerId))
     .where(and(allowedPaste(), eq(pasteTable.slug, slug), liveWhere()))
     .limit(1)
+  if (
+    row &&
+    viewer === null &&
+    isLive(row) &&
+    openToAnyone(row) &&
+    row.files.length > 0 &&
+    !recordExpired(row)
+  ) {
+    setCachedSharedSnapshot(slug, {
+      ...row,
+      passwordHash: null,
+      burnAfterRead: false,
+      deletedAt: null,
+      burnedAt: null,
+      shared: false,
+    })
+  }
   return row ?? null
 })
 
@@ -1130,15 +1158,29 @@ const sharedAccess = cache(async (slug: string) => {
 })
 
 export type RawRead =
-  | { status: "ok"; file: PasteFile }
+  | { status: "ok"; file: PasteFile; cacheable: boolean; expiresAt: number | null }
   | { status: "missing" }
   | { status: "locked" }
   | { status: "forbidden" }
 
 // Authorize before touching content and load only the requested file (or the first-file fallback)
-// in one MVCC snapshot with no transaction or row lock.
+// in one MVCC snapshot with no transaction or row lock. Anonymous public/unlisted reads also use
+// the short-TTL in-process LRU cache (invalidated immediately on mutations).
 export async function readRawFile(slug: string, name: string | null): Promise<RawRead> {
   const viewer = await viewerId()
+  if (viewer === null) {
+    const cached = getCachedRaw(slug, name)
+    if (cached) {
+      const hdrs = await requestHeaders()
+      await runAfter(() => recordPasteEvent(cached.id, "raw", hdrs))
+      return {
+        status: "ok",
+        file: cached.file,
+        cacheable: true,
+        expiresAt: cached.pasteExpiresAt,
+      }
+    }
+  }
   const [row] = await getDb()
     .select({
       id: pasteTable.id,
@@ -1179,11 +1221,16 @@ export async function readRawFile(slug: string, name: string | null): Promise<Ra
   if (row.encryptionKeyId || (!owned && (row.burnAfterRead || !row.allowRaw)))
     return { status: "forbidden" }
   if (!row.file || recordExpired(row)) return { status: "missing" }
+  const cacheable = viewer === null && openToAnyone(row) && row.allowRaw
+  const expiresAt = ms(row.expiresAt)
+  if (cacheable) {
+    setCachedRaw(slug, name, { id: row.id, file: row.file, pasteExpiresAt: expiresAt })
+  }
   if (!owned) {
     const hdrs = await requestHeaders()
     await runAfter(() => recordPasteEvent(row.id, "raw", hdrs))
   }
-  return { status: "ok", file: row.file }
+  return { status: "ok", file: row.file, cacheable, expiresAt }
 }
 
 // A visitor copied a paste's code on the share page. Counted like a view: not for the owner, and

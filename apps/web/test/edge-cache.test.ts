@@ -103,9 +103,11 @@ test("a paste's cached addresses cover every view on every domain once", () => {
     "https://sniptide.com/@dino/notes",
     "https://sniptide.com/@dino/notes/embed",
     "https://sniptide.com/@dino/notes/preview",
+    "https://sniptide.com/@dino/notes/raw",
     "https://app.sniptide.com/@dino/notes",
     "https://app.sniptide.com/@dino/notes/embed",
     "https://app.sniptide.com/@dino/notes/preview",
+    "https://app.sniptide.com/@dino/notes/raw",
   ])
-  expect(edgeCachedUrls("k7Qe2x", ["https://a.test", "https://a.test"])).toHaveLength(3)
+  expect(edgeCachedUrls("k7Qe2x", ["https://a.test", "https://a.test"])).toHaveLength(4)
 })

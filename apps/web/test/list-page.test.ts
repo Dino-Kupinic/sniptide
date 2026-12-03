@@ -281,6 +281,15 @@ describeDb("bounded paste reads", () => {
     expect(await readRawFile("multi", "b.ts")).toEqual({
       status: "ok",
       file: { name: "b.ts", language: "typescript", content: "second file" },
+      cacheable: false,
+      expiresAt: null,
+    })
+    signInAs(null)
+    expect(await readRawFile("multi", "b.ts")).toEqual({
+      status: "ok",
+      file: { name: "b.ts", language: "typescript", content: "second file" },
+      cacheable: true,
+      expiresAt: null,
     })
     expect((await readRawFile("multi", "missing")).status).toBe("ok")
   })
