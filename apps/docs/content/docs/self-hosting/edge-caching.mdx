@@ -89,14 +89,19 @@ page's data requests out of the cache.
 
 ## Add the cache response rule
 
-The cache response rule keeps everything Sniptide didn't mark out of the cache, such as error pages
-and the pages of another site on the same hostname. Open
-**Caching → Cache Rules → Cache Response Rules → Create rule**, choose **Edit expression** and
-paste:
+The cache response rule keeps dynamic pages Sniptide didn't mark out of the cache, such as error
+pages, app routes and the pages of another site on the same hostname, while letting Cloudflare keep
+caching immutable static assets under `/_next/static/` (and `/_site/` when sharing a hostname with
+the marketing site). Open **Caching → Cache Rules → Cache Response Rules → Create rule**, choose
+**Edit expression** and paste:
 
 ```txt
-not any(http.response.headers["x-sniptide-edge"][*] eq "1")
-or not http.response.code in {200 404}
+not starts_with(http.request.uri.path, "/_next/static/")
+and not starts_with(http.request.uri.path, "/_site/")
+and (
+  not any(http.response.headers["x-sniptide-edge"][*] eq "1")
+  or not http.response.code in {200 404}
+)
 ```
 
 Set **Cache-Control** to `no-store` and turn on **Cloudflare only**.
