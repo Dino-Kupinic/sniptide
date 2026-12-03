@@ -4,6 +4,7 @@ import type * as React from "react"
 import { UserAvatar } from "@/components/people/user-avatar"
 import { byteLength, formatBytes, lineCount, timeAgo, timeUntil } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
+import { getLanguage } from "@/lib/pastes/languages"
 import { profilePath } from "@/lib/profile-path"
 import { ActiveFileProvider, FileViewer } from "./file-viewer"
 import { LanguageLabel } from "./language-icon"
@@ -121,7 +122,17 @@ export function SharedPasteView({
       {viewer ?? (
         <FileViewer
           slug={slug}
-          files={files}
+          files={files.map((file) => {
+            const languageInfo = getLanguage(file.language)
+            return {
+              ...file,
+              languageInfo: {
+                name: languageInfo.name,
+                icon: languageInfo.icon,
+                iconLight: languageInfo.iconLight,
+              },
+            }
+          })}
           {...sharedViewerProps(!gone)}
           rawAllowed={rawAllowed}
         />

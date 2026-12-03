@@ -1,8 +1,8 @@
 "use client"
 
-import { Button } from "@sniptide/ui/components/button"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@sniptide/ui/components/tooltip"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
+import { cn } from "@sniptide/ui/lib/utils"
 import { CopyIcon, DownloadIcon, PrinterIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { reportCopy, useCopy } from "./copy-button"
@@ -37,25 +37,26 @@ export function ShareActions({
       <div className="flex gap-2">
         {href ? (
           <>
-            <Button variant="outline" size="xl" render={<a href={href} />} nativeButton={false}>
+            <a href={href} className={buttonVariants({ variant: "outline", size: "xl" })}>
               {t("raw")}
-            </Button>
-            <Button
-              variant="outline"
-              size="xl"
+            </a>
+            <a
+              href={`${href}&download=1`}
               aria-label={t("downloadFile", { name: active?.name ?? "" })}
-              className="px-3"
-              render={<a href={`${href}&download=1`} />}
-              nativeButton={false}
+              className={cn(buttonVariants({ variant: "outline", size: "xl" }), "px-3")}
             >
               <DownloadIcon />
-            </Button>
+            </a>
           </>
         ) : null}
-        <Button size="xl" className="min-w-0 flex-1" onClick={copyCode}>
+        <button
+          type="button"
+          className={cn(buttonVariants({ size: "xl" }), "min-w-0 flex-1")}
+          onClick={copyCode}
+        >
           {copied ? <SuccessCheck /> : <CopyIcon />}
           <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
-        </Button>
+        </button>
       </div>
     )
   }
@@ -63,43 +64,43 @@ export function ShareActions({
   return (
     <div className="flex items-center gap-2">
       {rawHref ? (
-        <Button variant="outline" size="lg" render={<a href={rawHref} />} nativeButton={false}>
+        <a href={rawHref} className={buttonVariants({ variant: "outline", size: "lg" })}>
           {t("raw")}
-        </Button>
+        </a>
       ) : null}
       {slug ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="outline"
-                size="icon-lg"
-                aria-label={t("print")}
-                render={<a href={`/${slug}/print`} target="_blank" rel="noopener" />}
-                nativeButton={false}
-              />
-            }
+        <span className="group/tool relative inline-flex">
+          <a
+            href={`/${slug}/print`}
+            target="_blank"
+            rel="noopener"
+            aria-label={t("print")}
+            className={buttonVariants({ variant: "outline", size: "icon-lg" })}
           >
             <PrinterIcon />
-          </TooltipTrigger>
-          <TooltipContent side="bottom">{t("print")}</TooltipContent>
-        </Tooltip>
+          </a>
+          <span
+            role="tooltip"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-full left-1/2 z-50 mt-1.5 -translate-x-1/2 rounded-md bg-foreground px-2 py-1 font-mono text-xs whitespace-nowrap text-background opacity-0 transition-opacity group-hover/tool:opacity-100 group-focus-within/tool:opacity-100"
+          >
+            {t("print")}
+          </span>
+        </span>
       ) : null}
       {rawHref ? (
-        <Button
-          variant="outline"
-          size="lg"
-          render={<a href={`${rawHref}&download=1`} />}
-          nativeButton={false}
+        <a
+          href={`${rawHref}&download=1`}
+          className={buttonVariants({ variant: "outline", size: "lg" })}
         >
           <DownloadIcon />
           {t("download")}
-        </Button>
+        </a>
       ) : null}
-      <Button size="lg" onClick={copyCode}>
+      <button type="button" className={buttonVariants({ size: "lg" })} onClick={copyCode}>
         {copied ? <SuccessCheck /> : <CopyIcon />}
         <span aria-live="polite">{copied ? t("copied") : t("copy")}</span>
-      </Button>
+      </button>
     </div>
   )
 }

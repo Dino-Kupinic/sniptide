@@ -1,7 +1,6 @@
 "use client"
 
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@sniptide/ui/components/tooltip"
 import { cn } from "@sniptide/ui/lib/utils"
 import {
   BookOpenIcon,
@@ -12,22 +11,36 @@ import {
   PrinterIcon,
   WrapTextIcon,
 } from "lucide-react"
+import dynamic from "next/dynamic"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
 import { navigateTabs } from "@/components/tab-navigation"
 import { byteLength, formatBytes, lineCount } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
-import { isMarkdownLanguage } from "@/lib/markdown/parse"
-import { getLanguage } from "@/lib/pastes/languages"
+import { isMarkdownLanguage } from "@/lib/markdown/language"
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
-import { LanguageIcon } from "./language-icon"
-import { MarkdownBlock } from "./markdown-block"
-import { panelToolClass, SidePanelToggle } from "./side-panel"
+import { LanguageIconImage } from "./language-icon-image"
+
+const MarkdownBlock = dynamic(() =>
+  import("./markdown-block").then((module) => module.MarkdownBlock),
+)
+const SidePanelToggle = dynamic(() =>
+  import("./side-panel").then((module) => module.SidePanelToggle),
+)
+
+const panelToolClass =
+  "rounded-lg inline-flex size-8 shrink-0 items-center justify-center text-foreground/75 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-pressed:bg-muted aria-pressed:text-foreground [&_svg]:size-4"
 
 interface ViewerFile {
   name: string
   language: string
+  // Pre-resolved language display info so client code viewers avoid bundling the full language table.
+  languageInfo?: {
+    name: string
+    icon: string
+    iconLight?: boolean
+  }
   content: string
   // Syntax-coloured lines from highlightFiles; plain code without them.
   lines?: HighlightedLines
@@ -63,6 +76,7 @@ export function useActiveFile() {
 export function FileViewer({
   slug,
   files,
+  renderedBlocks,
   footer,
   collapseAt,
   rawAllowed = true,
@@ -77,6 +91,9 @@ export function FileViewer({
 }: {
   slug: string
   files: ViewerFile[]
+  // Pre-rendered server <CodeBlock> nodes (parallel to `files`) so public share pages avoid
+  // serializing syntax token arrays into the client RSC payload.
+  renderedBlocks?: React.ReactNode[]
   footer?: React.ReactNode
   collapseAt?: number
   rawAllowed?: boolean
@@ -109,7 +126,12 @@ export function FileViewer({
   if (!active) return null
   const isMarkdown = isMarkdownLanguage(active.language)
   const showRendered = isMarkdown && !sourceFiles.has(active.name)
-  const activeTabId = `${panelId}-tab-${files.findIndex((file) => file.name === active.name)}`
+  const activeIndex = Math.max(
+    0,
+    files.findIndex((file) => file.name === active.name),
+  )
+  const activeTabId = `${panelId}-tab-${activeIndex}`
+  const serverBlock = renderedBlocks?.[activeIndex]
 
   function toggleSource() {
     if (!active) return
@@ -175,7 +197,10 @@ export function FileViewer({
                     : "text-muted-foreground",
                 )}
               >
-                <LanguageIcon language={file.language} />
+                <LanguageIconImage
+                  icon={file.languageInfo?.icon ?? "plaintext"}
+                  iconLight={file.languageInfo?.iconLight}
+                />
                 <span aria-hidden="true" className="flex min-w-0 max-w-[min(24ch,36vw)]">
                   <span className="truncate">
                     {file.name.length > 24 ? file.name.slice(0, -12) : file.name}
@@ -279,6 +304,23 @@ export function FileViewer({
             bodyClassName,
           )}
         />
+      ) : serverBlock ? (
+        <div
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+          className={cn(
+            "min-h-0 flex-1 outline-none",
+            wrap &&
+              "[&_[data-slot=code-list]]:w-auto [&_[data-slot=code-text]]:break-words [&_[data-slot=code-text]]:whitespace-pre-wrap",
+            collapsed &&
+              collapseAt === 6 &&
+              "[&_[data-slot=code-row]:nth-child(n+7)]:max-lg:hidden",
+            bodyClassName,
+          )}
+        >
+          {serverBlock}
+        </div>
       ) : (
         <CodeBlock
           id={panelId}
@@ -318,8 +360,13 @@ export function FileViewer({
           )}
         >
           <span className="flex items-center gap-2">
-            <LanguageIcon language={active.language} />
-            <span className="font-medium text-foreground">{getLanguage(active.language).name}</span>
+            <LanguageIconImage
+              icon={active.languageInfo?.icon ?? "plaintext"}
+              iconLight={active.languageInfo?.iconLight}
+            />
+            <span className="font-medium text-foreground">
+              {active.languageInfo?.name ?? active.language}
+            </span>
           </span>
           <span className="tabular-nums">
             {footer} · {t("fileCount", { count: files.length })} ·{" "}
@@ -336,9 +383,15 @@ export function FileViewer({
 
 function Tool({ label, children }: { label: string; children: React.ReactElement }) {
   return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
+    <span className="group/tool relative inline-flex">
+      {children}
+      <span
+        role="tooltip"
+        aria-hidden="true"
+        className="pointer-events-none absolute top-full right-0 z-50 mt-1.5 rounded-md bg-foreground px-2 py-1 font-mono text-xs whitespace-nowrap text-background opacity-0 transition-opacity group-hover/tool:opacity-100 group-focus-within/tool:opacity-100"
+      >
+        {label}
+      </span>
+    </span>
   )
 }

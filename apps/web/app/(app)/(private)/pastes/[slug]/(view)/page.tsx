@@ -44,6 +44,7 @@ import { highlightFiles } from "@/lib/highlight/highlight"
 import { exportTarget } from "@/lib/integrations/exports"
 import { listIntegrations } from "@/lib/integrations/store"
 import { embedCode } from "@/lib/pastes/embed"
+import { getLanguage } from "@/lib/pastes/languages"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { getShare, listPasteShares, markShareSeen } from "@/lib/pastes/shares"
 import { getPaste, getPasteMeta, isStarred } from "@/lib/pastes/store"
@@ -402,7 +403,17 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             ) : (
               <FileViewer
                 slug={slug}
-                files={files}
+                files={files.map((file) => {
+                  const languageInfo = getLanguage(file.language)
+                  return {
+                    ...file,
+                    languageInfo: {
+                      name: languageInfo.name,
+                      icon: languageInfo.icon,
+                      iconLight: languageInfo.iconLight,
+                    },
+                  }
+                })}
                 rawAllowed={paste.allowRaw}
                 lineNumbers={preferences.lineNumbers}
                 collapseAt={6}

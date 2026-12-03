@@ -52,6 +52,10 @@ mock.module("next/cache", () => ({ revalidatePath: () => {} }))
 mock.module("next-intl/server", () => ({
   getLocale: async () =>
     resolveLocale(request.cookies.get(localeCookie), request.headers.get("accept-language")),
+  getMessages: async () =>
+    loadMessages(
+      resolveLocale(request.cookies.get(localeCookie), request.headers.get("accept-language")),
+    ),
   getTranslations: async (namespace?: string) => {
     const locale = resolveLocale(
       request.cookies.get(localeCookie),

@@ -1,5 +1,5 @@
-import { Button } from "@sniptide/ui/components/button"
 import { Logo } from "@sniptide/ui/components/logo"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import { cn } from "@sniptide/ui/lib/utils"
 import { PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
@@ -38,23 +38,20 @@ export function PublicHeader({
         {languageMenu ? (
           <LanguageMenu side="bottom" size="default" compact className="max-sm:w-8 max-sm:px-0" />
         ) : null}
-        <Button
-          variant="outline"
+        <a
+          href={`${appOrigin}/new`}
           aria-label={t("createPaste")}
-          className="max-sm:w-8 max-sm:px-0"
-          render={<a href={`${appOrigin}/new`} />}
-          nativeButton={false}
+          className={cn(buttonVariants({ variant: "outline" }), "max-sm:w-8 max-sm:px-0")}
         >
           <PlusIcon />
           <span className="max-sm:hidden">{t("createPaste")}</span>
-        </Button>
-        <Button
-          variant="inverted"
-          render={<a href={`${appOrigin}${signedIn ? "/dashboard" : "/sign-in"}`} />}
-          nativeButton={false}
+        </a>
+        <a
+          href={`${appOrigin}${signedIn ? "/dashboard" : "/sign-in"}`}
+          className={buttonVariants({ variant: "inverted" })}
         >
           {t(signedIn ? "dashboard" : "signIn")}
-        </Button>
+        </a>
       </nav>
     </header>
   )

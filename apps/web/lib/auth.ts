@@ -91,6 +91,9 @@ export function isInviteOnly() {
 
 export const getSession = cache(async () => {
   const requestHeaders = await headers()
+  const cookie = requestHeaders.get("cookie")
+  const prefix = getConfig().cookiePrefix || "better-auth"
+  if (!cookie?.includes(`${prefix}.session_token=`)) return null
   const auth = await getAuth()
 
   return auth.api.getSession({ headers: requestHeaders })

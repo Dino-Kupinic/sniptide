@@ -1,17 +1,13 @@
 import "server-only"
 
-import { reconcileUsageBatch } from "@/lib/account/usage"
 import { getConfig } from "@/lib/config"
 import { captureServerError } from "@/lib/error-tracking"
-import { runScreening } from "@/lib/moderation/queue"
-import { deliverNotificationEmails } from "@/lib/notifications/email"
-import { notifyExpiringPastes } from "@/lib/notifications/expiring"
-import { purgeStaleData } from "@/lib/pastes/purge"
-import { rollUpAnalytics } from "@/lib/pastes/rollup"
 import { runMaintenanceWork } from "@/lib/request-admission"
 import { HOUR, MINUTE } from "@/lib/time"
 import { createJobRunner, type JobOutcome } from "./jobs/runner"
 
+// Job implementations are loaded lazily so optional subsystems (email rendering, SMTP, automated
+// moderation) stay out of startup time and idle memory when disabled.
 const definitions = {
   telemetry: {
     intervalMs: HOUR,
@@ -26,6 +22,10 @@ const definitions = {
     intervalMs: HOUR,
     run: () =>
       runMaintenanceWork(async (): Promise<JobOutcome> => {
+        const [{ purgeStaleData }, { notifyExpiringPastes }] = await Promise.all([
+          import("@/lib/pastes/purge"),
+          import("@/lib/notifications/expiring"),
+        ])
         let purged: Awaited<ReturnType<typeof purgeStaleData>> = null
         let failed = false
         try {
@@ -46,15 +46,16 @@ const definitions = {
   analytics: {
     intervalMs: 15 * MINUTE,
     run: () =>
-      runMaintenanceWork(
-        async (): Promise<JobOutcome> =>
-          (await rollUpAnalytics()) === null ? "contended" : "completed",
-      ),
+      runMaintenanceWork(async (): Promise<JobOutcome> => {
+        const { rollUpAnalytics } = await import("@/lib/pastes/rollup")
+        return (await rollUpAnalytics()) === null ? "contended" : "completed"
+      }),
   },
   usage: {
     intervalMs: MINUTE,
     run: () =>
       runMaintenanceWork(async (): Promise<JobOutcome> => {
+        const { reconcileUsageBatch } = await import("@/lib/account/usage")
         await reconcileUsageBatch()
         return "completed"
       }),
@@ -66,6 +67,7 @@ const definitions = {
     enabled: () => Boolean(getConfig().moderation),
     run: () =>
       runMaintenanceWork(async (): Promise<JobOutcome> => {
+        const { runScreening } = await import("@/lib/moderation/queue")
         const totals = await runScreening()
         return totals && (totals.retry || totals.failed) ? "failed" : "completed"
       }),
@@ -75,6 +77,7 @@ const definitions = {
     enabled: () => Boolean(getConfig().smtp && getConfig().appUrl),
     run: () =>
       runMaintenanceWork(async (): Promise<JobOutcome> => {
+        const { deliverNotificationEmails } = await import("@/lib/notifications/email")
         const totals = await deliverNotificationEmails()
         return totals.retried || totals.failed ? "failed" : "completed"
       }),

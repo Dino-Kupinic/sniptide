@@ -38,20 +38,32 @@ export async function setUpClientIp() {
 }
 
 export async function startBackgroundJobs() {
-  const { configureActivityTracking } = await import("@/lib/instance-activity")
-  await configureActivityTracking()
-  const { registerAdmissionPressure, runMaintenanceWork } = await import("@/lib/request-admission")
-  const { drainVisits, scheduleVisitDrain, visitQueuePressure } = await import(
-    "@/lib/pastes/visits"
-  )
+  const [
+    { registerAdmissionPressure, runMaintenanceWork },
+    { drainVisits, scheduleVisitDrain, visitQueuePressure },
+  ] = await Promise.all([import("@/lib/request-admission"), import("@/lib/pastes/visits")])
   registerAdmissionPressure("visits", visitQueuePressure)
-  await runMaintenanceWork(async () => {
-    await scheduleVisitDrain(async () => await runMaintenanceWork(() => drainVisits()))
-    const { scheduleMaintenanceJobs } = await import("@/lib/jobs")
-    scheduleMaintenanceJobs()
-    if (getConfig().demoMode) {
-      const { scheduleDemoReset } = await import("@/lib/demo/reset")
-      scheduleDemoReset()
+  // Start background maintenance without delaying the server's first response after migrations.
+  void (async () => {
+    try {
+      const { configureActivityTracking } = await import("@/lib/instance-activity")
+      await configureActivityTracking()
+      await runMaintenanceWork(async () => {
+        await scheduleVisitDrain(async () => await runMaintenanceWork(() => drainVisits()))
+        const { scheduleMaintenanceJobs } = await import("@/lib/jobs")
+        scheduleMaintenanceJobs()
+        if (getConfig().demoMode) {
+          const { scheduleDemoReset } = await import("@/lib/demo/reset")
+          scheduleDemoReset()
+        }
+      })
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: "background_jobs_startup_failed",
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      )
     }
-  })
+  })()
 }

@@ -43,10 +43,15 @@ export interface InsertedPaste {
   createdByAgent?: string | null
 }
 
-export async function insertPaste(tx: Transaction, paste: InsertedPaste) {
-  await tx.insert(pasteTable).values({
+export async function insertPaste(
+  tx: Transaction,
+  paste: InsertedPaste,
+  options?: { generateSlug?: () => string },
+): Promise<string> {
+  let slug = paste.slug
+  const values = (nextSlug: string) => ({
     id: paste.id,
-    slug: paste.slug,
+    slug: nextSlug,
     ownerId: paste.ownerId,
     title: paste.title,
     description: paste.description,
@@ -64,23 +69,40 @@ export async function insertPaste(tx: Transaction, paste: InsertedPaste) {
     updatedAt: paste.createdAt,
     expiresAt: paste.expiresAt ?? null,
   })
-  if (paste.files.length > 0) {
-    await tx.insert(pasteFile).values(
-      paste.files.map((file, position) => ({
-        pasteId: paste.id,
-        position,
-        name: file.name,
-        language: file.language,
-        content: file.content,
-        startLine: file.startLine ?? null,
-        endLine: file.endLine ?? null,
-      })),
-    )
+  if (options?.generateSlug) {
+    // Rely on the unique slug index instead of paying an extra SELECT round-trip before insert.
+    while (true) {
+      slug = options.generateSlug()
+      const [inserted] = await tx
+        .insert(pasteTable)
+        .values(values(slug))
+        .onConflictDoNothing({ target: pasteTable.slug })
+        .returning({ id: pasteTable.id })
+      if (inserted) break
+    }
+  } else {
+    await tx.insert(pasteTable).values(values(slug))
   }
-  await tx.insert(pasteRevision).values({
-    pasteId: paste.id,
-    message: "Created",
-    snapshot: snapshotOf(paste, paste.files),
-    createdAt: paste.createdAt,
-  })
+  await Promise.all([
+    paste.files.length > 0
+      ? tx.insert(pasteFile).values(
+          paste.files.map((file, position) => ({
+            pasteId: paste.id,
+            position,
+            name: file.name,
+            language: file.language,
+            content: file.content,
+            startLine: file.startLine ?? null,
+            endLine: file.endLine ?? null,
+          })),
+        )
+      : Promise.resolve(),
+    tx.insert(pasteRevision).values({
+      pasteId: paste.id,
+      message: "Created",
+      snapshot: snapshotOf(paste, paste.files),
+      createdAt: paste.createdAt,
+    }),
+  ])
+  return slug
 }

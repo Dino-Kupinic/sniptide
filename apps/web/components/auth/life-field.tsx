@@ -113,6 +113,11 @@ export function LifeField({
     function resize() {
       if (!canvas || !host || !context) return
       const { width, height } = host.getBoundingClientRect()
+      if (width <= 0 || height <= 0) {
+        columns = 0
+        rows = 0
+        return
+      }
       const ratio = window.devicePixelRatio || 1
       canvas.width = Math.round(width * ratio)
       canvas.height = Math.round(height * ratio)
@@ -149,39 +154,61 @@ export function LifeField({
       if (reduce) draw(1)
     }
 
-    resize()
-    const unwatchTheme = subscribeToTheme(resize)
-    const observer = new ResizeObserver(resize)
-    observer.observe(host)
-    if (interactive) window.addEventListener("pointermove", onPointerMove)
-
     let frame = 0
-    if (!reduce) {
-      let elapsed = 0
-      let before = performance.now()
-      let painted = 0
-      const tick = (now: number) => {
-        // A hidden tab pauses requestAnimationFrame, so cap the catch-up after it returns.
-        elapsed += Math.min(now - before, 250)
-        before = now
-        const interval = 1000 / speed
-        while (elapsed >= interval) {
-          step()
-          elapsed -= interval
-        }
-        if (now - painted >= 1000 / fps) {
-          draw(elapsed / interval)
-          painted = now
+    let unwatchTheme: (() => void) | undefined
+    let observer: ResizeObserver | undefined
+    let idleHandle: number | undefined
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined
+    let stopped = false
+
+    // Defer canvas sizing and initial generations until after hydration/paint so the backdrop
+    // never competes with LCP or code visibility.
+    const start = () => {
+      if (stopped) return
+      resize()
+      unwatchTheme = subscribeToTheme(resize)
+      observer = new ResizeObserver(resize)
+      observer.observe(host)
+      if (interactive) window.addEventListener("pointermove", onPointerMove)
+
+      if (!reduce) {
+        let elapsed = 0
+        let before = performance.now()
+        let painted = 0
+        const tick = (now: number) => {
+          // A hidden tab pauses requestAnimationFrame, so cap the catch-up after it returns.
+          elapsed += Math.min(now - before, 250)
+          before = now
+          if (columns > 0 && rows > 0) {
+            const interval = 1000 / speed
+            while (elapsed >= interval) {
+              step()
+              elapsed -= interval
+            }
+            if (now - painted >= 1000 / fps) {
+              draw(elapsed / interval)
+              painted = now
+            }
+          }
+          frame = requestAnimationFrame(tick)
         }
         frame = requestAnimationFrame(tick)
       }
-      frame = requestAnimationFrame(tick)
+    }
+
+    if (typeof window.requestIdleCallback === "function") {
+      idleHandle = window.requestIdleCallback(start, { timeout: 600 })
+    } else {
+      timeoutHandle = setTimeout(start, 100)
     }
 
     return () => {
+      stopped = true
+      if (idleHandle !== undefined) window.cancelIdleCallback(idleHandle)
+      if (timeoutHandle !== undefined) clearTimeout(timeoutHandle)
       cancelAnimationFrame(frame)
-      observer.disconnect()
-      unwatchTheme()
+      observer?.disconnect()
+      unwatchTheme?.()
       window.removeEventListener("pointermove", onPointerMove)
     }
   }, [density, fps, speed, interactive, reduce])

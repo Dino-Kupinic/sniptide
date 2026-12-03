@@ -1,4 +1,3 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@sniptide/ui/components/avatar"
 import { cn } from "@sniptide/ui/lib/utils"
 import type { CSSProperties } from "react"
 
@@ -12,7 +11,8 @@ function avatarFill(seed: string) {
 }
 
 // A person's profile picture, or a silhouette on their own colour when they haven't uploaded one.
-// The picture is decorative: the name always sits next to it.
+// The picture is decorative: the name always sits next to it. Pure markup keeps @base-ui/react
+// out of public share pages.
 export function UserAvatar({
   person,
   className,
@@ -22,9 +22,13 @@ export function UserAvatar({
 }) {
   const fill = avatarFill(person.id)
   return (
-    <Avatar
+    <span
+      data-slot="avatar"
       aria-hidden="true"
-      className={cn("size-6", className)}
+      className={cn(
+        "relative inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-foreground text-xs font-semibold text-background select-none",
+        className,
+      )}
       style={
         {
           backgroundColor: `var(--avatar-${fill})`,
@@ -32,13 +36,19 @@ export function UserAvatar({
         } as CSSProperties
       }
     >
-      {person.image ? <AvatarImage src={person.image} alt="" /> : null}
-      <AvatarFallback className="size-full">
-        <svg viewBox="0 0 32 32" className="size-full" fill="currentColor" aria-hidden="true">
-          <circle cx="16" cy="12.5" r="6" />
-          <path d="M4 32c0-7.2 5.4-11.5 12-11.5S28 24.8 28 32z" />
-        </svg>
-      </AvatarFallback>
-    </Avatar>
+      <svg viewBox="0 0 32 32" className="size-full" fill="currentColor" aria-hidden="true">
+        <circle cx="16" cy="12.5" r="6" />
+        <path d="M4 32c0-7.2 5.4-11.5 12-11.5S28 24.8 28 32z" />
+      </svg>
+      {person.image ? (
+        <img
+          src={person.image}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : null}
+    </span>
   )
 }

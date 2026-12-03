@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { grammarFor, highlightFiles } from "@/lib/highlight/highlight"
+import { grammarFor, highlightFiles, highlightFilesCached } from "@/lib/highlight/highlight"
 import type { HighlightedLines } from "@/lib/highlight/types"
 
 const samples: Record<string, { name: string; code: string }> = {
@@ -70,5 +70,23 @@ describe("highlightFiles", () => {
     expect(grammarFor({ name: "docker-compose.yml", language: "docker" })).toBe("yaml")
     expect(grammarFor({ name: "Dockerfile", language: "docker" })).toBe("docker")
     expect(grammarFor({ name: "notes.txt", language: "text" })).toBeUndefined()
+  })
+
+  test("highlightFilesCached returns null on miss and cached tokens synchronously on hit", async () => {
+    const file = {
+      name: "cached-check.ts",
+      language: "typescript",
+      content: "export const cachedCheck = 123456",
+    }
+    expect(highlightFilesCached([file])).toBeNull()
+    const highlighted = await highlightFiles([file])
+    const cached = highlightFilesCached([file])
+    expect(cached).toEqual(highlighted)
+    expect(highlightFilesCached([{ name: "notes.txt", language: "text", content: "hi" }])).toEqual([
+      { name: "notes.txt", language: "text", content: "hi" },
+    ])
+    expect(
+      highlightFilesCached([{ name: "doc.md", language: "markdown", content: "# hi" }]),
+    ).toBeNull()
   })
 })

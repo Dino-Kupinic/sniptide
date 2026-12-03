@@ -2,16 +2,14 @@ import type { Metadata, Viewport } from "next"
 import { Archivo, Inter } from "next/font/google"
 import localFont from "next/font/local"
 import { NextIntlClientProvider } from "next-intl"
-import { getLocale, getTranslations } from "next-intl/server"
+import { getLocale, getMessages, getTranslations } from "next-intl/server"
 
 import "@sniptide/ui/globals.css"
-import "@/components/loading/loading.css"
-import "@/components/onboarding/tour.css"
 import { Toaster } from "@sniptide/ui/components/toast"
 import { cn } from "@sniptide/ui/lib/utils"
 import { Analytics } from "@/components/analytics"
-import { LoadingProvider } from "@/components/loading/provider"
 import { ThemeProvider } from "@/components/theme-provider"
+import { pickMessages } from "@/lib/i18n/messages"
 
 const fontHeading = Archivo({
   subsets: ["latin"],
@@ -45,7 +43,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations("Core")])
+  const [locale, messages, t] = await Promise.all([
+    getLocale(),
+    getMessages(),
+    getTranslations("Core"),
+  ])
   return (
     <html
       lang={locale}
@@ -58,10 +60,11 @@ export default async function RootLayout({
       )}
     >
       <body className="overscroll-none">
-        <NextIntlClientProvider>
-          <ThemeProvider>
-            <LoadingProvider>{children}</LoadingProvider>
-          </ThemeProvider>
+        <NextIntlClientProvider
+          locale={locale}
+          messages={pickMessages(messages, ["Core", "NotFound", "ServerError"])}
+        >
+          <ThemeProvider>{children}</ThemeProvider>
         </NextIntlClientProvider>
         <Toaster dismissLabel={t("dismiss")} />
         <Analytics />

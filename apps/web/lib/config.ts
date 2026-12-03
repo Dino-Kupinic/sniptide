@@ -116,7 +116,7 @@ const schema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().email().optional(),
   DATABASE_URL: z.string().optional(),
-  DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
+  DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(20),
   HTTP_ADMISSION_LIMIT: z.coerce.number().int().min(1).max(1024).default(64),
   LIVE_ADMISSION_LIMIT: z.coerce.number().int().min(1).max(4096).default(128),
   PROBE_ADMISSION_LIMIT: z.coerce.number().int().min(1).max(16).default(2),

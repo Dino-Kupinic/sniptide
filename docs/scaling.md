@@ -97,7 +97,7 @@ and upstream deadlines to suit the service, and alert on request latency and acq
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| DATABASE_POOL_SIZE | 10 | Connections per process |
+| DATABASE_POOL_SIZE | 20 | Connections per process |
 | HTTP_ADMISSION_LIMIT | 64 | Active normal dynamic HTTP requests |
 | PROBE_ADMISSION_LIMIT | 2 | Active health/metrics HTTP requests |
 | LIVE_ADMISSION_LIMIT | 128 | Active live-update streams |

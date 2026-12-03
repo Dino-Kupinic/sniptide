@@ -28,7 +28,8 @@ function prefetching(headers: Headers) {
 export function isAutomated(headers: Headers) {
   const agent = headers.get("user-agent")?.trim()
   if (!agent) return true
-  return userAgent({ headers }).isBot || AUTOMATED.test(agent) || prefetching(headers)
+  if (AUTOMATED.test(agent) || prefetching(headers)) return true
+  return userAgent({ headers }).isBot
 }
 
 export function deviceOf(headers: Headers): Device {
@@ -41,7 +42,9 @@ export function deviceOf(headers: Headers): Device {
 // Someone reading the share page in a browser. A script that fetches the page's HTML isn't a
 // reader; the raw route is where those belong.
 export function isHumanVisit(headers: Headers) {
-  return !isAutomated(headers) && deviceOf(headers) !== "cli"
+  const agent = headers.get("user-agent")?.trim()
+  if (!agent || CLI.test(agent) || AUTOMATED.test(agent) || prefetching(headers)) return false
+  return !userAgent({ headers }).isBot
 }
 
 // The host of the Referer header ("news.ycombinator.com"), or null for a direct visit, a

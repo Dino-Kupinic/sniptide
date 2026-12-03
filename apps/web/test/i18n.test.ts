@@ -9,6 +9,7 @@ import { POST as manageSecrets } from "@/app/secrets/manage/route"
 import { formatBytes, formatNumber, timeAgo, timeUntil } from "@/lib/format"
 import { setLocale } from "@/lib/i18n/actions"
 import { localeCookie, locales, resolveLocale } from "@/lib/i18n/config"
+import { loadMessages, pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { describeNotification } from "@/lib/notifications/describe"
 import { HOUR } from "@/lib/time"
 import { request } from "./request"
@@ -223,4 +224,25 @@ test("secret endpoints translate safe errors and prevent caching", async () => {
   } finally {
     request.cookies.clear()
   }
+})
+
+test("pickMessages and pickKeys keep only requested client namespaces and keys", async () => {
+  const messages = await loadMessages("en")
+  expect(await loadMessages("en")).toBe(messages)
+  const namespaces = pickMessages(messages, ["Core", "NotFound", "Missing"])
+  expect(Object.keys(namespaces).sort()).toEqual(["Core", "NotFound"])
+  const subset = pickKeys(messages, {
+    Core: ["language", "languageError"],
+    Paste: ["copy", "copied"],
+  })
+  expect(subset).toEqual({
+    Core: {
+      language: String((messages.Core as Record<string, string>).language),
+      languageError: String((messages.Core as Record<string, string>).languageError),
+    },
+    Paste: {
+      copy: String((messages.Paste as Record<string, string>).copy),
+      copied: String((messages.Paste as Record<string, string>).copied),
+    },
+  })
 })

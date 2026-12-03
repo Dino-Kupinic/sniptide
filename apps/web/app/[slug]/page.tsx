@@ -1,36 +1,78 @@
 import { ArrowRightIcon } from "lucide-react"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
-import { useTranslations } from "next-intl"
+import { NextIntlClientProvider, useTranslations } from "next-intl"
+import { getLocale, getMessages } from "next-intl/server"
 import type * as React from "react"
 import { type ComponentProps, Suspense } from "react"
 import { LifeField } from "@/components/auth/life-field"
 import { LanguageMenu } from "@/components/language-switcher"
-import { EncryptedSharedPaste } from "@/components/paste/encrypted-paste"
+import { CodeBlock } from "@/components/paste/code-block"
 import { FileViewer } from "@/components/paste/file-viewer"
 import { GateLayout } from "@/components/paste/paste-gate"
-import { RevealPaste } from "@/components/paste/reveal-paste"
+import {
+  LazyEncryptedSharedPaste,
+  LazyRevealPaste,
+  LazyUnlockForm,
+} from "@/components/paste/share-gates"
 import { SharedPasteView, sharedViewerProps } from "@/components/paste/shared-paste-view"
-import { UnlockForm } from "@/components/paste/unlock-form"
 import { ViewBeacon } from "@/components/paste/view-beacon"
 import { PublicHeader } from "@/components/public-header"
 import { getConfig } from "@/lib/config"
 import { EDGE_CACHE_HEADER } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
-import { highlightFiles } from "@/lib/highlight/highlight"
+import {
+  type HighlightedFile,
+  highlightFiles,
+  highlightFilesCached,
+} from "@/lib/highlight/highlight"
+import { pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { isHumanVisit } from "@/lib/pastes/hit"
 import { isNewAccount } from "@/lib/pastes/indexing"
+import { getLanguage } from "@/lib/pastes/languages"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { previewMetadata } from "@/lib/pastes/preview"
-import { readPublicPreview, readSharedMeta, readSharedPaste } from "@/lib/pastes/store"
+import { readSharedRoute } from "@/lib/pastes/store"
 import { getAppOrigin, getSiteOrigin } from "@/lib/site"
+
+// Only the keys read by client components on an ordinary share page (LanguageMenu, FileViewer,
+// ShareActions), keeping the RSC flight payload minimal.
+const SHARE_CLIENT_KEYS = {
+  Core: ["language", "languageError"],
+  Paste: [
+    "files",
+    "viewSource",
+    "viewRendered",
+    "donTWrapLines",
+    "wrapLines",
+    "viewRaw",
+    "download",
+    "downloadFile",
+    "print",
+    "copied",
+    "copy",
+    "copyFileContents",
+    "showFullFile",
+    "fileCount",
+    "raw",
+  ],
+} as const
+
+async function loadShareRoute(slug: string) {
+  const requestHeaders = await headers()
+  // A response a CDN may cache counts its visits from the browser instead (ViewBeacon).
+  const edgeCached = requestHeaders.get(EDGE_CACHE_HEADER) === "1"
+  // Crawlers, link unfurlers, prefetches and scripts don't count as views.
+  const visit = !edgeCached && isHumanVisit(requestHeaders)
+  const { read, meta } = await readSharedRoute(slug, visit)
+  return { read, meta, edgeCached }
+}
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">) {
   const slug = slugFromRoute((await params).slug)
-  const preview = await readPublicPreview(slug)
-  if (preview) return previewMetadata(preview, (await getSiteOrigin()).origin)
-  const meta = await readSharedMeta(slug)
+  const { meta } = await loadShareRoute(slug)
   if (!meta) return { title: "Sniptide", robots: { index: false, follow: false } }
+  if (meta.kind === "preview") return previewMetadata(meta.preview, (await getSiteOrigin()).origin)
 
   return {
     title: `${meta.title} · Sniptide`,
@@ -45,13 +87,11 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">) {
 // password or burn-after-read setting applies to everyone who opens the link, its owner included.
 export default async function Page({ params }: PageProps<"/[slug]">) {
   const slug = slugFromRoute((await params).slug)
-  const requestHeaders = await headers()
-  // A response a CDN may cache counts its visits from the browser instead (ViewBeacon).
-  const edgeCached = requestHeaders.get(EDGE_CACHE_HEADER) === "1"
-  // Crawlers, link unfurlers, prefetches and scripts don't count as views.
-  const read = await readSharedPaste(slug, {
-    visit: !edgeCached && isHumanVisit(requestHeaders),
-  })
+  const [{ read, edgeCached }, locale, messages] = await Promise.all([
+    loadShareRoute(slug),
+    getLocale(),
+    getMessages(),
+  ])
   if (read.status === "missing") notFound()
 
   const { signedIn } = read
@@ -67,24 +107,28 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
 
   if (read.status === "sealed") {
     return (
-      <Shell signedIn={signedIn}>
-        <RevealPaste
-          slug={slug}
-          ownerHref={ownerHref}
-          encryptionKeyId={read.encryptionKeyId}
-          after={signUp}
-        />
-      </Shell>
+      <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["Core", "Paste"])}>
+        <Shell signedIn={signedIn}>
+          <LazyRevealPaste
+            slug={slug}
+            ownerHref={ownerHref}
+            encryptionKeyId={read.encryptionKeyId}
+            after={signUp}
+          />
+        </Shell>
+      </NextIntlClientProvider>
     )
   }
 
   if (read.status === "locked") {
     return (
-      <Shell signedIn={signedIn}>
-        <GateLayout after={signUp}>
-          <UnlockForm slug={slug} ownerHref={ownerHref} />
-        </GateLayout>
-      </Shell>
+      <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["Core", "Paste"])}>
+        <Shell signedIn={signedIn}>
+          <GateLayout after={signUp}>
+            <LazyUnlockForm slug={slug} ownerHref={ownerHref} />
+          </GateLayout>
+        </Shell>
+      </NextIntlClientProvider>
     )
   }
 
@@ -94,16 +138,18 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
     // The server only has ciphertext: the browser decrypts it with the key from the link.
     const { files: _files, ...details } = paste
     return (
-      <Shell signedIn={signedIn}>
-        {edgeCached ? <ViewBeacon /> : null}
-        <EncryptedSharedPaste
-          slug={slug}
-          paste={details}
-          envelope={sealedFile.content}
-          keyId={paste.encryptionKeyId}
-          after={signUp}
-        />
-      </Shell>
+      <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["Core", "Paste"])}>
+        <Shell signedIn={signedIn}>
+          {edgeCached ? <ViewBeacon /> : null}
+          <LazyEncryptedSharedPaste
+            slug={slug}
+            paste={details}
+            envelope={sealedFile.content}
+            keyId={paste.encryptionKeyId}
+            after={signUp}
+          />
+        </Shell>
+      </NextIntlClientProvider>
     )
   }
   const viewerProps = {
@@ -112,22 +158,52 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
     rawAllowed: paste.allowRaw,
     ...sharedViewerProps(true),
   }
+  const cachedFiles = highlightFilesCached(paste.files)
 
   return (
-    <Shell signedIn={signedIn}>
-      {edgeCached ? <ViewBeacon /> : null}
-      <SharedPasteView
-        slug={slug}
-        paste={paste}
-        viewer={
-          <Suspense fallback={<FileViewer {...viewerProps} />}>
-            <HighlightedFileViewer {...viewerProps} />
-          </Suspense>
-        }
-        after={signUp}
-      />
-    </Shell>
+    <NextIntlClientProvider locale={locale} messages={pickKeys(messages, SHARE_CLIENT_KEYS)}>
+      <Shell signedIn={signedIn}>
+        {edgeCached ? <ViewBeacon /> : null}
+        <SharedPasteView
+          slug={slug}
+          paste={paste}
+          viewer={
+            cachedFiles ? (
+              renderServerViewer(viewerProps, cachedFiles)
+            ) : (
+              <Suspense fallback={renderServerViewer(viewerProps, paste.files)}>
+                <HighlightedFileViewer {...viewerProps} />
+              </Suspense>
+            )
+          }
+          after={signUp}
+        />
+      </Shell>
+    </NextIntlClientProvider>
   )
+}
+
+function renderServerViewer(
+  props: Omit<ComponentProps<typeof FileViewer>, "files">,
+  files: HighlightedFile[],
+) {
+  // Render highlighted <CodeBlock> elements on the server and omit `lines` from the client
+  // `files` prop so syntax token arrays are not duplicated as JSON in the RSC payload.
+  const clientFiles = files.map(({ lines: _lines, ...rest }) => {
+    const languageInfo = getLanguage(rest.language)
+    return {
+      ...rest,
+      languageInfo: {
+        name: languageInfo.name,
+        icon: languageInfo.icon,
+        iconLight: languageInfo.iconLight,
+      },
+    }
+  })
+  const renderedBlocks = files.map((file) => (
+    <CodeBlock key={file.name} content={file.content} highlighted={file.lines} staticHtml />
+  ))
+  return <FileViewer {...props} files={clientFiles} renderedBlocks={renderedBlocks} />
 }
 
 function Shell({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
@@ -165,7 +241,7 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
 // Access and existence checks finish before streaming, preserving real HTTP 404s.
 // Code stays readable while its syntax tokens are prepared.
 async function HighlightedFileViewer({ files, ...props }: ComponentProps<typeof FileViewer>) {
-  return <FileViewer {...props} files={await highlightFiles(files)} />
+  return renderServerViewer(props, await highlightFiles(files))
 }
 
 function SignUpPrompt() {
