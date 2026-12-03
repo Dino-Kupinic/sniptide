@@ -46,7 +46,8 @@ export function CodeBlock({
   lineNumbers?: boolean
 } & Omit<ComponentProps<"div">, "children">) {
   const lines = highlighted ?? content.replace(/\n$/, "").split("\n")
-  const gutter = `${String(lines.length).length}ch`
+  const gutterStyle = { minWidth: `${String(lines.length).length}ch` }
+  const codeClass = wrap ? "min-w-0 break-words whitespace-pre-wrap" : "min-w-0 whitespace-pre"
 
   return (
     <div
@@ -58,23 +59,21 @@ export function CodeBlock({
           <li
             key={index}
             data-slot="code-row"
-            className={cn(
-              "flex gap-[18px]",
-              mobileMaxLines !== undefined && index >= mobileMaxLines && "max-lg:hidden",
-            )}
+            className={
+              mobileMaxLines !== undefined && index >= mobileMaxLines
+                ? "flex gap-[18px] max-lg:hidden"
+                : "flex gap-[18px]"
+            }
           >
             <span
               hidden={!lineNumbers}
               aria-hidden="true"
-              style={{ minWidth: gutter }}
+              style={gutterStyle}
               className="shrink-0 text-right text-muted-foreground select-none"
             >
               {index + 1}
             </span>
-            <code
-              data-slot="code-text"
-              className={cn("min-w-0", wrap ? "break-words whitespace-pre-wrap" : "whitespace-pre")}
-            >
+            <code data-slot="code-text" className={codeClass}>
               {typeof line === "string" ? line || " " : line.length ? line.map(renderToken) : " "}
             </code>
           </li>

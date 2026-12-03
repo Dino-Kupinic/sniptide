@@ -71,6 +71,9 @@ describe("devices", () => {
       "python-requests/2.31.0",
       "Go-http-client/2.0",
       "node-fetch/1.0",
+      "node/24.0.0",
+      "Bun/1.4.4",
+      "Deno/2.0.0",
       "PostmanRuntime/7.36.0",
     ]) {
       expect(deviceOf(withAgent(agent))).toBe("cli")
@@ -83,6 +86,8 @@ describe("what counts as a view", () => {
     expect(isHumanVisit(withAgent(CHROME))).toBe(true)
     expect(isHumanVisit(withAgent(IPHONE))).toBe(true)
     expect(isHumanVisit(withAgent("curl/8.4.0"))).toBe(false)
+    expect(isHumanVisit(withAgent("Bun/1.4.4"))).toBe(false)
+    expect(isHumanVisit(withAgent("Deno/2.0.0"))).toBe(false)
     expect(isHumanVisit(withAgent("Googlebot/2.1"))).toBe(false)
     expect(isHumanVisit(headers({}))).toBe(false)
   })
