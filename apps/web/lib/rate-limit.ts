@@ -112,9 +112,9 @@ export async function refund(limits: Limit[]) {
   }
 }
 
-// Metered fixed-window counters: the first hit of a window syncs with Postgres, subsequent hits in
-// the same window count in memory without blocking on a database write, and deltas flush in one
-// batched upsert every second.
+// Metered fixed-window counters for high-volume public read routes: hits count in memory without
+// blocking the request on a database write, and repeat-visitor deltas flush in one batched upsert
+// every second so cross-instance limits stay synchronized while one-shot visitors stay off Postgres.
 const METER_FLUSH_MS = 1000
 const METER_MAX_KEYS = 20_000
 
@@ -123,11 +123,11 @@ interface MeteredWindow {
   pending: number
   resetsAt: number
   windowSeconds: number
+  max: number
 }
 
 interface MeteredState {
   windows: Map<string, MeteredWindow>
-  opening: Map<string, Promise<Hit>>
   timer: ReturnType<typeof setInterval> | null
   flushing: Promise<void> | null
 }
@@ -135,7 +135,6 @@ interface MeteredState {
 const globalLimits = globalThis as typeof globalThis & { __sniptideRateMeter?: MeteredState }
 globalLimits.__sniptideRateMeter ??= {
   windows: new Map(),
-  opening: new Map(),
   timer: null,
   flushing: null,
 }
@@ -150,14 +149,16 @@ function scheduleRateFlush() {
 async function flushRateLimitCache() {
   while (rateMeter.flushing) await rateMeter.flushing
   const now = Date.now()
-  const sent = [...rateMeter.windows.entries()]
-    .filter(([, window]) => window.pending > 0)
-    .map(([key, window]) => ({ key, hits: window.pending, window }))
-  if (!sent.length) {
-    for (const [key, window] of rateMeter.windows)
-      if (window.pending === 0 && now >= window.resetsAt) rateMeter.windows.delete(key)
-    return
+  for (const [key, window] of rateMeter.windows) {
+    if (now >= window.resetsAt) rateMeter.windows.delete(key)
   }
+  const sent = [...rateMeter.windows.entries()]
+    .filter(
+      ([, window]) =>
+        window.pending > 0 && (window.stored > 0 || window.pending >= 2 || window.max <= 1),
+    )
+    .map(([key, window]) => ({ key, hits: window.pending, window }))
+  if (!sent.length) return
   for (const { window, hits } of sent) window.pending -= hits
   rateMeter.flushing = Promise.resolve(
     runMaintenanceWork(async () => {
@@ -190,8 +191,9 @@ async function flushRateLimitCache() {
       } catch {
         for (const { window, hits } of sent) window.pending += hits
       }
+      const after = Date.now()
       for (const [key, window] of rateMeter.windows)
-        if (window.pending === 0 && now >= window.resetsAt) rateMeter.windows.delete(key)
+        if (after >= window.resetsAt) rateMeter.windows.delete(key)
     }),
   ).finally(() => {
     rateMeter.flushing = null
@@ -201,55 +203,41 @@ async function flushRateLimitCache() {
 
 export function resetRateLimitCache() {
   rateMeter.windows.clear()
-  rateMeter.opening.clear()
 }
 
-export async function hitMetered(limit: Limit): Promise<Hit> {
-  if (process.env.NODE_ENV === "test") return settle([{ limit, ...(await hitOne(limit)) }])
-  const now = Date.now()
+export async function hitMetered(
+  limit: Limit,
+  options?: { now?: number; force?: boolean },
+): Promise<Hit> {
+  if (!options?.force && process.env.NODE_ENV === "test")
+    return settle([{ limit, ...(await hitOne(limit)) }])
+  const now = options?.now ?? Date.now()
   let window = rateMeter.windows.get(limit.key)
   if (window && now >= window.resetsAt) {
     rateMeter.windows.delete(limit.key)
     window = undefined
   }
   if (!window) {
-    const opening = rateMeter.opening.get(limit.key)
-    if (opening) {
-      await opening.catch(() => {})
-      return meterWindowHit(limit, now)
+    if (rateMeter.windows.size >= METER_MAX_KEYS) {
+      const oldest = rateMeter.windows.keys().next().value
+      if (oldest !== undefined) rateMeter.windows.delete(oldest)
     }
-    const asked = (async () => {
-      const row = await hitOne(limit)
-      const windowSeconds = Number(limit.windowSeconds)
-      if (rateMeter.windows.size >= METER_MAX_KEYS) {
-        const oldest = rateMeter.windows.keys().next().value
-        if (oldest) rateMeter.windows.delete(oldest)
-      }
-      rateMeter.windows.set(limit.key, {
-        stored: row.count,
-        pending: 0,
-        resetsAt: now + Math.max(1, row.left) * 1000,
-        windowSeconds,
-      })
-      scheduleRateFlush()
-      return settle([{ limit, ...row }])
-    })()
-    rateMeter.opening.set(limit.key, asked)
-    try {
-      return await asked
-    } finally {
-      rateMeter.opening.delete(limit.key)
+    const windowSeconds = Math.max(1, Number(limit.windowSeconds))
+    window = {
+      stored: 0,
+      pending: 1,
+      resetsAt: now + windowSeconds * 1000,
+      windowSeconds,
+      max: limit.max,
     }
+    rateMeter.windows.set(limit.key, window)
+  } else {
+    window.pending++
+    window.max = Math.min(window.max, limit.max)
+    rateMeter.windows.delete(limit.key)
+    rateMeter.windows.set(limit.key, window)
   }
-  return meterWindowHit(limit, now)
-}
-
-async function meterWindowHit(limit: Limit, now: number): Promise<Hit> {
-  const window = rateMeter.windows.get(limit.key)
-  if (!window) return hit([limit])
-  window.pending++
   scheduleRateFlush()
-  if (rateMeter.windows.size > METER_MAX_KEYS) void flushRateLimitCache()
   return settle([
     {
       limit,

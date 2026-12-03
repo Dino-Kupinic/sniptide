@@ -16,7 +16,7 @@ const PREFETCH_HEADERS = ["next-router-prefetch", "x-moz", "x-purpose"] as const
 // Command-line tools and HTTP libraries. They fetch raw files on purpose, so they count as
 // "CLI and API" hits, but they don't read the share page.
 const CLI =
-  /^(curl|wget|httpie|libwww|python-requests|python-urllib|aiohttp|httpx|go-http-client|node-fetch|undici|axios|got|okhttp|java\/|php|ruby|postmanruntime|insomnia|powershell)/i
+  /^(curl|wget|httpie|libwww|python-requests|python-urllib|aiohttp|httpx|go-http-client|node-fetch|node\/|undici|bun\/|deno\/|axios|got|okhttp|java\/|php|ruby|postmanruntime|insomnia|powershell)/i
 
 function prefetching(headers: Headers) {
   const purpose = `${headers.get("purpose") ?? ""} ${headers.get("sec-purpose") ?? ""}`
