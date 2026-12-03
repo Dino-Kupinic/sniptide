@@ -35,6 +35,7 @@ import {
   LinkIcon,
   LockIcon,
 } from "lucide-react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
@@ -58,11 +59,9 @@ import {
   visibilityOptions,
 } from "@/components/paste/editor-options"
 import { type EditorFile, FileTabs } from "@/components/paste/file-tabs"
-import { GuestSignInDialog } from "@/components/paste/guest-sign-in"
 import { HighlightedTextarea } from "@/components/paste/highlighted-textarea"
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { LanguagePicker } from "@/components/paste/language-picker"
-import { MarkdownBlock } from "@/components/paste/markdown-block"
 import {
   type PanelSection,
   SidePanel,
@@ -93,7 +92,15 @@ import { editorLineCount, isLargeEditorContent } from "@/lib/highlight/editor-li
 import { useHighlight } from "@/lib/highlight/use-highlight"
 import type { Locale } from "@/lib/i18n/config"
 import { isOverlayOpen } from "@/lib/keyboard"
-import { isMarkdownLanguage } from "@/lib/markdown/parse"
+import { isMarkdownLanguage } from "@/lib/markdown/language"
+
+const MarkdownBlock = dynamic(() =>
+  import("@/components/paste/markdown-block").then((module) => module.MarkdownBlock),
+)
+const GuestSignInDialog = dynamic(() =>
+  import("@/components/paste/guest-sign-in").then((module) => module.GuestSignInDialog),
+)
+
 import { autosavePaste, finishEditing, type SavePasteInput, savePaste } from "@/lib/pastes/actions"
 import { rememberKey } from "@/lib/pastes/keyring"
 import { detectLanguage, getLanguage, renameForLanguage } from "@/lib/pastes/languages"
@@ -1670,7 +1677,7 @@ export function PasteEditor({
           </SheetContent>
         </Sheet>
       )}
-      {guest ? (
+      {guest && signInOpen ? (
         <GuestSignInDialog
           open={signInOpen}
           onOpenChange={(open) => {

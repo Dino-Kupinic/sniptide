@@ -40,6 +40,7 @@ import {
   sql,
 } from "drizzle-orm"
 import { z } from "zod"
+import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
 import { announceChange } from "@/lib/live/changes"
 import { PasteBudgetError } from "@/lib/pastes/budget"
@@ -253,7 +254,7 @@ export async function createCapture(
       }
       return { paste }
     })
-    await announceChange(owner)
+    await runAfter(() => announceChange(owner))
     return response.paste
   } catch (error) {
     if (error instanceof PasteBudgetError) throw new ApiError(413, error.message)

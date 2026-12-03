@@ -35,9 +35,13 @@ ENV DEPLOYMENT_VERSION=$DEPLOYMENT_VERSION
 RUN --mount=type=secret,id=server_actions_key \
     if [ -f /run/secrets/server_actions_key ]; then \
       export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/server_actions_key)"; \
-    fi; bun run --filter web build
+    fi; bun run --filter web build && \
+    rm -rf /app/apps/web/.next/standalone/node_modules/.bun/sharp@* \
+           /app/apps/web/.next/standalone/node_modules/.bun/@img+sharp* \
+           /app/apps/web/.next/standalone/node_modules/sharp \
+           /app/apps/web/.next/standalone/node_modules/@img
 
-FROM node:24-slim AS run
+FROM node:24-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production \
     TELEMETRY_DEPLOYMENT=docker \

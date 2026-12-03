@@ -31,3 +31,18 @@ test("passes through multipart Server Actions and API requests", () => {
   expect(action.bodyUsed).toBe(false)
   expect(proxy(api).headers.get("x-middleware-next")).toBe("1")
 })
+
+test("rewrites anonymous GET /new to the lightweight guest editor and keeps signed-in requests on /new", () => {
+  const guest = new NextRequest("https://app.sniptide.com/new")
+  expect(proxy(guest).headers.get("x-middleware-rewrite")).toBe(
+    "https://app.sniptide.com/_guest/new",
+  )
+
+  const signedIn = new NextRequest("https://app.sniptide.com/new", {
+    headers: { cookie: "better-auth.session_token=abc" },
+  })
+  expect(proxy(signedIn).headers.get("x-middleware-next")).toBe("1")
+
+  const direct = new NextRequest("https://app.sniptide.com/_guest/new")
+  expect(proxy(direct).status).toBe(308)
+})

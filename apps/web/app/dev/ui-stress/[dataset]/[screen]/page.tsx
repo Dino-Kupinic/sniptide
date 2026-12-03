@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation"
+import { NextIntlClientProvider } from "next-intl"
+import { getLocale, getMessages } from "next-intl/server"
 import { parsePasteListQuery } from "@/lib/pastes/list-query"
 import { parseSharedListQuery } from "@/lib/pastes/shared-list-query"
 
@@ -79,33 +81,36 @@ export default async function Page({
   const previews = Object.fromEntries(
     highlighted.flatMap((file) => ("lines" in file && file.lines ? [[file.slug, file.lines]] : [])),
   )
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()])
   return (
-    <UiStress
-      previews={previews}
-      key={`${dataset}/${screen}`}
-      dataset={selectedDataset}
-      screen={selectedScreen}
-      query={{ ...query, page }}
-      pagination={{ page, pageCount, total: filtered.length, totalAll: data.rows.length }}
-      shared={{
-        rows: sharedRows.slice((sharedPage - 1) * 10, sharedPage * 10),
-        query: { ...sharedQuery, page: sharedPage },
-        pagination: {
-          page: sharedPage,
-          pageCount: sharedPageCount,
-          total: sharedRows.length,
-          totalAll: data.rows.length,
-        },
-        languageOptions: [...new Set(data.rows.map((row) => row.language))].sort(),
-        ownerOptions: owners,
-        peopleCount: new Set(sharedRows.map((row) => row.owner?.username)).size,
-        previews,
-      }}
-      data={{
-        ...data,
-        pastes: data.pastes.filter((row) => slugs.has(row.slug)),
-        trash: data.trash.filter((row) => slugs.has(row.slug)),
-      }}
-    />
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <UiStress
+        previews={previews}
+        key={`${dataset}/${screen}`}
+        dataset={selectedDataset}
+        screen={selectedScreen}
+        query={{ ...query, page }}
+        pagination={{ page, pageCount, total: filtered.length, totalAll: data.rows.length }}
+        shared={{
+          rows: sharedRows.slice((sharedPage - 1) * 10, sharedPage * 10),
+          query: { ...sharedQuery, page: sharedPage },
+          pagination: {
+            page: sharedPage,
+            pageCount: sharedPageCount,
+            total: sharedRows.length,
+            totalAll: data.rows.length,
+          },
+          languageOptions: [...new Set(data.rows.map((row) => row.language))].sort(),
+          ownerOptions: owners,
+          peopleCount: new Set(sharedRows.map((row) => row.owner?.username)).size,
+          previews,
+        }}
+        data={{
+          ...data,
+          pastes: data.pastes.filter((row) => slugs.has(row.slug)),
+          trash: data.trash.filter((row) => slugs.has(row.slug)),
+        }}
+      />
+    </NextIntlClientProvider>
   )
 }

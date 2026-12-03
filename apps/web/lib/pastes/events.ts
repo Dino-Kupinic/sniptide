@@ -2,12 +2,12 @@ import "server-only"
 
 import { createHmac, randomBytes } from "node:crypto"
 import { analyticsSalt, pasteEvent } from "@workspace/db/schema"
-import { and, eq, gt } from "drizzle-orm"
+import { and, eq, gt, sql } from "drizzle-orm"
 import { headers as requestHeaders } from "next/headers"
 import { clientAddress } from "@/lib/client-ip"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
-import { runBestEffortWork } from "@/lib/request-admission"
+import { runBestEffortWork, runMaintenanceWork } from "@/lib/request-admission"
 import { DAY, MINUTE } from "@/lib/time"
 import { countryOf, deviceOf, isAutomated, isHumanVisit, referrerHost } from "./hit"
 
@@ -16,8 +16,83 @@ export type EventKind = (typeof pasteEvent.$inferInsert)["kind"]
 // A reader who hits Copy again within this long doesn't count twice, so a button held down or a
 // script can't run the number up.
 const COPY_WINDOW = 10 * MINUTE
+const FLUSH_INTERVAL_MS = 1000
+const MAX_PENDING_EVENTS = 20_000
 
-const globalSalts = globalThis as typeof globalThis & { __sniptideSalts?: Map<number, string> }
+interface QueuedEvent {
+  pasteId: string
+  at: string
+  kind: EventKind
+  visitor: string
+  referrer: string | null
+  country: string | null
+  device: string
+}
+
+interface EventBuffer {
+  pending: QueuedEvent[]
+  timer: ReturnType<typeof setInterval> | null
+  flushing: Promise<void> | null
+}
+
+const globalSalts = globalThis as typeof globalThis & {
+  __sniptideSalts?: Map<number, string>
+  __sniptideEventBuffer?: EventBuffer
+}
+globalSalts.__sniptideEventBuffer ??= { pending: [], timer: null, flushing: null }
+const eventBuffer = globalSalts.__sniptideEventBuffer
+
+function scheduleEventFlush() {
+  if (eventBuffer.timer || process.env.NODE_ENV === "test") return
+  eventBuffer.timer = setInterval(() => void flushPasteEvents(), FLUSH_INTERVAL_MS)
+  eventBuffer.timer.unref()
+}
+
+export async function flushPasteEvents() {
+  while (eventBuffer.flushing) await eventBuffer.flushing
+  if (eventBuffer.pending.length === 0) return
+  const batch = eventBuffer.pending.splice(0, eventBuffer.pending.length)
+  eventBuffer.flushing = Promise.resolve(
+    runMaintenanceWork(async () => {
+      try {
+        await getDb().execute(sql`
+        insert into ${pasteEvent} (paste_id, at, kind, visitor, referrer, country, device)
+        select row.paste_id::uuid, row.at::timestamptz, row.kind::event_kind, row.visitor, row.referrer, row.country, row.device
+        from json_to_recordset(${JSON.stringify(
+          batch.map((row) => ({
+            paste_id: row.pasteId,
+            at: row.at,
+            kind: row.kind,
+            visitor: row.visitor,
+            referrer: row.referrer,
+            country: row.country,
+            device: row.device,
+          })),
+        )}::text::json) as row(
+          paste_id text,
+          at text,
+          kind text,
+          visitor text,
+          referrer text,
+          country text,
+          device text
+        )
+        where exists (select 1 from paste where id = row.paste_id::uuid)`)
+      } catch (error) {
+        console.error(
+          JSON.stringify({
+            event: "analytics_flush_failed",
+            count: batch.length,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        )
+      }
+    }),
+  ).finally(() => {
+    eventBuffer.flushing = null
+  })
+  await eventBuffer.flushing
+}
 
 // Today's salt for hashing visitors. One row per UTC day, made by whichever instance asks first;
 // each process keeps the current day's in memory. The rollup job deletes old days.
@@ -93,7 +168,7 @@ export async function recordPasteEvent(
         if (recent) return
       }
 
-      await db.insert(pasteEvent).values({
+      const entry = {
         pasteId,
         at: new Date(now),
         kind,
@@ -102,7 +177,18 @@ export async function recordPasteEvent(
         referrer: kind === "view" ? referrerHost(request.get("referer"), ownHosts(request)) : null,
         country: kind === "view" ? countryOf(request) : null,
         device: deviceOf(request),
-      })
+      }
+      // In production, buffer view and raw analytics in memory and flush once a second in one
+      // bulk insert so reads never block on synchronous analytics writes.
+      if (kind !== "copy" && process.env.NODE_ENV !== "test") {
+        if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
+          eventBuffer.pending.push({ ...entry, at: entry.at.toISOString() })
+          scheduleEventFlush()
+          if (eventBuffer.pending.length >= 1000) void flushPasteEvents()
+        }
+        return
+      }
+      await db.insert(pasteEvent).values(entry)
     } catch (error) {
       console.error(
         JSON.stringify({

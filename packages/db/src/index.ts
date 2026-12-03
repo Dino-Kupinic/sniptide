@@ -7,7 +7,7 @@ import { relations } from "./schema"
 // (postgres://user:password@host:5432/sniptide).
 export function createDb(url: string) {
   const client = postgres(url, {
-    max: envInteger("DATABASE_POOL_SIZE", 10, 1, 100),
+    max: envInteger("DATABASE_POOL_SIZE", 20, 1, 100),
     connect_timeout: envInteger("DATABASE_CONNECT_TIMEOUT_SECONDS", 10, 1, 120),
     idle_timeout: envInteger("DATABASE_IDLE_TIMEOUT_SECONDS", 20, 1, 3600),
     max_lifetime: envInteger("DATABASE_MAX_LIFETIME_SECONDS", 1800, 60, 86400),

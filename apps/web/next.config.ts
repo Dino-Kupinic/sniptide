@@ -47,6 +47,11 @@ const nextConfig: NextConfig = {
   env: { DEPLOYMENT_VERSION: process.env.DEPLOYMENT_VERSION || "development" },
   deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
+  // No route uses next/image optimization; keeping sharp and libvips out shrinks the runtime image.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: {
+    "/*": ["**/sharp/**", "**/@img/**"],
+  },
   // Next's tracer cannot infer these runtime asset reads, so include them in the standalone build.
   outputFileTracingIncludes: {
     // The support assistant answers from the docs pages (lib/support/docs.ts).

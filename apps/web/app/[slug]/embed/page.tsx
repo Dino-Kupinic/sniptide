@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation"
+import { NextIntlClientProvider } from "next-intl"
+import { getLocale, getMessages } from "next-intl/server"
 import { EmbedViewer } from "@/components/paste/embed-viewer"
 import { highlightFiles } from "@/lib/highlight/highlight"
+import { pickMessages } from "@/lib/i18n/messages"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { readEmbedPaste } from "@/lib/pastes/store"
 import { getSiteOrigin } from "@/lib/site"
@@ -20,12 +23,19 @@ export default async function Page({ params }: PageProps<"/[slug]/embed">) {
   const slug = slugFromRoute((await params).slug)
   const paste = await readEmbedPaste(slug)
   if (!paste) notFound()
-  const [files, { origin }] = await Promise.all([highlightFiles(paste.files), getSiteOrigin()])
+  const [files, { origin }, locale, messages] = await Promise.all([
+    highlightFiles(paste.files),
+    getSiteOrigin(),
+    getLocale(),
+    getMessages(),
+  ])
 
   return (
-    <main>
-      <h1 className="sr-only">{paste.title}</h1>
-      <EmbedViewer slug={slug} url={`${origin}/${slug}`} title={paste.title} files={files} />
-    </main>
+    <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["Core", "Paste"])}>
+      <main>
+        <h1 className="sr-only">{paste.title}</h1>
+        <EmbedViewer slug={slug} url={`${origin}/${slug}`} title={paste.title} files={files} />
+      </main>
+    </NextIntlClientProvider>
   )
 }

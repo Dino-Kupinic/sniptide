@@ -1,7 +1,7 @@
 import "server-only"
 
 import { clientAddress } from "@/lib/client-ip"
-import { hit } from "@/lib/rate-limit"
+import { hit, hitMetered } from "@/lib/rate-limit"
 import { seconds } from "@/lib/time"
 
 // Public reads, event writes and image renders have per-visitor limits. Password attempts
@@ -27,8 +27,13 @@ export async function retryAfterSeconds(request: Request, route: PublicRoute) {
   const address = clientAddress(request.headers)
   if (address === "unknown") return null
 
-  const attempt = await hit([
-    { key: `public:${route}:${address}`, max: LIMITS[route], windowSeconds: seconds(60) },
-  ])
+  const limit = {
+    key: `public:${route}:${address}`,
+    max: LIMITS[route],
+    windowSeconds: seconds(60),
+  }
+  // Burn reveals stay synchronous against Postgres; read/beacon limits meter in memory and flush
+  // once a second so high read throughput doesn't write to Postgres on every request.
+  const attempt = route === "reveal" ? await hit([limit]) : await hitMetered(limit)
   return attempt.allowed ? null : attempt.retryAfterSeconds
 }

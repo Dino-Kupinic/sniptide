@@ -173,6 +173,36 @@ export type HighlightedFile<F extends PasteFile = PasteFile> = F & {
   markdownCode?: Record<string, HighlightedLines>
 }
 
+// Synchronous fast-path: returns already-cached highlighted files when every file is either
+// plain text, above highlight limits, or present in the in-process highlight cache (and no file
+// needs Markdown fence highlighting). Lets the share page skip the Suspense fallback double-render.
+export function highlightFilesCached<F extends PasteFile>(files: F[]): HighlightedFile<F>[] | null {
+  const now = Date.now()
+  const out: HighlightedFile<F>[] = []
+  for (const file of files) {
+    if (isMarkdownLanguage(file.language) && Buffer.byteLength(file.content, "utf8") <= maxBytes)
+      return null
+    const grammar = grammarFor(file)
+    if (!grammar) {
+      out.push(file)
+      continue
+    }
+    const code = file.content.replace(/\n$/, "")
+    if (Buffer.byteLength(code, "utf8") > maxBytes || editorLineCount(code, maxLines) > maxLines) {
+      out.push(file)
+      continue
+    }
+    const key = `${rendererVersion}:${grammar}:${createHash("sha256").update(code).digest("hex")}`
+    const cached = entries.get(key)
+    if (!cached || cached.expires <= now) return null
+    entries.delete(key)
+    entries.set(key, cached)
+    recordMetric("highlight:hit", 0)
+    out.push({ ...file, lines: cached.lines })
+  }
+  return out
+}
+
 // Adds `lines` to every file that can be highlighted, and `markdownCode` for fenced code blocks
 // inside Markdown files. A grammar failing must never take a paste down with it, so those files
 // come back unchanged and render as plain text.

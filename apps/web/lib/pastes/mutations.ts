@@ -157,44 +157,41 @@ async function lockEditable(tx: PasteTransaction, actor: PasteActor, key: PasteK
 export async function createPasteRecord(tx: PasteTransaction, request: CreateRequest) {
   const owner = request.actor.userId
   const input = request.input
-  let slug = request.kind === "editor" ? request.input.slug : ""
-  if (!slug) {
-    do slug = randomSlug()
-    while (
-      (await tx.select({ id: pasteTable.id }).from(pasteTable).where(eq(pasteTable.slug, slug)))
-        .length
-    )
-  }
+  const customSlug = request.kind === "editor" ? request.input.slug : ""
   const now = new Date()
   const id = crypto.randomUUID()
   const bytes = input.files.reduce((sum, file) => sum + Buffer.byteLength(file.content, "utf8"), 0)
   await enforceBudget(tx, owner, bytes)
   await checkCollection(tx, owner, input.collection)
-  await insertPaste(tx, {
-    id,
-    slug,
-    ownerId: owner,
-    title: input.title,
-    description: input.description,
-    bytes,
-    visibility: input.visibility,
-    collection: input.collection,
-    files: input.files,
-    createdAt: now,
-    ...(request.kind === "editor"
-      ? {
-          passwordHash: request.passwordHash,
-          burnAfterRead: request.input.burnAfterRead,
-          encryptionKeyId: request.input.encryption?.keyId ?? null,
-          expiresAt: resolveExpiry(request.input.expiry, null, now.getTime()),
-        }
-      : {
-          tags: request.input.tags,
-          source: request.input.source,
-          createdVia: request.origin?.via ?? "api",
-          createdByAgent: request.origin?.agent ?? null,
-        }),
-  })
+  const slug = await insertPaste(
+    tx,
+    {
+      id,
+      slug: customSlug,
+      ownerId: owner,
+      title: input.title,
+      description: input.description,
+      bytes,
+      visibility: input.visibility,
+      collection: input.collection,
+      files: input.files,
+      createdAt: now,
+      ...(request.kind === "editor"
+        ? {
+            passwordHash: request.passwordHash,
+            burnAfterRead: request.input.burnAfterRead,
+            encryptionKeyId: request.input.encryption?.keyId ?? null,
+            expiresAt: resolveExpiry(request.input.expiry, null, now.getTime()),
+          }
+        : {
+            tags: request.input.tags,
+            source: request.input.source,
+            createdVia: request.origin?.via ?? "api",
+            createdByAgent: request.origin?.agent ?? null,
+          }),
+    },
+    customSlug ? undefined : { generateSlug: randomSlug },
+  )
   if (request.kind === "editor") {
     const wanted = new Map(
       request.invites.filter((invite) => invite.userId !== owner).map((i) => [i.userId, i.access]),

@@ -4,7 +4,6 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { toJsxRuntime } from "hast-util-to-jsx-runtime"
 import * as React from "react"
 import { Fragment, jsx, jsxs } from "react/jsx-runtime"
-import { loadGrammar, tokenize } from "@/lib/highlight/shiki"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import {
   fenceLanguageFromClassName,
@@ -42,8 +41,9 @@ function MarkdownCodeFence({
   React.useEffect(() => {
     if (initialLines || !grammar || !code || code.length > 50_000) return
     let cancelled = false
-    loadGrammar(grammar)
-      .then((core) => {
+    import("@/lib/highlight/shiki")
+      .then(async ({ loadGrammar, tokenize }) => {
+        const core = await loadGrammar(grammar)
         if (cancelled) return
         setClientLines({ key: requestKey, lines: tokenize(core, code, grammar) })
       })

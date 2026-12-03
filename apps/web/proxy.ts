@@ -22,7 +22,7 @@ const demoFlag = /^(?:true|1|yes|on)$/i
 
 // The app's own pages and routes, as opposed to share links and their views.
 function isAppPath(path: string) {
-  return /^\/(?:abuse|api|\.well-known|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/.test(
+  return /^\/(?:abuse|api|\.well-known|_guest|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/.test(
     path,
   )
 }
@@ -87,6 +87,11 @@ function route(request: NextRequest, forwarded: Headers) {
     url.pathname = `/_profile/${profile[1]}`
     return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
+  if (/^\/_guest(?:\/|$)/.test(path)) {
+    const url = request.nextUrl.clone()
+    url.pathname = "/new"
+    return NextResponse.redirect(url, 308)
+  }
   if (/^\/_profile(?:\/|$)/.test(path)) {
     const url = request.nextUrl.clone()
     url.pathname = `/@${path.split("/")[2] ?? ""}`
@@ -129,6 +134,23 @@ function route(request: NextRequest, forwarded: Headers) {
       // Tells requireSession which page to return to after sign-in, replacing any client value.
       const headers = new Headers(forwarded)
       headers.set(RETURN_TO_HEADER, `${path}${request.nextUrl.search}`)
+      // Anonymous GET /new without a session cookie renders the lightweight guest route so
+      // visitors do not download AppShell, Sidebar, or drag-and-drop bundles.
+      const cookiePrefix = process.env.COOKIE_PREFIX?.trim() || "better-auth"
+      const hasSessionCookie = (request.headers.get("cookie") ?? "").includes(
+        `${cookiePrefix}.session_token=`,
+      )
+      if (
+        request.method === "GET" &&
+        path === "/new" &&
+        !hasSessionCookie &&
+        !demoFlag.test(process.env.DEMO_MODE?.trim() ?? "") &&
+        !request.nextUrl.searchParams.has("claim")
+      ) {
+        const url = request.nextUrl.clone()
+        url.pathname = "/_guest/new"
+        return NextResponse.rewrite(url, { request: { headers } })
+      }
       return NextResponse.next({ request: { headers } })
     }
     const url = request.nextUrl.clone()

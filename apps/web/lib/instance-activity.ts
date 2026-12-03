@@ -24,6 +24,8 @@ export async function configureActivityTracking() {
 
 // Called only after an authorized operation succeeds. Mutation callers use their transaction,
 // so a rollback cannot activate an installation or count a failed edit.
+let activationRecorded = false
+
 export async function recordAccountActivity(
   db: Writer,
   ownerId: string,
@@ -34,18 +36,29 @@ export async function recordAccountActivity(
   const config = getConfig()
   if (!config.instanceTelemetry?.enabled || config.demoMode) return
   const day = Math.floor(now.getTime() / DAY)
-  await db
-    .insert(accountActivityDay)
-    .values({ ownerId, day, surface, [operation]: 1 })
-    .onConflictDoUpdate({
-      target: [accountActivityDay.ownerId, accountActivityDay.day, accountActivityDay.surface],
-      set: { [operation]: sql`${accountActivityDay[operation]} + 1` },
-    })
-  if (operation === "creates")
-    await db
-      .update(instanceActivity)
-      .set({ activationDay: day })
-      .where(and(eq(instanceActivity.id, 1), isNull(instanceActivity.activationDay)))
+  const needsActivation =
+    operation === "creates" && (process.env.NODE_ENV !== "production" || !activationRecorded)
+  const [, activated] = await Promise.all([
+    db
+      .insert(accountActivityDay)
+      .values({ ownerId, day, surface, [operation]: 1 })
+      .onConflictDoUpdate({
+        target: [accountActivityDay.ownerId, accountActivityDay.day, accountActivityDay.surface],
+        set: { [operation]: sql`${accountActivityDay[operation]} + 1` },
+      }),
+    needsActivation
+      ? db
+          .update(instanceActivity)
+          .set({ activationDay: day })
+          .where(and(eq(instanceActivity.id, 1), isNull(instanceActivity.activationDay)))
+          .returning({ id: instanceActivity.id })
+      : Promise.resolve(null),
+  ])
+  // Only cache after a committed transaction already set activation_day (0 rows updated),
+  // so a rolled-back first create can never suppress activation.
+  if (activated && activated.length === 0 && process.env.NODE_ENV === "production") {
+    activationRecorded = true
+  }
 }
 
 // Reads use a bounded one-second buffer, so opening a paste adds no synchronous database write.

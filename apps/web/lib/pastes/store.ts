@@ -30,13 +30,14 @@ import {
   or,
   sql,
 } from "drizzle-orm"
-import { cookies } from "next/headers"
+import { cookies, headers as requestHeaders } from "next/headers"
 import { cache } from "react"
 import {
   defaultSidebarViews,
   type PasteSectionView,
   type SidebarViews,
 } from "@/components/shell/sidebar-state"
+import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { initials } from "@/lib/format"
@@ -642,6 +643,399 @@ async function loadSharedPaste(tx: Transaction, record: PasteRecord): Promise<Sh
   }
 }
 
+async function canOpenSnapshot(
+  record: {
+    slug: string
+    ownerId: string
+    visibility: PasteRecord["visibility"]
+    passwordHash: string | null
+    burnAfterRead: boolean
+    shared: boolean
+  },
+  viewer: string | null,
+  asVisitor: boolean,
+) {
+  const owned = record.ownerId === viewer
+  if (owned && (record.visibility === "private" || !asVisitor)) return "ok" as const
+  if (!owned && record.shared && (!record.burnAfterRead || asVisitor)) return "ok" as const
+  if (record.visibility === "private") return "missing" as const
+  if (record.passwordHash) {
+    const cookie = (await cookies()).get(unlockCookieName(record.slug))?.value
+    if (cookie !== (await unlockToken(record.slug, record.passwordHash))) return "locked" as const
+  }
+  return "ok" as const
+}
+
+// Single-statement MVCC snapshot of a live shared paste, its author, share access and files.
+// Memoized per React render so generateMetadata and the share page execute one query total with
+// no read transaction or FOR SHARE lock contention.
+const loadSharedSnapshot = cache(async (slug: string, viewer: string | null) => {
+  const [row] = await getDb()
+    .select({
+      id: pasteTable.id,
+      slug: pasteTable.slug,
+      ownerId: pasteTable.ownerId,
+      title: pasteTable.title,
+      visibility: pasteTable.visibility,
+      passwordHash: pasteTable.passwordHash,
+      burnAfterRead: pasteTable.burnAfterRead,
+      allowRaw: pasteTable.allowRaw,
+      encryptionKeyId: pasteTable.encryptionKeyId,
+      updatedAt: pasteTable.updatedAt,
+      expiresAt: pasteTable.expiresAt,
+      deletedAt: pasteTable.deletedAt,
+      burnedAt: pasteTable.burnedAt,
+      views: pasteTable.views,
+      authorId: user.id,
+      authorName: user.name,
+      authorUsername: user.username,
+      authorDisplayUsername: user.displayUsername,
+      authorImage: user.image,
+      authorCreatedAt: user.createdAt,
+      shared: viewer
+        ? sql<boolean>`exists(select 1 from ${pasteShare} where ${pasteShare.pasteId} = ${pasteTable.id} and ${pasteShare.userId} = ${viewer} and ${pasteShare.leftAt} is null)`
+        : sql<boolean>`false`,
+      files: sql<PasteFile[]>`case when not ${pasteTable.burnAfterRead} then coalesce((
+        select json_agg(
+          json_build_object('name', f.name, 'language', f.language, 'content', f.content)
+          order by f.position, f.id
+        )
+        from ${pasteFile} f where f.paste_id = ${pasteTable}.id
+      ), '[]'::json) else '[]'::json end`,
+    })
+    .from(pasteTable)
+    .leftJoin(user, eq(user.id, pasteTable.ownerId))
+    .where(and(allowedPaste(), eq(pasteTable.slug, slug), liveWhere()))
+    .limit(1)
+  return row ?? null
+})
+
+type SharedPageMeta =
+  | { kind: "preview"; preview: PastePreview }
+  | { kind: "meta"; title: string; visibility: PasteRecord["visibility"]; ownerCreatedAt: Date }
+  | null
+
+function buildSharedMeta(
+  row: {
+    slug: string
+    title: string
+    visibility: PasteRecord["visibility"]
+    passwordHash: string | null
+    burnAfterRead: boolean
+    encryptionKeyId: string | null
+    authorCreatedAt: Date | null
+    files: PasteFile[]
+  },
+  ownerAccessOk: boolean,
+): SharedPageMeta {
+  if (!row.authorCreatedAt) return null
+  const first = row.files[0]
+  if (openToAnyone(row) && first) {
+    return {
+      kind: "preview",
+      preview: {
+        slug: row.slug,
+        title: row.title,
+        unlisted: row.visibility === "unlisted",
+        name: first.name,
+        language: first.language,
+        content: "",
+        ownerCreatedAt: row.authorCreatedAt,
+      },
+    }
+  }
+  if (row.burnAfterRead || !ownerAccessOk) return null
+  return {
+    kind: "meta",
+    title: row.title,
+    visibility: row.visibility,
+    ownerCreatedAt: row.authorCreatedAt,
+  }
+}
+
+function toSharedPaste(
+  row: {
+    slug: string
+    title: string
+    updatedAt: Date
+    expiresAt: Date | null
+    views: number
+    burnAfterRead: boolean
+    allowRaw: boolean
+    encryptionKeyId: string | null
+  },
+  files: PasteFile[],
+  author:
+    | {
+        id: string
+        name: string
+        username: string | null
+        displayUsername: string | null
+        image: string | null
+      }
+    | undefined,
+): SharedPaste {
+  return {
+    slug: row.slug,
+    title: row.title,
+    files,
+    author: pasteAuthor(author),
+    updatedAt: ms(row.updatedAt),
+    expiresAt: ms(row.expiresAt),
+    views: row.views,
+    burnAfterRead: row.burnAfterRead,
+    allowRaw: row.allowRaw,
+    encryptionKeyId: row.encryptionKeyId,
+  }
+}
+
+async function readUnlockedShared(
+  slug: string,
+  viewer: string | null,
+): Promise<{ read: SharedRead; meta: SharedPageMeta }> {
+  const row = await loadSharedSnapshot(slug, viewer)
+  if (!row || !isLive(row)) return { read: { status: "missing" }, meta: null }
+  const owned = row.ownerId === viewer
+  const [verdict, metaVerdict] = await Promise.all([
+    canOpenSnapshot(row, viewer, true),
+    canOpenSnapshot(row, viewer, false),
+  ])
+  const meta = buildSharedMeta(row, metaVerdict === "ok")
+  if (verdict === "locked")
+    return { read: { status: verdict, owned, signedIn: viewer !== null }, meta }
+  if (verdict !== "ok") return { read: { status: verdict }, meta }
+  if (row.burnAfterRead) {
+    return {
+      read: {
+        status: "sealed",
+        owned,
+        signedIn: viewer !== null,
+        encryptionKeyId: row.encryptionKeyId,
+      },
+      meta,
+    }
+  }
+  if (row.files.length === 0 || recordExpired(row))
+    return { read: { status: "missing" }, meta: null }
+
+  const paste = toSharedPaste(
+    row,
+    row.files,
+    row.authorId
+      ? {
+          id: row.authorId,
+          name: row.authorName ?? "Unknown",
+          username: row.authorUsername,
+          displayUsername: row.authorDisplayUsername,
+          image: row.authorImage,
+        }
+      : undefined,
+  )
+  return { read: { status: "ok", paste, owned, signedIn: viewer !== null }, meta }
+}
+
+async function readLockedSharedVisit(
+  slug: string,
+  viewer: string | null,
+): Promise<{ read: SharedRead; meta: SharedPageMeta; countedId?: string }> {
+  const now = new Date()
+  const day = utcDay(now.getTime())
+  return getDb().transaction(async (tx) => {
+    // Acquire FOR SHARE on the paste row first so concurrent mutations (burn, private, password,
+    // revoke, moderation, file edits) finish committing before authorization and files are read.
+    const [record] = await tx
+      .select()
+      .from(pasteTable)
+      .where(and(allowedPaste(), eq(pasteTable.slug, slug)))
+      .for("share")
+    if (!record || !isLive(record)) return { read: { status: "missing" }, meta: null }
+    const owned = record.ownerId === viewer
+
+    // Fast exits for anonymous visitors before loading files or author.
+    if (viewer === null) {
+      if (record.visibility === "private") return { read: { status: "missing" }, meta: null }
+      if (record.passwordHash) {
+        const cookie = (await cookies()).get(unlockCookieName(record.slug))?.value
+        if (cookie !== (await unlockToken(record.slug, record.passwordHash))) {
+          return { read: { status: "locked", owned: false, signedIn: false }, meta: null }
+        }
+      }
+      if (record.burnAfterRead) {
+        return {
+          read: {
+            status: "sealed",
+            owned: false,
+            signedIn: false,
+            encryptionKeyId: record.encryptionKeyId,
+          },
+          meta: null,
+        }
+      }
+      if (recordExpired(record)) return { read: { status: "missing" }, meta: null }
+
+      // Anonymous authorized public/unlisted visit: load files + author and queue the visit in
+      // one post-lock statement.
+      const [detail] = await tx.execute<{
+        files: PasteFile[]
+        author_id: string | null
+        author_name: string | null
+        author_username: string | null
+        author_display_username: string | null
+        author_image: string | null
+        author_created_at: Date | null
+      }>(sql`
+        WITH f AS (
+          SELECT name, language, content
+          FROM ${pasteFile}
+          WHERE paste_id = ${record.id}
+          ORDER BY position, id
+        ),
+        v AS (
+          INSERT INTO ${pasteVisit} (paste_id, accepted_at, day)
+          SELECT ${record.id}, ${now}, ${day}
+          WHERE EXISTS (SELECT 1 FROM f)
+        )
+        SELECT
+          coalesce(
+            (SELECT json_agg(json_build_object('name', name, 'language', language, 'content', content)) FROM f),
+            '[]'::json
+          ) AS files,
+          u.id AS author_id,
+          u.name AS author_name,
+          u.username AS author_username,
+          u.display_username AS author_display_username,
+          u.image AS author_image,
+          u.created_at AS author_created_at
+        FROM (SELECT 1) AS _one
+        LEFT JOIN ${user} u ON u.id = ${record.ownerId}
+      `)
+      const files = Array.isArray(detail?.files) ? detail.files : []
+      if (files.length === 0) return { read: { status: "missing" }, meta: null }
+      const authorCreatedAt = detail?.author_created_at ? new Date(detail.author_created_at) : null
+      const meta = buildSharedMeta({ ...record, authorCreatedAt, files }, true)
+      const paste = toSharedPaste(
+        record,
+        files,
+        detail?.author_id
+          ? {
+              id: detail.author_id,
+              name: detail.author_name ?? "Unknown",
+              username: detail.author_username,
+              displayUsername: detail.author_display_username,
+              image: detail.author_image,
+            }
+          : undefined,
+      )
+      return {
+        read: { status: "ok", paste, owned: false, signedIn: false },
+        meta,
+        countedId: record.id,
+      }
+    }
+
+    // Signed-in visitor: load share status, author and files in one post-lock statement.
+    const [detail] = await tx.execute<{
+      shared: boolean
+      files: PasteFile[]
+      author_id: string | null
+      author_name: string | null
+      author_username: string | null
+      author_display_username: string | null
+      author_image: string | null
+      author_created_at: Date | null
+    }>(sql`
+      SELECT
+        ${
+          owned
+            ? sql`false`
+            : sql`EXISTS (
+                SELECT 1 FROM ${pasteShare}
+                WHERE paste_id = ${record.id} AND user_id = ${viewer} AND left_at IS NULL
+              )`
+        } AS shared,
+        CASE WHEN NOT ${record.burnAfterRead} THEN coalesce(
+          (
+            SELECT json_agg(
+              json_build_object('name', f.name, 'language', f.language, 'content', f.content)
+              ORDER BY f.position, f.id
+            )
+            FROM ${pasteFile} f
+            WHERE f.paste_id = ${record.id}
+          ),
+          '[]'::json
+        ) ELSE '[]'::json END AS files,
+        u.id AS author_id,
+        u.name AS author_name,
+        u.username AS author_username,
+        u.display_username AS author_display_username,
+        u.image AS author_image,
+        u.created_at AS author_created_at
+      FROM (SELECT 1) AS _one
+      LEFT JOIN ${user} u ON u.id = ${record.ownerId}
+    `)
+    const shared = Boolean(detail?.shared)
+    const files = Array.isArray(detail?.files) ? detail.files : []
+    const snapshot = { ...record, shared }
+    const [verdict, metaVerdict] = await Promise.all([
+      canOpenSnapshot(snapshot, viewer, true),
+      canOpenSnapshot(snapshot, viewer, false),
+    ])
+    const authorCreatedAt = detail?.author_created_at ? new Date(detail.author_created_at) : null
+    const meta = buildSharedMeta({ ...record, authorCreatedAt, files }, metaVerdict === "ok")
+    if (verdict === "locked") return { read: { status: verdict, owned, signedIn: true }, meta }
+    if (verdict !== "ok") return { read: { status: verdict }, meta }
+    if (record.burnAfterRead) {
+      return {
+        read: {
+          status: "sealed",
+          owned,
+          signedIn: true,
+          encryptionKeyId: record.encryptionKeyId,
+        },
+        meta,
+      }
+    }
+    if (files.length === 0 || recordExpired(record))
+      return { read: { status: "missing" }, meta: null }
+    if (!owned) {
+      await tx.insert(pasteVisit).values({ pasteId: record.id, acceptedAt: now, day })
+    }
+    const paste = toSharedPaste(
+      record,
+      files,
+      detail?.author_id
+        ? {
+            id: detail.author_id,
+            name: detail.author_name ?? "Unknown",
+            username: detail.author_username,
+            displayUsername: detail.author_display_username,
+            image: detail.author_image,
+          }
+        : undefined,
+    )
+    return {
+      read: { status: "ok", paste, owned, signedIn: true },
+      meta,
+      ...(!owned ? { countedId: record.id } : {}),
+    }
+  })
+}
+
+// Per-request memoized share route load shared between generateMetadata and /[slug]/page.tsx so
+// each HTTP request queries Postgres once regardless of whether the visit is counted.
+export const readSharedRoute = cache(async (slug: string, visit: boolean) => {
+  const viewer = await viewerId()
+  if (!visit) return readUnlockedShared(slug, viewer)
+  const result = await readLockedSharedVisit(slug, viewer)
+  if (result.countedId) {
+    const hdrs = await requestHeaders()
+    const pasteId = result.countedId
+    await runAfter(() => recordPasteEvent(pasteId, "view", hdrs))
+  }
+  if (viewer) recordAccountRead(viewer, "web")
+  return { read: result.read, meta: result.meta }
+})
+
 // Read a share page without ever claiming a burn paste. Burn reads stay sealed for everyone, the
 // owner included, as do visits from link previews, scanners and prefetches. Ordinary visits queue
 // a view.
@@ -650,43 +1044,15 @@ export async function readSharedPaste(
   options: { visit?: boolean } = {},
 ): Promise<SharedRead> {
   const viewer = await viewerId()
-  const result = await getDb().transaction(
-    async (tx): Promise<SharedRead & { countedId?: string }> => {
-      const record = await lockSharedRead(tx, slug)
-      if (notLive(record)) return { status: "missing" }
-      const verdict = await canOpenLink(record, viewer, tx, { asVisitor: true })
-      const owned = record.ownerId === viewer
-      if (verdict === "locked") return { status: verdict, owned, signedIn: viewer !== null }
-      if (verdict !== "ok") return { status: verdict }
-      if (record.burnAfterRead)
-        return {
-          status: "sealed",
-          owned,
-          signedIn: viewer !== null,
-          encryptionKeyId: record.encryptionKeyId,
-        }
-      const paste = await loadSharedPaste(tx, record)
-      if (!paste) return { status: "missing" }
-      const counted = Boolean(options.visit && !owned)
-      if (counted) {
-        const now = new Date()
-        await tx
-          .insert(pasteVisit)
-          .values({ pasteId: record.id, acceptedAt: now, day: utcDay(now.getTime()) })
-      }
-      return {
-        status: "ok",
-        paste,
-        owned,
-        signedIn: viewer !== null,
-        ...(counted ? { countedId: record.id } : {}),
-      }
-    },
-  )
-  const { countedId, ...read } = result
-  if (countedId) await recordPasteEvent(countedId, "view")
-  if (options.visit && viewer && read.status === "ok") recordAccountRead(viewer, "web")
-  return read
+  if (!options.visit) return (await readUnlockedShared(slug, viewer)).read
+  const result = await readLockedSharedVisit(slug, viewer)
+  if (result.countedId) {
+    const hdrs = await requestHeaders()
+    const pasteId = result.countedId
+    await runAfter(() => recordPasteEvent(pasteId, "view", hdrs))
+  }
+  if (viewer) recordAccountRead(viewer, "web")
+  return result.read
 }
 
 // Only the explicit reveal POST uses this operation. Authorization and content loading stay
@@ -769,34 +1135,55 @@ export type RawRead =
   | { status: "locked" }
   | { status: "forbidden" }
 
-// Authorize before touching content and load only the requested file (or the first-file fallback).
+// Authorize before touching content and load only the requested file (or the first-file fallback)
+// in one MVCC snapshot with no transaction or row lock.
 export async function readRawFile(slug: string, name: string | null): Promise<RawRead> {
   const viewer = await viewerId()
-  const result = await getDb().transaction(async (tx): Promise<RawRead & { eventId?: string }> => {
-    const record = await lockSharedRead(tx, slug)
-    if (notLive(record)) return { status: "missing" }
-    const verdict = await canOpenLink(record, viewer, tx)
-    if (verdict !== "ok") return { status: verdict }
-    const owned = record.ownerId === viewer
-    // A raw URL can't carry the key, so an encrypted paste has no raw file, for its owner either.
-    if (record.encryptionKeyId || (!owned && (record.burnAfterRead || !record.allowRaw)))
-      return { status: "forbidden" }
-    const [file] = await tx
-      .select({ name: pasteFile.name, language: pasteFile.language, content: pasteFile.content })
-      .from(pasteFile)
-      .where(and(allowedParent(pasteFile.pasteId), eq(pasteFile.pasteId, record.id)))
-      .orderBy(
-        name === null ? asc(pasteFile.position) : desc(sql`${pasteFile.name} = ${name}`),
-        pasteFile.position,
-        pasteFile.id,
-      )
-      .limit(1)
-    if (!file || recordExpired(record)) return { status: "missing" }
-    return { status: "ok", file, ...(!owned ? { eventId: record.id } : {}) }
-  })
-  const { eventId, ...read } = result
-  if (eventId) await recordPasteEvent(eventId, "raw")
-  return read
+  const [row] = await getDb()
+    .select({
+      id: pasteTable.id,
+      slug: pasteTable.slug,
+      ownerId: pasteTable.ownerId,
+      visibility: pasteTable.visibility,
+      passwordHash: pasteTable.passwordHash,
+      burnAfterRead: pasteTable.burnAfterRead,
+      encryptionKeyId: pasteTable.encryptionKeyId,
+      allowRaw: pasteTable.allowRaw,
+      expiresAt: pasteTable.expiresAt,
+      deletedAt: pasteTable.deletedAt,
+      burnedAt: pasteTable.burnedAt,
+      shared: viewer
+        ? sql<boolean>`exists(select 1 from ${pasteShare} where ${pasteShare.pasteId} = ${pasteTable.id} and ${pasteShare.userId} = ${viewer} and ${pasteShare.leftAt} is null)`
+        : sql<boolean>`false`,
+      file: sql<PasteFile | null>`case when ${pasteTable.encryptionKeyId} is null and (${
+        viewer ? sql`${pasteTable.ownerId} = ${viewer} or ` : sql``
+      }(not ${pasteTable.burnAfterRead} and ${pasteTable.allowRaw})) then (
+        select json_build_object('name', f.name, 'language', f.language, 'content', f.content)
+        from ${pasteFile} f
+        where f.paste_id = ${pasteTable}.id
+        order by ${
+          name === null ? sql`f.position asc` : sql`(f.name = ${name}) desc, f.position asc`
+        }, f.id asc
+        limit 1
+      ) else null end`,
+    })
+    .from(pasteTable)
+    .where(and(allowedPaste(), eq(pasteTable.slug, slug), liveWhere()))
+    .limit(1)
+
+  if (!row || !isLive(row)) return { status: "missing" }
+  const verdict = await canOpenSnapshot(row, viewer, false)
+  if (verdict !== "ok") return { status: verdict }
+  const owned = row.ownerId === viewer
+  // A raw URL can't carry the key, so an encrypted paste has no raw file, for its owner either.
+  if (row.encryptionKeyId || (!owned && (row.burnAfterRead || !row.allowRaw)))
+    return { status: "forbidden" }
+  if (!row.file || recordExpired(row)) return { status: "missing" }
+  if (!owned) {
+    const hdrs = await requestHeaders()
+    await runAfter(() => recordPasteEvent(row.id, "raw", hdrs))
+  }
+  return { status: "ok", file: row.file }
 }
 
 // A visitor copied a paste's code on the share page. Counted like a view: not for the owner, and

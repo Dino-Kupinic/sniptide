@@ -16,6 +16,7 @@ import { useTranslations } from "next-intl"
 import * as React from "react"
 import type { BrowserHighlightedFile } from "@/lib/highlight/highlight-browser"
 import { findKey, rememberKey } from "@/lib/pastes/keyring"
+import { getLanguage } from "@/lib/pastes/languages"
 import { FileViewer } from "./file-viewer"
 import { GateLayout, PasteGate } from "./paste-gate"
 import { SharedPasteView, type SharedPasteViewData, sharedViewerProps } from "./shared-paste-view"
@@ -223,7 +224,17 @@ export function EncryptedSharedPaste({
       viewer={
         <FileViewer
           slug={slug}
-          files={state.files}
+          files={state.files.map((file) => {
+            const languageInfo = getLanguage(file.language)
+            return {
+              ...file,
+              languageInfo: {
+                name: languageInfo.name,
+                icon: languageInfo.icon,
+                iconLight: languageInfo.iconLight,
+              },
+            }
+          })}
           rawAllowed={false}
           {...sharedViewerProps(false)}
         />
@@ -276,7 +287,17 @@ export function DecryptedFileViewer({
       <FileViewer
         {...viewer}
         slug={slug}
-        files={state.files}
+        files={state.files.map((file) => {
+          const languageInfo = getLanguage(file.language)
+          return {
+            ...file,
+            languageInfo: {
+              name: languageInfo.name,
+              icon: languageInfo.icon,
+              iconLight: languageInfo.iconLight,
+            },
+          }
+        })}
         rawAllowed={false}
         className={className}
       />

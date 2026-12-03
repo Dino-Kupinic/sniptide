@@ -1,11 +1,13 @@
 import { notFound, redirect } from "next/navigation"
-import { getLocale, getTranslations } from "next-intl/server"
+import { NextIntlClientProvider } from "next-intl"
+import { getLocale, getMessages, getTranslations } from "next-intl/server"
 import { CodeBlock } from "@/components/paste/code-block"
 import { MarkdownBlock } from "@/components/paste/markdown-block"
 import { PrintToolbar } from "@/components/paste/print-toolbar"
 import { byteLength, formatBytes, formatDateTime, lineCount } from "@/lib/format"
 import { highlightFiles } from "@/lib/highlight/highlight"
-import { isMarkdownLanguage } from "@/lib/markdown/parse"
+import { pickMessages } from "@/lib/i18n/messages"
+import { isMarkdownLanguage } from "@/lib/markdown/language"
 import { getLanguage } from "@/lib/pastes/languages"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { readSharedPaste } from "@/lib/pastes/store"
@@ -32,63 +34,66 @@ export default async function Page({ params }: PageProps<"/[slug]/print">) {
   // An encrypted paste is decrypted on the share page; this server-rendered one has no key.
   if (read.status !== "ok" || read.paste.encryptionKeyId) redirect(`/${slug}`)
 
-  const [t, locale, files, { host }] = await Promise.all([
+  const [t, locale, messages, files, { host }] = await Promise.all([
     getTranslations("Core"),
     getLocale(),
+    getMessages(),
     highlightFiles(read.paste.files),
     getSiteOrigin(),
   ])
   const { paste } = read
 
   return (
-    <main className="mx-auto flex w-full max-w-[800px] flex-col gap-6 px-4 py-8 print:max-w-none print:p-0">
-      <PrintToolbar backHref={`/${slug}`} />
-      <header className="flex flex-col gap-2">
-        <h1 className="font-heading text-[30px] leading-9 font-bold tracking-[-0.02em]">
-          {paste.title}
-        </h1>
-        <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-          {paste.author.handle ? (
-            <a href={profilePath(paste.author.handle)} className="text-foreground">
-              @{paste.author.username}
-            </a>
-          ) : (
-            <span className="text-foreground">@{paste.author.username}</span>
-          )}
-          <span>{t("edited", { time: formatDateTime(paste.updatedAt, locale) })}</span>
-          <span className="font-mono">
-            {host}/{paste.slug}
-          </span>
-        </p>
-      </header>
-      {files.map((file) => (
-        <section key={file.name} className="flex flex-col gap-2">
-          <h2 className="flex items-baseline justify-between gap-3 text-[13px]">
-            <span className="font-mono font-medium">{file.name}</span>
-            <span className="text-muted-foreground">
-              {getLanguage(file.language).name} ·{" "}
-              {t("lineSize", {
-                count: lineCount(file.content),
-                size: formatBytes(byteLength(file.content), locale),
-              })}
+    <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["Core", "Paste"])}>
+      <main className="mx-auto flex w-full max-w-[800px] flex-col gap-6 px-4 py-8 print:max-w-none print:p-0">
+        <PrintToolbar backHref={`/${slug}`} />
+        <header className="flex flex-col gap-2">
+          <h1 className="font-heading text-[30px] leading-9 font-bold tracking-[-0.02em]">
+            {paste.title}
+          </h1>
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+            {paste.author.handle ? (
+              <a href={profilePath(paste.author.handle)} className="text-foreground">
+                @{paste.author.username}
+              </a>
+            ) : (
+              <span className="text-foreground">@{paste.author.username}</span>
+            )}
+            <span>{t("edited", { time: formatDateTime(paste.updatedAt, locale) })}</span>
+            <span className="font-mono">
+              {host}/{paste.slug}
             </span>
-          </h2>
-          {isMarkdownLanguage(file.language) ? (
-            <MarkdownBlock
-              content={file.content}
-              codeHighlights={file.markdownCode}
-              className="rounded-lg border border-border px-5 py-4"
-            />
-          ) : (
-            <CodeBlock
-              content={file.content}
-              highlighted={file.lines}
-              wrap
-              className="overflow-visible rounded-lg border border-border px-4 py-3"
-            />
-          )}
-        </section>
-      ))}
-    </main>
+          </p>
+        </header>
+        {files.map((file) => (
+          <section key={file.name} className="flex flex-col gap-2">
+            <h2 className="flex items-baseline justify-between gap-3 text-[13px]">
+              <span className="font-mono font-medium">{file.name}</span>
+              <span className="text-muted-foreground">
+                {getLanguage(file.language).name} ·{" "}
+                {t("lineSize", {
+                  count: lineCount(file.content),
+                  size: formatBytes(byteLength(file.content), locale),
+                })}
+              </span>
+            </h2>
+            {isMarkdownLanguage(file.language) ? (
+              <MarkdownBlock
+                content={file.content}
+                codeHighlights={file.markdownCode}
+                className="rounded-lg border border-border px-5 py-4"
+              />
+            ) : (
+              <CodeBlock
+                content={file.content}
+                highlighted={file.lines}
+                wrap
+                className="overflow-visible rounded-lg border border-border px-4 py-3"
+              />
+            )}
+          </section>
+        ))}
+      </main>
+    </NextIntlClientProvider>
   )
 }

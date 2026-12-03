@@ -23,9 +23,11 @@ import { eq, sql } from "drizzle-orm"
 import { resetMeter } from "@/lib/api/meter"
 import { getDb } from "@/lib/db"
 import { flushAccountReads } from "@/lib/instance-activity"
+import { flushPasteEvents } from "@/lib/pastes/events"
 import { hashPassword } from "@/lib/pastes/passwords"
 import type { Visibility } from "@/lib/pastes/types"
 import { unlockCookieName, unlockToken } from "@/lib/pastes/unlock"
+import { resetRateLimitCache } from "@/lib/rate-limit"
 import { validateTestDatabaseUrl } from "./database-url"
 import { request } from "./request"
 
@@ -66,6 +68,7 @@ export async function resetDatabase() {
     await tx.delete(safetyEvent)
   })
   await flushAccountReads()
+  await flushPasteEvents()
   await getDb().delete(accountActivityDay)
   await getDb()
     .update(instanceActivity)
@@ -83,6 +86,7 @@ export async function resetDatabase() {
   await getDb().delete(analyticsRollup)
   await getDb().delete(analyticsSalt)
   resetMeter()
+  resetRateLimitCache()
   request.viewer = null
   request.username = null
   request.cookies.clear()

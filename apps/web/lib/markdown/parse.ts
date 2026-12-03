@@ -37,9 +37,9 @@ const processor = unified()
   .use(remarkRehype)
   .use(rehypeSanitize, markdownSanitizeSchema)
 
-export function isMarkdownLanguage(language: string): boolean {
-  return language === "markdown"
-}
+import { isMarkdownLanguage } from "./language"
+
+export { isMarkdownLanguage }
 
 export function markdownCodeKey(language: string, code: string): string {
   return `${language}\0${code}`

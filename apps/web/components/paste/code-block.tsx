@@ -53,10 +53,11 @@ export function CodeBlock({
       {...props}
       className={cn("overflow-x-auto p-4 font-mono text-[13px] leading-[22px]", className)}
     >
-      <ol className={cn("min-w-full", !wrap && "w-max")}>
+      <ol data-slot="code-list" className={cn("min-w-full", !wrap && "w-max")}>
         {lines.map((line, index) => (
           <li
             key={index}
+            data-slot="code-row"
             className={cn(
               "flex gap-[18px]",
               mobileMaxLines !== undefined && index >= mobileMaxLines && "max-lg:hidden",
@@ -71,6 +72,7 @@ export function CodeBlock({
               {index + 1}
             </span>
             <code
+              data-slot="code-text"
               className={cn("min-w-0", wrap ? "break-words whitespace-pre-wrap" : "whitespace-pre")}
             >
               {typeof line === "string" ? line || " " : line.length ? line.map(renderToken) : " "}
