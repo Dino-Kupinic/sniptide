@@ -1,17 +1,19 @@
 import { defaultLocale, localeCookie, resolveLocale } from "@/lib/i18n/config"
 
-// Edge caching for the public views of a paste: its share page, its embed and its preview image.
-// With EDGE_CACHE_TTL set, the proxy marks those responses cacheable for a CDN in front of the
-// app (Cloudflare reads `Cloudflare-CDN-Cache-Control`, and browsers still get Next's own
-// `private, no-store`). Only requests that every anonymous visitor would get the same answer to
-// are marked: no session, no unlock cookie, no language choice other than the default, no query
-// string and no router request. What such a visitor sees depends only on the paste, so a cached
-// copy never shows one person's view to another. The CDN still needs a cache rule that admits the
-// same requests, because it can't see why the origin marked a response (docs: Edge caching).
+// Edge caching for the public views of a paste: its share page, its embed, its preview image and
+// its raw file. With EDGE_CACHE_TTL set, the proxy marks share pages and embeds cacheable for a
+// CDN in front of the app, and the preview and raw routes mark their own verified public 200
+// responses (Cloudflare reads `Cloudflare-CDN-Cache-Control`, and browsers still get `private,
+// no-store`). Only requests that every anonymous visitor would get the same answer to are marked:
+// no session, no unlock cookie, no language choice other than the default, no query string and no
+// router request. What such a visitor sees depends only on the paste, so a cached copy never shows
+// one person's view to another. The CDN still needs a cache rule that admits the same requests,
+// because it can't see why the origin marked a response (docs: Edge caching).
 //
 // The share page counts a cached visit with a beacon (EDGE_CACHE_HEADER tells it to), and writes
 // purge the paste's addresses (lib/edge-cache-purge.ts), so the TTL only bounds staleness when a
-// purge is missed. Raw files stay uncached: curl and agents can't send the beacon.
+// purge is missed. Edge-cached raw hits bypass origin raw-event counting; non-public, signed-in,
+// query-string and rate-limited raw responses stay uncached.
 
 // Set by the proxy on requests it marked, and removed from every other request.
 export const EDGE_CACHE_HEADER = "x-sniptide-edge-cache"
@@ -86,12 +88,12 @@ export function isEdgeCacheable(
   return resolveLocale(undefined, request.headers.get("accept-language")) === defaultLocale
 }
 
-// The addresses a CDN may hold for a paste: its share page, embed and preview image on the share
-// domain and, when the app has a domain of its own, there too. `slug` is the stored form,
-// "k7Qe2x" or "@handle/name".
+// The addresses a CDN may hold for a paste: its share page, embed, preview image and raw file on
+// the share domain and, when the app has a domain of its own, there too. `slug` is the stored
+// form, "k7Qe2x" or "@handle/name".
 export function edgeCachedUrls(slug: string, origins: string[]) {
   const path = `/${slug}`
   return [...new Set(origins.filter(Boolean))].flatMap((origin) =>
-    ["", "/embed", "/preview"].map((view) => `${origin}${path}${view}`),
+    ["", "/embed", "/preview", "/raw"].map((view) => `${origin}${path}${view}`),
   )
 }

@@ -25,6 +25,7 @@ import { getDb } from "@/lib/db"
 import { flushAccountReads } from "@/lib/instance-activity"
 import { flushPasteEvents } from "@/lib/pastes/events"
 import { hashPassword } from "@/lib/pastes/passwords"
+import { clearPasteReadCache } from "@/lib/pastes/read-cache"
 import type { Visibility } from "@/lib/pastes/types"
 import { unlockCookieName, unlockToken } from "@/lib/pastes/unlock"
 import { resetRateLimitCache } from "@/lib/rate-limit"
@@ -87,6 +88,7 @@ export async function resetDatabase() {
   await getDb().delete(analyticsSalt)
   resetMeter()
   resetRateLimitCache()
+  clearPasteReadCache()
   request.viewer = null
   request.username = null
   request.cookies.clear()
