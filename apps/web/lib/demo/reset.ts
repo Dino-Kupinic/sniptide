@@ -23,6 +23,7 @@ import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { captureServerError } from "@/lib/error-tracking"
 import { insertPaste } from "@/lib/pastes/insert"
+import { clearPasteReadCache } from "@/lib/pastes/read-cache"
 import { DAY, HOUR, MINUTE } from "@/lib/time"
 import { DEMO_EMAIL, DEMO_NAME, DEMO_USER_ID, DEMO_USERNAME, demoPassword } from "./guest"
 import { DEMO_COLLECTIONS, DEMO_PASTES } from "./seed"
@@ -204,6 +205,7 @@ export function scheduleDemoReset() {
   const run = async () => {
     try {
       const reset = await resetDemo(getDb(), authSecret)
+      if (reset) clearPasteReadCache()
       console.info(JSON.stringify({ event: "demo_reset", reset }))
     } catch (error) {
       console.error("Demo reset failed", error)

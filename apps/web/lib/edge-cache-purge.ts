@@ -2,6 +2,7 @@ import "server-only"
 
 import { getConfig } from "@/lib/config"
 import { edgeCachedUrls } from "@/lib/edge-cache"
+import { invalidatePasteReadCache } from "@/lib/pastes/read-cache"
 
 // Cloudflare takes up to 100 URLs in one purge, and its Free plan allows a few purge requests a
 // minute for the whole account, so writes queue their URLs here and one request goes out per
@@ -17,15 +18,19 @@ const queue = new Set<string>()
 let timer: ReturnType<typeof setTimeout> | undefined
 let lastSent = 0
 
-// Removes a CDN's cached copies of these pastes' public views (lib/edge-cache.ts). Best effort:
-// a failed purge is logged, and the cached copy expires after EDGE_CACHE_TTL anyway.
+// Removes cached copies of these pastes' public views from the in-process read cache immediately
+// and queues a CDN purge when edge caching is enabled (lib/edge-cache.ts). Best effort: a failed
+// CDN purge is logged, and the cached copy expires after EDGE_CACHE_TTL anyway.
 export function purgeEdgeCache(slugs: Iterable<string>) {
+  const unique = [...new Set(slugs)].filter(Boolean)
+  if (unique.length === 0) return
+  invalidatePasteReadCache(unique)
   const { edgeCache, shareUrl, appUrl } = getConfig()
   const purge = edgeCache.purge
   if (!edgeCache.ttl || !purge) return
   const origins = [shareUrl, appUrl].flatMap((url) => (url ? [new URL(url).origin] : []))
-  for (const slug of new Set(slugs)) {
-    if (slug) for (const url of edgeCachedUrls(slug, origins)) queue.add(url)
+  for (const slug of unique) {
+    for (const url of edgeCachedUrls(slug, origins)) queue.add(url)
   }
   if (queue.size === 0 || timer) return
   const wait = Math.max(FIRST_DELAY, lastSent + INTERVAL - Date.now())

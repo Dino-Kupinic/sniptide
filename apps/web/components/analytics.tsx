@@ -17,8 +17,8 @@ export function Analytics() {
       consumeAuthMarker()
       return
     }
-    // The SDK is a few hundred kilobytes, so it loads once the page is idle and never competes
-    // with hydration. Like before it starts, events tracked until then are not sent.
+    // The SDK is a few hundred kilobytes, so wait until the page has finished loading and is idle
+    // before fetching it. Like before it starts, events tracked until then are not sent.
     const start = () =>
       fetch(ANALYTICS_PATH)
         .then((response) =>
@@ -30,12 +30,30 @@ export function Analytics() {
           consumeAuthMarker()
         })
         .catch(() => consumeAuthMarker())
-    if (typeof window.requestIdleCallback !== "function") {
-      const timer = setTimeout(start, 1000)
-      return () => clearTimeout(timer)
+    let idleHandle: number | undefined
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const schedule = () => {
+      if (typeof window.requestIdleCallback !== "function") {
+        timer = setTimeout(start, 1000)
+        return
+      }
+      idleHandle = window.requestIdleCallback(start, { timeout: 2000 })
     }
-    const handle = window.requestIdleCallback(start, { timeout: 2000 })
-    return () => window.cancelIdleCallback(handle)
+    const waitingForLoad =
+      typeof document !== "undefined" &&
+      typeof document.readyState === "string" &&
+      document.readyState !== "complete" &&
+      typeof window.addEventListener === "function"
+    if (waitingForLoad) {
+      window.addEventListener("load", schedule, { once: true })
+    } else {
+      schedule()
+    }
+    return () => {
+      if (waitingForLoad) window.removeEventListener?.("load", schedule)
+      if (timer !== undefined) clearTimeout(timer)
+      if (idleHandle !== undefined) window.cancelIdleCallback?.(idleHandle)
+    }
   }, [])
 
   return null
