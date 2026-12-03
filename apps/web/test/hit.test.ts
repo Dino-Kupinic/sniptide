@@ -49,8 +49,10 @@ describe("automated requests", () => {
     expect(isAutomated(withAgent(CHROME, { "x-moz": "prefetch" }))).toBe(true)
   })
 
-  test("curl is not a crawler", () => {
-    expect(isAutomated(withAgent("curl/8.4.0"))).toBe(false)
+  test("curl and other CLI clients are not crawlers", () => {
+    for (const agent of ["curl/8.4.0", "Bun/1.4.4", "Deno/2.0.0", "Go-http-client/2.0"]) {
+      expect(isAutomated(withAgent(agent))).toBe(false)
+    }
   })
 })
 

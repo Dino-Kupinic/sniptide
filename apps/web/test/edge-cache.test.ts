@@ -7,6 +7,7 @@ import {
   edgeCachedUrls,
   edgeCacheTtl,
   isEdgeCacheable,
+  isGuestNewEdgeCacheable,
 } from "@/lib/edge-cache"
 import { proxy } from "@/proxy"
 
@@ -21,6 +22,7 @@ function request(path: string, headers: Record<string, string> = {}, method = "G
 
 afterEach(() => {
   delete process.env.EDGE_CACHE_TTL
+  delete process.env.DEMO_MODE
 })
 
 test("the TTL is off unless set to a positive whole number, and capped at a day", () => {
@@ -110,4 +112,33 @@ test("a paste's cached addresses cover every view on every domain once", () => {
     "https://app.sniptide.com/@dino/notes/raw",
   ])
   expect(edgeCachedUrls("k7Qe2x", ["https://a.test", "https://a.test"])).toHaveLength(4)
+})
+
+test("anonymous English GET/HEAD /new is edge-cacheable without setting the share view beacon", () => {
+  expect(isGuestNewEdgeCacheable(request("/new"), ttl)).toBe(true)
+  expect(isGuestNewEdgeCacheable(request("/new", {}, "HEAD"), ttl)).toBe(true)
+  expect(isGuestNewEdgeCacheable(request("/new?template=ts"), ttl)).toBe(false)
+  expect(isGuestNewEdgeCacheable(request("/new?claim=1"), ttl)).toBe(false)
+  expect(
+    isGuestNewEdgeCacheable(request("/new", { cookie: "better-auth.session_token=abc" }), ttl),
+  ).toBe(false)
+  expect(
+    isGuestNewEdgeCacheable(request("/new", { "accept-language": "de-AT,de;q=0.9" }), ttl),
+  ).toBe(false)
+  expect(isGuestNewEdgeCacheable(request("/new", {}, "POST"), ttl)).toBe(false)
+
+  process.env.EDGE_CACHE_TTL = "120"
+  const guest = proxy(request("/new"))
+  expect(guest.headers.get(CDN_CACHE_HEADER)).toBe("max-age=120")
+  expect(guest.headers.get(EDGE_MARK_HEADER)).toBe("1")
+  expect(guest.headers.get(`x-middleware-request-${EDGE_CACHE_HEADER}`)).toBeNull()
+
+  const signedIn = proxy(request("/new", { cookie: "better-auth.session_token=abc" }))
+  expect(signedIn.headers.get(CDN_CACHE_HEADER)).toBeNull()
+  expect(signedIn.headers.get(EDGE_MARK_HEADER)).toBeNull()
+
+  process.env.DEMO_MODE = "true"
+  const demo = proxy(request("/new"))
+  expect(demo.headers.get(CDN_CACHE_HEADER)).toBeNull()
+  expect(demo.headers.get(EDGE_MARK_HEADER)).toBeNull()
 })

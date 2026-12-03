@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/ra
 
   const slug = slugFromRoute((await params).slug)
   const url = new URL(request.url)
-  const read = await readRawFile(slug, url.searchParams.get("file"))
+  const read = await readRawFile(slug, url.searchParams.get("file"), request.headers)
   if (read.status === "missing")
     return new Response("Not found", {
       status: 404,

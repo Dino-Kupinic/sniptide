@@ -1166,12 +1166,17 @@ export type RawRead =
 // Authorize before touching content and load only the requested file (or the first-file fallback)
 // in one MVCC snapshot with no transaction or row lock. Anonymous public/unlisted reads also use
 // the short-TTL in-process LRU cache (invalidated immediately on mutations).
-export async function readRawFile(slug: string, name: string | null): Promise<RawRead> {
-  const viewer = await viewerId()
+export async function readRawFile(
+  slug: string,
+  name: string | null,
+  incomingHeaders?: Headers,
+): Promise<RawRead> {
+  const hasSessionCookie = (incomingHeaders?.get("cookie") ?? "").includes("session_token=")
+  const viewer = incomingHeaders && !hasSessionCookie ? null : await viewerId()
   if (viewer === null) {
     const cached = getCachedRaw(slug, name)
     if (cached) {
-      const hdrs = await requestHeaders()
+      const hdrs = incomingHeaders ?? (await requestHeaders())
       await runAfter(() => recordPasteEvent(cached.id, "raw", hdrs))
       return {
         status: "ok",
@@ -1227,7 +1232,7 @@ export async function readRawFile(slug: string, name: string | null): Promise<Ra
     setCachedRaw(slug, name, { id: row.id, file: row.file, pasteExpiresAt: expiresAt })
   }
   if (!owned) {
-    const hdrs = await requestHeaders()
+    const hdrs = incomingHeaders ?? (await requestHeaders())
     await runAfter(() => recordPasteEvent(row.id, "raw", hdrs))
   }
   return { status: "ok", file: row.file, cacheable, expiresAt }

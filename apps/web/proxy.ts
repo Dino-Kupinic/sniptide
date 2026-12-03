@@ -1,6 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { RETURN_TO_HEADER } from "@/lib/auth-redirect"
-import { cdnCacheHeaders, EDGE_CACHE_HEADER, edgeCacheTtl, isEdgeCacheable } from "@/lib/edge-cache"
+import {
+  cdnCacheHeaders,
+  EDGE_CACHE_HEADER,
+  edgeCacheTtl,
+  isEdgeCacheable,
+  isGuestNewEdgeCacheable,
+} from "@/lib/edge-cache"
 import { hasFeature, shareUrlForEdition } from "@/lib/edition"
 import { ROUTE_SEPARATOR } from "@/lib/pastes/links"
 
@@ -43,13 +49,16 @@ export function proxy(request: NextRequest) {
   const forwarded = new Headers(request.headers)
   forwarded.delete(EDGE_CACHE_HEADER)
   const ttl = edgeCacheTtl()
-  const cacheable =
-    !acceptsMarkdown(request) &&
-    !isAppPath(request.nextUrl.pathname) &&
-    isEdgeCacheable(request, ttl)
-  if (cacheable) forwarded.set(EDGE_CACHE_HEADER, "1")
+  const markdown = acceptsMarkdown(request)
+  const shareCacheable =
+    !markdown && !isAppPath(request.nextUrl.pathname) && isEdgeCacheable(request, ttl)
+  const guestNewCacheable =
+    !markdown &&
+    !demoFlag.test(process.env.DEMO_MODE?.trim() ?? "") &&
+    isGuestNewEdgeCacheable(request, ttl)
+  if (shareCacheable) forwarded.set(EDGE_CACHE_HEADER, "1")
   const response = route(request, forwarded)
-  if (cacheable && !response.headers.has("location")) {
+  if ((shareCacheable || guestNewCacheable) && !response.headers.has("location")) {
     for (const [name, value] of Object.entries(cdnCacheHeaders(ttl)))
       response.headers.set(name, value)
   }
@@ -141,8 +150,8 @@ function route(request: NextRequest, forwarded: Headers) {
         `${cookiePrefix}.session_token=`,
       )
       if (
-        request.method === "GET" &&
-        path === "/new" &&
+        (request.method === "GET" || request.method === "HEAD") &&
+        (path === "/new" || path === "/new/") &&
         !hasSessionCookie &&
         !demoFlag.test(process.env.DEMO_MODE?.trim() ?? "") &&
         !request.nextUrl.searchParams.has("claim")

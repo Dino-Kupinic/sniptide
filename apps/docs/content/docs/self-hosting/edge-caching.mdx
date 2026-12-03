@@ -16,7 +16,8 @@ cloud) on, and it works on every Cloudflare plan, including Free.
 Sniptide marks a response as cacheable only when every anonymous visitor would get the same one:
 
 - The request is a `GET` or `HEAD` for a share page (`/<slug>` or `/@handle/name`), its `/embed`,
-  its `/preview` image or its `/raw` file, with no query string.
+  its `/preview` image, its `/raw` file or the guest `/new` editor (when demo mode is off), with
+  no query string.
 - The visitor has no session, no unlock cookie for a password-protected paste and no language
   chosen in Sniptide, and their browser asks for English (or sends no `Accept-Language` header,
   such as `curl`).
@@ -25,7 +26,8 @@ Private, password-protected, burn-after-read and encrypted pastes still get a ca
 the page every stranger sees: "not found", the password form, the reveal button or the ciphertext.
 Signing in, unlocking or revealing goes past the cache. Private, password-protected,
 burn-after-read, encrypted, signed-in and query-string (`?file=` or `?download=1`) raw requests,
-the Markdown view for agents, the API, the MCP server and every page of the app stay uncached.
+the Markdown view for agents, the API, the MCP server and every other page of the app stay
+uncached.
 
 Cloudflare can't put a visitor's language in the cache key below Enterprise, so the cache rule
 below skips visitors whose browser asks for another language. They still get their language,

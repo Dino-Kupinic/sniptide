@@ -29,6 +29,7 @@ export function isAutomated(headers: Headers) {
   const agent = headers.get("user-agent")?.trim()
   if (!agent) return true
   if (AUTOMATED.test(agent) || prefetching(headers)) return true
+  if (CLI.test(agent)) return false
   return userAgent({ headers }).isBot
 }
 
