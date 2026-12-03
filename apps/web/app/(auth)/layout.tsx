@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
 import { SiteHostProvider } from "@/components/site-host"
 import { getSession } from "@/lib/auth"
-import { pickMessages } from "@/lib/i18n/messages"
+import { pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { getSiteOrigin } from "@/lib/site"
 
 // Signed-in visitors have nothing to do on the auth screens.
@@ -18,7 +18,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <NextIntlClientProvider
       locale={locale}
-      messages={pickMessages(messages, ["Core", "Auth", "ServerError"])}
+      messages={{
+        ...pickMessages(messages, ["Core", "Auth", "ServerError"]),
+        ...pickKeys(messages, { Paste: ["showPassword", "hidePassword"] }),
+      }}
     >
       <SiteHostProvider host={host}>{children}</SiteHostProvider>
     </NextIntlClientProvider>

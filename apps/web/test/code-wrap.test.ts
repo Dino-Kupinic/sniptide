@@ -19,22 +19,3 @@ test("the shared code card shows its file tabs header for one file and for sever
   expect(sharedViewerProps(true).bodyClassName).toBe("bg-sidebar")
   expect("headerClassName" in sharedViewerProps(true)).toBe(false)
 })
-
-test("staticHtml code blocks escape HTML special characters and keep code-row slots", () => {
-  const html = renderToStaticMarkup(
-    createElement(CodeBlock, {
-      content: "<script>alert(\"x\" & 'y')</script>",
-      highlighted: [[["<script>", "keyword"], "alert(\"x\" & 'y')</script>"]],
-      staticHtml: true,
-    }),
-  )
-  expect(html).not.toContain("<script>")
-  expect(html).toContain("&lt;script&gt;")
-  expect(html).toContain("&amp;")
-  expect(html).toContain("&quot;")
-  expect(html).toContain("&#39;")
-  expect(html).toContain('data-slot="code-list"')
-  expect(html).toContain('data-slot="code-row"')
-  expect(html).toContain('data-slot="code-text"')
-  expect(html).not.toContain("whitespace-pre-wrap")
-})

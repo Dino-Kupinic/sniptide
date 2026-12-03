@@ -40,6 +40,7 @@ import { getAppOrigin, getSiteOrigin } from "@/lib/site"
 const SHARE_CLIENT_KEYS = {
   Core: ["language", "languageError"],
   Paste: [
+    "couldnTCopyAllowClipboardAccess",
     "files",
     "viewSource",
     "viewRendered",
@@ -201,7 +202,7 @@ function renderServerViewer(
     }
   })
   const renderedBlocks = files.map((file) => (
-    <CodeBlock key={file.name} content={file.content} highlighted={file.lines} staticHtml />
+    <CodeBlock key={file.name} content={file.content} highlighted={file.lines} />
   ))
   return <FileViewer {...props} files={clientFiles} renderedBlocks={renderedBlocks} />
 }
