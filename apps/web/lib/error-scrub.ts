@@ -94,26 +94,46 @@ export interface ScrubbedException {
   stacktrace: { type: "raw"; frames: StackFrame[] }
 }
 
-// Turns a thrown value and up to three of its causes into PostHog's $exception_list. Only the
-// error's class name, scrubbed message and frames are kept; other properties an error carries
-// (a query, a request, a paste) are dropped.
+// Node's system errors carry a code such as ECONNREFUSED or ENOTFOUND. It names the failure without
+// any data, so it is kept, and anything shaped differently is dropped.
+function errorCode(error: Error) {
+  const code = (error as { code?: unknown }).code
+  return typeof code === "string" && /^[A-Z][A-Z0-9_]{1,39}$/.test(code) ? code : undefined
+}
+
+function errorValue(error: Error) {
+  const message = scrubErrorText(error.message)
+  const code = errorCode(error)
+  if (!code || message.includes(code)) return message
+  return message ? `${message} (${code})` : code
+}
+
+// Turns a thrown value and up to three related errors into PostHog's $exception_list, the thrown
+// value first. Related errors are an error's cause and, for an AggregateError, the errors it
+// collects: Node throws one with an empty message when every address of a host refuses a
+// connection, so its inner errors are the only record of what failed. Only each error's class
+// name, scrubbed message, code and frames are kept; other properties an error carries (a query, a
+// request, a paste) are dropped.
 export function toExceptionList(error: unknown, mechanism: string, handled = false) {
   const list: ScrubbedException[] = []
-  let current: unknown = error
+  const queue: unknown[] = [error]
   const seen = new Set<unknown>()
-  while (current !== undefined && current !== null && list.length < 4 && !seen.has(current)) {
+  while (queue.length > 0 && list.length < 4) {
+    const current = queue.shift()
+    if (current === undefined || current === null || seen.has(current)) continue
     seen.add(current)
     const error = current instanceof Error ? current : undefined
     const name = error ? error.name || error.constructor.name : "Error"
     list.push({
       type: /^[\w$.]{1,80}$/.test(name) ? name : "Error",
-      value: scrubErrorText(
-        error ? error.message : typeof current === "string" ? current : "Non-Error thrown",
-      ),
+      value: error
+        ? errorValue(error)
+        : scrubErrorText(typeof current === "string" ? current : "Non-Error thrown"),
       mechanism: { type: mechanism, handled, synthetic: !error },
       stacktrace: { type: "raw", frames: error ? parseStack(error.stack) : [] },
     })
-    current = error?.cause
+    if (error instanceof AggregateError && Array.isArray(error.errors)) queue.push(...error.errors)
+    if (error) queue.push(error.cause)
   }
   return list
 }
