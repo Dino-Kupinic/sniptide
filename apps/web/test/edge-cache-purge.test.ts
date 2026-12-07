@@ -59,3 +59,27 @@ test("nothing is sent without the Cloudflare settings or with caching off", asyn
   expect(await run(withoutToken, wait)).toEqual([])
   expect(await run({ ...configured, EDGE_CACHE_TTL: "0" }, wait)).toEqual([])
 })
+
+test("caching without the Cloudflare settings warns once that changes wait for the TTL", async () => {
+  const { CLOUDFLARE_API_TOKEN: _token, ...withoutToken } = configured
+  const child = Bun.spawn(
+    [
+      process.execPath,
+      "-e",
+      `import { mock } from "bun:test";
+       mock.module("server-only", () => ({}));
+       const { purgeEdgeCache } = await import("./lib/edge-cache-purge");
+       purgeEdgeCache(["k7Qe2x"]);
+       purgeEdgeCache(["@dino/notes"]);`,
+    ],
+    {
+      cwd: `${import.meta.dir}/..`,
+      env: { PATH: process.env.PATH ?? "", NODE_ENV: "test", ...withoutToken },
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  )
+  const errors = await new Response(child.stderr).text()
+  expect(await child.exited, errors).toBe(0)
+  expect(errors.match(/\[edge-cache\] EDGE_CACHE_TTL is set without/g)).toHaveLength(1)
+})
