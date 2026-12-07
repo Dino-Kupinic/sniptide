@@ -19,7 +19,13 @@ const batch = z.object({ operations: z.array(operation).min(1).max(20) }).strict
 export async function POST(request: Request) {
   return withToken(request, "write", async (owner) => {
     const { operations } = batch.parse(await readJson(request, PASTE_REQUEST_BYTES))
-    const results = []
+    const results: Array<{
+      index: number
+      key: string
+      status: number
+      body: unknown
+      retryAfterSeconds?: number
+    }> = []
     for (const [index, item] of operations.entries()) {
       try {
         const quota = await hit([apiLimits.request(owner.tokenId)])

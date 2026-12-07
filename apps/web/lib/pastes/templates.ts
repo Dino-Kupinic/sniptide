@@ -23,7 +23,7 @@ export type TemplateDraft = {
 
 export function gallerySource() {
   const config = getConfig()
-  if (hasFeature("gallery", config)) return config.templatesUrl
+  return hasFeature("gallery", config) ? config.templatesUrl : undefined
 }
 
 // Template names are the page's slug. Anything else never reaches the network.
