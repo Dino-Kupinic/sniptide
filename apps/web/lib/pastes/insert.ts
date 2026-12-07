@@ -71,7 +71,7 @@ export async function insertPaste(
   })
   if (options?.generateSlug) {
     // Rely on the unique slug index instead of paying an extra SELECT round-trip before insert.
-    while (true) {
+    for (;;) {
       slug = options.generateSlug()
       const [inserted] = await tx
         .insert(pasteTable)

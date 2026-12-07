@@ -78,24 +78,9 @@
   "overrides": [
     {
       "includes": [
-        "apps/web/lib/pastes/store.ts",
-        "apps/web/lib/pastes/shared-access.ts",
-        "apps/web/lib/pastes/shared-read.ts",
-        "apps/web/lib/pastes/public-read.ts",
-        "apps/web/lib/pastes/app-read.ts",
-        "apps/web/lib/pastes/stars-sidebar.ts",
-        "apps/web/lib/pastes/owner-mutations.ts",
-        "apps/web/lib/pastes/actions.ts",
-        "apps/web/lib/pastes/action-helpers.ts",
-        "apps/web/lib/pastes/mutations.ts",
-        "apps/web/lib/pastes/mutation-meta.ts",
-        "apps/web/lib/pastes/mutation-revisions.ts",
-        "apps/web/lib/pastes/lists.ts",
-        "apps/web/lib/pastes/list-seek.ts",
-        "apps/web/lib/pastes/shared-list.ts",
-        "apps/web/lib/api/pastes.ts",
-        "apps/web/lib/api/pastes-list.ts",
-        "apps/web/lib/api/pastes-shared.ts"
+        "apps/web/lib/pastes/**/*.ts",
+        "!apps/web/lib/pastes/language-data.ts",
+        "apps/web/lib/api/**/*.ts"
       ],
       "linter": {
         "rules": {

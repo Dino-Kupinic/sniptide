@@ -48,6 +48,8 @@ export function parsePasteListQuery(params: SearchParams): PasteListQuery {
   const { values, first, page } = listQueryFields(params)
   const sort = PASTE_SORTS.find((value) => value === first("sort")) ?? "updated"
   const dir = first("dir") === "asc" || first("dir") === "desc" ? first("dir") : undefined
+  const ownerParam = first("owner")
+  const owner = ownerParam === "mine" || ownerParam === "shared" ? ownerParam : "all"
   return {
     cursor: first("cursor")?.slice(0, 2048),
     q: (first("q") ?? "").trim().slice(0, 120),
@@ -56,7 +58,7 @@ export function parsePasteListQuery(params: SearchParams): PasteListQuery {
       ["public", "unlisted", "private", "burn"].includes(value),
     ),
     collections: values("collection").filter((value) => /^[a-z0-9-]{1,40}$/.test(value)),
-    owner: first("owner") === "mine" ? "mine" : first("owner") === "shared" ? "shared" : "all",
+    owner,
     sort,
     dir: dir === DEFAULT_SORT_DIRECTION[sort] ? undefined : (dir as SortDirection | undefined),
     page,
