@@ -388,14 +388,18 @@ project: errors in pages, route handlers, server actions and the proxy, and fail
 maintenance jobs, the visit queue and the demo reset. Without a key no exceptions are sent, and
 exceptions only reach the server log as before. Preview deployments and `localhost` never report.
 Requests refused because the server is at capacity, or because the client left before its
-database work started, answer `503` and aren't reported. `/api/metrics` counts them instead.
+database work started, answer `503` and aren't reported, also when a library such as better-auth
+wraps the refusal in its own error. `/api/metrics` counts them instead.
 
 Multipart POST requests to pages require the `Next-Action` header sent by the browser client.
 Without it, Sniptide returns `400 Bad Request` before the page renderer decodes the body.
 
 Each exception carries the route file (such as `app/[slug]/page`, never the visited path), the
 release from `DEPLOYMENT_VERSION`, the runtime, the request method or the job's name, and Next's
-error digest. Before an exception leaves the server, Sniptide removes:
+error digest. An exception lists up to three related errors after the one thrown: its cause, and
+for an `AggregateError` the errors it collects, such as each address that refused a database
+connection. A Node system error keeps its code, such as `ECONNREFUSED`. Before an exception leaves
+the server, Sniptide removes:
 
 - Quoted values in the message, which is where paste content, slugs and other input appear.
 - A failed query's parameters and Postgres key details.

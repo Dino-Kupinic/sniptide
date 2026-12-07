@@ -109,6 +109,43 @@ describe("toExceptionList", () => {
     expect(JSON.stringify(list)).not.toContain("private paste")
   })
 
+  test("lists an AggregateError's inner errors and keeps their codes", () => {
+    const refused = (address: string) =>
+      Object.assign(new Error(`connect ECONNREFUSED ${address}`), {
+        code: "ECONNREFUSED",
+        address,
+      })
+    const error = Object.assign(new AggregateError([refused("::1"), refused("127.0.0.1")], ""), {
+      code: "ECONNREFUSED",
+    })
+    const list = toExceptionList(error, "maintenance_job")
+    expect(list.map(({ type, value }) => ({ type, value }))).toEqual([
+      { type: "AggregateError", value: "ECONNREFUSED" },
+      { type: "Error", value: "connect ECONNREFUSED ::1" },
+      { type: "Error", value: "connect ECONNREFUSED 127.0.0.1" },
+    ])
+  })
+
+  test("appends a code the message leaves out and drops codes that aren't identifiers", () => {
+    const named = Object.assign(new Error("Connection terminated"), { code: "ETIMEDOUT" })
+    const odd = Object.assign(new Error("boom"), { code: "k7Qe2x secret" })
+    expect(toExceptionList(named, "maintenance_job")[0]?.value).toBe(
+      "Connection terminated (ETIMEDOUT)",
+    )
+    expect(toExceptionList(odd, "maintenance_job")[0]?.value).toBe("boom")
+  })
+
+  test("stops at four entries across inner errors and causes", () => {
+    const inner = Array.from({ length: 6 }, (_, i) => new Error(`inner ${i}`))
+    const error = new AggregateError(inner, "all failed", { cause: new Error("cause") })
+    expect(toExceptionList(error, "maintenance_job").map(({ value }) => value)).toEqual([
+      "all failed",
+      "inner 0",
+      "inner 1",
+      "inner 2",
+    ])
+  })
+
   test("reports thrown non-errors without their value", () => {
     expect(toExceptionList({ content: paste }, "maintenance_job")[0]).toMatchObject({
       type: "Error",
@@ -152,6 +189,11 @@ describe("captureServerError", () => {
   test("skips requests refused by admission control", async () => {
     process.env.POSTHOG_KEY = "phc_x"
     await captureServerError(new AdmissionError(), request)
+    expect(sent).toHaveLength(0)
+    // better-auth's getSession wraps a refusal in its own error and keeps it as the cause.
+    const wrapped = new Error("Failed to get session", { cause: new AdmissionError() })
+    wrapped.name = "APIError"
+    await captureServerError(wrapped, request)
     expect(sent).toHaveLength(0)
     await captureServerError(new Error("boom"), request)
     expect(sent).toHaveLength(1)

@@ -83,10 +83,16 @@ export function exceptionEvent(error: unknown, source: ErrorSource, key: string,
 
 // A request refused by admission control (lib/request-admission.ts): the server was at capacity or
 // the client had already gone away. Both are expected, answer 503 with Retry-After, and are counted
-// in /api/metrics, so they aren't exceptions worth an alert. Matched by name so this module doesn't
-// load the admission controller.
+// in /api/metrics, so they aren't exceptions worth an alert. A library can wrap the refusal, as
+// better-auth's getSession does with "Failed to get session", so a few links of the cause chain
+// are checked too. Matched by name so this module doesn't load the admission controller.
 function isAdmissionRefusal(error: unknown) {
-  return error instanceof Error && error.name === "AdmissionError"
+  let current = error
+  for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
+    if (current.name === "AdmissionError") return true
+    current = current.cause
+  }
+  return false
 }
 
 // Sends one exception. Never throws, so callers can await it inside their own error handling.
