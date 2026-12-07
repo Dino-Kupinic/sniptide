@@ -214,7 +214,7 @@ export function ImportGistSheet({
               className="flex flex-col gap-2.5"
               onSubmit={(event) => {
                 event.preventDefault()
-                if (GIST_LINK.test(link.trim())) read(link)
+                if (GIST_LINK.test(link.trim())) void read(link)
                 else setError(t("paste_a_gist_link_like_gistgithubcomyou1a2b3c"))
               }}
             >
@@ -232,8 +232,8 @@ export function ImportGistSheet({
                   if (!GIST_LINK.test(value.trim())) return
                   // A paste is a finished link; typing waits for a pause.
                   const pasted = (event.nativeEvent as InputEvent).inputType === "insertFromPaste"
-                  if (pasted) read(value)
-                  else timer.current = setTimeout(() => read(value), READ_DELAY)
+                  if (pasted) void read(value)
+                  else timer.current = setTimeout(() => void read(value), READ_DELAY)
                 }}
                 placeholder="gist.github.com/you/1a2b3c…"
                 autoComplete="off"
@@ -255,7 +255,7 @@ export function ImportGistSheet({
               onPick={(id) => {
                 const value = `gist.github.com/${id}`
                 setLink(value)
-                read(value)
+                void read(value)
               }}
             />
           ) : null}

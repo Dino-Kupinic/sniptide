@@ -10,7 +10,7 @@ async function healthy(request = fetch) {
 }
 
 if (require.main === module)
-  healthy().then((ok) => {
+  void healthy().then((ok) => {
     process.exitCode = ok ? 0 : 1
   })
 module.exports = { healthy }

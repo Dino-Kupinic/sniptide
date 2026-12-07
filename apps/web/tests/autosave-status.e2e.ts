@@ -39,7 +39,7 @@ for (const width of [1280, 390]) {
         constructor(value?: string | number) {
           super(value === undefined ? OriginalDate.now() + 120_000 : value)
         }
-        static now() {
+        static override now() {
           return OriginalDate.now() + 120_000
         }
       }

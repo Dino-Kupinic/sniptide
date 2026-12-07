@@ -57,15 +57,42 @@ export async function readJson(request: Request, maxBytes: number): Promise<unkn
   }
 }
 
-// Runs `handler` for a request whose token has `scope`, turning thrown errors into responses.
-// Where a token request comes from. The CLI and the stdio MCP server send x-sniptide-client;
-// anything else on /api/v1 is a plain API call.
-export function requestOrigin(request: Request, owner: TokenOwner): PasteOrigin {
+function clientSurface(request: Request): "cli" | "mcp" | "api" {
   const client = request.headers.get("x-sniptide-client")
-  return {
-    via: client === "cli" ? "cli" : client === "mcp" ? "mcp" : "api",
-    agent: owner.agent ?? null,
+  if (client === "cli" || client === "mcp") return client
+  return "api"
+}
+
+export function requestOrigin(request: Request, owner: TokenOwner): PasteOrigin {
+  return { via: clientSurface(request), agent: owner.agent ?? null }
+}
+
+async function unauthenticatedResponse(request: Request) {
+  const address = clientAddress(request.headers)
+  const limit = address === "unknown" ? null : await hit([apiLimits.unauthenticated(address)])
+  if (limit && !limit.allowed) {
+    return failure(429, "Too many requests without a valid token.", limit.retryAfterSeconds)
   }
+  const response = failure(401, "The API token is missing, invalid, expired or revoked.")
+  response.headers.set(
+    "www-authenticate",
+    bearerChallenge(
+      request.url,
+      request.headers.has("authorization") ? { code: "invalid_token" } : undefined,
+    ),
+  )
+  return response
+}
+
+function tokenErrorResponse(error: unknown) {
+  if (isAdmissionError(error) || error instanceof ApiError) {
+    return failure(error.status, error.message, error.retryAfterSeconds)
+  }
+  if (error instanceof ZodError) {
+    return failure(400, error.issues[0]?.message ?? "The request isn't valid.")
+  }
+  console.error(JSON.stringify({ event: "token_api_error" }))
+  return failure(500, "An unexpected error occurred.")
 }
 
 export async function withToken(
@@ -86,27 +113,11 @@ export async function withToken(
   async function execute() {
     try {
       const admitted = await admitToken(request)
-      if (!admitted) {
-        // An unknown address (no CLIENT_IP_SOURCE behind a proxy) would pool every visitor.
-        const address = clientAddress(request.headers)
-        const limit = address === "unknown" ? null : await hit([apiLimits.unauthenticated(address)])
-        if (limit && !limit.allowed)
-          return failure(429, "Too many requests without a valid token.", limit.retryAfterSeconds)
-        // The challenge names the protected resource metadata, so an agent can find the OAuth
-        // server from this one response (RFC 9728 5.1).
-        const response = failure(401, "The API token is missing, invalid, expired or revoked.")
-        response.headers.set(
-          "www-authenticate",
-          bearerChallenge(
-            request.url,
-            request.headers.has("authorization") ? { code: "invalid_token" } : undefined,
-          ),
-        )
-        return response
-      }
+      if (!admitted) return unauthenticatedResponse(request)
       const { owner, quota: limit } = admitted
-      if (!limit.allowed)
+      if (!limit.allowed) {
         return failure(429, "Too many requests. Slow down.", limit.retryAfterSeconds)
+      }
       if (!owner.scopes.includes(scope)) {
         const response = failure(403, `This token doesn't have the ${scope} scope.`)
         response.headers.set(
@@ -115,23 +126,10 @@ export async function withToken(
         )
         return response
       }
-      const client = request.headers.get("x-sniptide-client")
-      const surface =
-        new URL(request.url).pathname === "/api/mcp"
-          ? "mcp"
-          : client === "cli" || client === "mcp"
-            ? client
-            : "api"
+      const surface = new URL(request.url).pathname === "/api/mcp" ? "mcp" : clientSurface(request)
       return await activitySurface.run(surface, () => handler(owner))
     } catch (error) {
-      if (isAdmissionError(error))
-        return failure(error.status, error.message, error.retryAfterSeconds)
-      if (error instanceof ApiError)
-        return failure(error.status, error.message, error.retryAfterSeconds)
-      if (error instanceof ZodError)
-        return failure(400, error.issues[0]?.message ?? "The request isn't valid.")
-      console.error(JSON.stringify({ event: "token_api_error" }))
-      return failure(500, "An unexpected error occurred.")
+      return tokenErrorResponse(error)
     }
   }
 }

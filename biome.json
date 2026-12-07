@@ -29,7 +29,30 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "complexity": {
+        "noExcessiveNestedCallbacks": "error"
+      },
+      "style": {
+        "noEnum": "error",
+        "noNonNullAssertion": "error",
+        "noUselessElse": "error",
+        "useCollapsedElseIf": "error",
+        "noParameterAssign": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        "noImplicitAnyLet": "error",
+        "noEvolvingTypes": "error"
+      },
+      "nursery": {
+        "useExhaustiveSwitchCases": "error",
+        "noFloatingPromises": "error",
+        "noExcessiveNestedBlocks": "error",
+        "noNestedSwitch": "error",
+        "noSharedBranchCode": "error",
+        "noUselessTypeAssertion": "error"
+      }
     }
   },
   "javascript": {
@@ -51,5 +74,47 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "apps/web/lib/pastes/**/*.ts",
+        "!apps/web/lib/pastes/language-data.ts",
+        "apps/web/lib/api/**/*.ts"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": {
+              "level": "error",
+              "options": { "maxAllowedComplexity": 12 }
+            },
+            "noExcessiveLinesPerFunction": {
+              "level": "error",
+              "options": { "maxLines": 60, "skipBlankLines": true }
+            },
+            "useMaxParams": {
+              "level": "error",
+              "options": { "max": 4 }
+            }
+          },
+          "style": {
+            "noNestedTernary": "error",
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": { "maxLines": 300, "skipBlankLines": true }
+            }
+          },
+          "suspicious": {
+            "noUnnecessaryConditions": "error",
+            "noEmptyBlockStatements": "error"
+          },
+          "nursery": {
+            "noMisusedPromises": "error",
+            "noUnsafeReturn": "error"
+          }
+        }
+      }
+    }
+  ]
 }

@@ -34,13 +34,8 @@ export function sharedWithWhere(viewer: string) {
   )
 }
 
-function toShare(slug: string, row: typeof pasteShare.$inferSelect) {
-  return {
-    slug,
-    access: row.access,
-    sharedAt: ms(row.createdAt),
-    seen: row.seenAt !== null,
-  } satisfies Share & { seen: boolean }
+function toShare(slug: string, row: typeof pasteShare.$inferSelect): Share & { seen: boolean } {
+  return { slug, access: row.access, sharedAt: ms(row.createdAt), seen: row.seenAt !== null }
 }
 
 // The viewer's share of a paste someone else owns, if it's open to them.

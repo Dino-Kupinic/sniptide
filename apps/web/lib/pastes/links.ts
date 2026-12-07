@@ -51,11 +51,9 @@ export function expiresAtFor(expiry: Expiry, from = Date.now()) {
 }
 
 export function resolveExpiry(expiry: Expiry | "keep", current: Date | null, from: number) {
-  return expiry === "keep"
-    ? current
-    : expiry === "never"
-      ? null
-      : new Date(from + EXPIRY_MS[expiry])
+  if (expiry === "keep") return current
+  if (expiry === "never") return null
+  return new Date(from + EXPIRY_MS[expiry])
 }
 
 export function randomSlug() {

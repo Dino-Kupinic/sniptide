@@ -230,13 +230,12 @@ export async function hitMetered(
       windowSeconds,
       max: limit.max,
     }
-    rateMeter.windows.set(limit.key, window)
   } else {
     window.pending++
     window.max = Math.min(window.max, limit.max)
     rateMeter.windows.delete(limit.key)
-    rateMeter.windows.set(limit.key, window)
   }
+  rateMeter.windows.set(limit.key, window)
   scheduleRateFlush()
   return settle([
     {
