@@ -43,64 +43,73 @@ export interface DashboardData {
   agentActivity?: AgentActivity
 }
 
+async function loadRecentRows(own: SQL | undefined, viewer: string, locale: Locale) {
+  const db = getDb()
+  const tabs = await Promise.all(
+    [undefined, ...(["public", "unlisted", "private"] as const)].map((visibility) =>
+      db
+        .select()
+        .from(pasteTable)
+        .where(
+          and(
+            own,
+            visibility
+              ? and(eq(pasteTable.visibility, visibility), eq(pasteTable.burnAfterRead, false))
+              : undefined,
+          ),
+        )
+        .orderBy(desc(pasteTable.updatedAt), pasteTable.id)
+        .limit(WIDGET_ROWS),
+    ),
+  )
+  const records = [...new Map(tabs.flat().map((record) => [record.id, record])).values()].sort(
+    (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id),
+  )
+  return toRows(await summarizePastes(records, viewer), locale)
+}
+
+async function loadOwnWidgetRows(options: {
+  own: SQL | undefined
+  where: SQL | undefined
+  order: SQL[]
+  viewer: string
+  locale: Locale
+}) {
+  const records = await getDb()
+    .select()
+    .from(pasteTable)
+    .where(and(options.own, options.where))
+    .orderBy(...options.order, pasteTable.id)
+    .limit(WIDGET_ROWS)
+  return toRows(await summarizePastes(records, options.viewer), options.locale)
+}
+
+async function loadStarredRows(locale: Locale) {
+  const page = await listPastePage({ mode: "starred" }, parsePasteListQuery({}))
+  return toRows(page.pastes.slice(0, WIDGET_ROWS), locale)
+}
+
+async function loadDashboardSecrets(viewer: string): Promise<DashboardSecret[]> {
+  return (await listSecrets(viewer))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, WIDGET_ROWS)
+    .map(({ id, slug, environment, count }) => ({ id, slug, environment, count }))
+}
+
 export async function getDashboardData(
   locale: Locale = "en",
   layout: readonly WidgetId[] = DEFAULT_LAYOUT,
 ): Promise<DashboardData> {
   const viewer = (await getSession())?.user.id
   if (!viewer) return { expiringSoon: 0, expired: 0 }
-  const db = getDb()
   const now = new Date()
   const own = and(allowedPaste(), eq(pasteTable.ownerId, viewer), isNull(pasteTable.deletedAt))
   const has = (widget: WidgetId) => layout.includes(widget)
-
-  const ownRows = async (where: SQL | undefined, order: SQL[]) => {
-    const records = await db
-      .select()
-      .from(pasteTable)
-      .where(and(own, where))
-      .orderBy(...order, pasteTable.id)
-      .limit(WIDGET_ROWS)
-    return toRows(await summarizePastes(records, viewer), locale)
-  }
-
-  const recent = async () => {
-    const tabs = await Promise.all(
-      [undefined, ...(["public", "unlisted", "private"] as const)].map((visibility) =>
-        db
-          .select()
-          .from(pasteTable)
-          .where(
-            and(
-              own,
-              visibility
-                ? and(eq(pasteTable.visibility, visibility), eq(pasteTable.burnAfterRead, false))
-                : undefined,
-            ),
-          )
-          .orderBy(desc(pasteTable.updatedAt), pasteTable.id)
-          .limit(WIDGET_ROWS),
-      ),
-    )
-    const records = [...new Map(tabs.flat().map((record) => [record.id, record])).values()].sort(
-      (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id),
-    )
-    return toRows(await summarizePastes(records, viewer), locale)
-  }
-
-  const starred = async () => {
-    const page = await listPastePage({ mode: "starred" }, parsePasteListQuery({}))
-    return toRows(page.pastes.slice(0, WIDGET_ROWS), locale)
-  }
-
-  const secrets = async (): Promise<DashboardSecret[]> =>
-    (await listSecrets(viewer))
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, WIDGET_ROWS)
-      .map(({ id, slug, environment, count }) => ({ id, slug, environment, count }))
-
-  const [[counts], widgets] = await Promise.all([
-    db
+  const [
+    [counts],
+    [recent, starred, expiring, popular, secrets, collections, activity, agentPastes],
+  ] = await Promise.all([
+    getDb()
       .select({
         expiringSoon: sql<number>`count(*) filter (where ${and(gt(pasteTable.expiresAt, now), lte(pasteTable.expiresAt, new Date(now.getTime() + EXPIRING_WINDOW_MS)))})::int`,
         expired: sql<number>`count(*) filter (where ${lte(pasteTable.expiresAt, now)})::int`,
@@ -108,40 +117,48 @@ export async function getDashboardData(
       .from(pasteTable)
       .where(own),
     Promise.all([
-      has("recent_pastes") ? recent() : undefined,
-      has("starred") ? starred() : undefined,
+      has("recent_pastes") ? loadRecentRows(own, viewer, locale) : undefined,
+      has("starred") ? loadStarredRows(locale) : undefined,
       has("expiring")
-        ? ownRows(gt(pasteTable.expiresAt, now), [asc(pasteTable.expiresAt)])
+        ? loadOwnWidgetRows({
+            own,
+            where: gt(pasteTable.expiresAt, now),
+            order: [asc(pasteTable.expiresAt)],
+            viewer,
+            locale,
+          })
         : undefined,
       has("popular")
-        ? ownRows(gt(pasteTable.views, 0), [desc(pasteTable.views), desc(pasteTable.updatedAt)])
+        ? loadOwnWidgetRows({
+            own,
+            where: gt(pasteTable.views, 0),
+            order: [desc(pasteTable.views), desc(pasteTable.updatedAt)],
+            viewer,
+            locale,
+          })
         : undefined,
-      has("secrets") ? secrets() : undefined,
+      has("secrets") ? loadDashboardSecrets(viewer) : undefined,
       has("collections") ? listCollections() : undefined,
       has("agent_activity") ? agentActivity(viewer) : undefined,
       has("agent_pastes")
-        ? ownRows(ne(pasteTable.createdVia, "web"), [desc(pasteTable.createdAt)])
+        ? loadOwnWidgetRows({
+            own,
+            where: ne(pasteTable.createdVia, "web"),
+            order: [desc(pasteTable.createdAt)],
+            viewer,
+            locale,
+          })
         : undefined,
     ]),
   ])
-  const [
-    recentRows,
-    starredRows,
-    expiring,
-    popular,
-    secretRows,
-    collections,
-    activity,
-    agentPastes,
-  ] = widgets
   return {
     expiringSoon: counts?.expiringSoon ?? 0,
     expired: counts?.expired ?? 0,
-    recent: recentRows,
-    starred: starredRows,
+    recent,
+    starred,
     expiring,
     popular,
-    secrets: secretRows,
+    secrets,
     collections,
     agentActivity: activity,
     agentPastes,

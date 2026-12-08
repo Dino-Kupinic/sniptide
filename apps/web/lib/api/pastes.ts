@@ -3,48 +3,19 @@ import "server-only"
 import {
   type CodeFile as ApiFile,
   type ApiPaste,
-  type ApiPasteSummary,
   apiReplacementSchema,
-  apiTagSchema,
   apiCaptureSchema as captureSchema,
-  MAX_TAGS,
   visibilitySchema,
 } from "@sniptide/contracts"
-import type { Database } from "@workspace/db"
-import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { recordAccountRead } from "@/lib/instance-activity"
-
-export {
-  type ApiPaste,
-  type ApiPasteSummary,
-  apiCaptureSchema as captureSchema,
-} from "@sniptide/contracts"
-
-import { collection as collectionTable, pasteFile, paste as pasteTable } from "@workspace/db/schema"
-import {
-  and,
-  arrayContains,
-  asc,
-  desc,
-  eq,
-  exists,
-  getTableColumns,
-  gt,
-  gte,
-  inArray,
-  isNull,
-  lt,
-  lte,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm"
+import { allowedPaste } from "@workspace/db/moderation"
+import { pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { and, eq, getTableColumns, sql } from "drizzle-orm"
 import { z } from "zod"
 import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
+import { recordAccountRead } from "@/lib/instance-activity"
 import { announceChange } from "@/lib/live/changes"
 import { PasteBudgetError } from "@/lib/pastes/budget"
-import { liveWhere, unexpiredWhere } from "@/lib/pastes/lifecycle"
 import { limits } from "@/lib/pastes/limits"
 import {
   type CaptureReplacement,
@@ -56,135 +27,84 @@ import {
   trashPasteRecord,
 } from "@/lib/pastes/mutations"
 import { parsePasteInput } from "@/lib/pastes/schema"
-import { matchesQuery } from "@/lib/pastes/search"
 import { EXPIRIES, type Visibility } from "@/lib/pastes/types"
 import { hit } from "@/lib/rate-limit"
-import { getSiteOrigin } from "@/lib/site"
 import { ApiError } from "./http"
 import { type CreateReceipt, createWithReceipt } from "./idempotency"
 import { meterReads } from "./meter"
+import {
+  liveOwned,
+  type PasteRecord,
+  pasteKey,
+  shareOrigin,
+  toApiFile,
+  toSummaryFields,
+  UUID,
+  withFiles,
+} from "./pastes-shared"
 
-// Pastes over the token API: what `sniptide push`, `pull`, `list` and `search` read and write.
-// A token only ever reaches its own account's pastes; trashed and expired ones are left out, as
-// they are everywhere outside the owner's own screens. The one exception is cleanup: a list can
-// ask for expired pastes, and trash accepts them, so an agent can find and clear what the
-// dashboard shows as expired.
+export {
+  type ApiPaste,
+  type ApiPasteSummary,
+  apiCaptureSchema as captureSchema,
+} from "@sniptide/contracts"
+export {
+  collectionCaptures,
+  listCaptures,
+  listQuerySchema,
+  parseListQuery,
+} from "./pastes-list"
 
-const LIST_LIMIT = 100
-const COLLECTION_PAGE_SIZE = 50
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-type PasteRecord = typeof pasteTable.$inferSelect
-type FileRecord = typeof pasteFile.$inferSelect
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
-
-async function shareOrigin() {
-  return (await getSiteOrigin()).origin
+export interface ApiSettings {
+  visibility: Visibility
+  expiresAt: string | null
+  passwordProtected: boolean
+  burnAfterRead: boolean
 }
 
-function toApiFile(file: FileRecord): ApiFile {
-  return {
-    name: file.name,
-    language: file.language,
-    content: file.content,
-    ...(file.startLine !== null && file.endLine !== null
-      ? { lines: { start: file.startLine, end: file.endLine } }
-      : {}),
-  }
-}
-
-function toSummaryFields(record: PasteRecord, origin: string): Omit<ApiPaste, "files"> {
-  return {
-    id: record.id,
-    slug: record.slug,
-    url: `${origin}/${record.slug}`,
-    title: record.title,
-    description: record.description,
-    visibility: record.visibility,
-    collection: record.collection,
-    tags: record.tags,
-    source: record.source ?? null,
-    createdAt: record.createdAt.toISOString(),
-    updatedAt: record.updatedAt.toISOString(),
-    expiresAt: record.expiresAt?.toISOString() ?? null,
-  }
-}
-
-// Full pastes for `records`, files in their saved order, in one query.
-async function withFiles(
-  records: PasteRecord[],
-  db: Transaction,
-  origin: string,
-): Promise<ApiPaste[]> {
-  if (records.length === 0) return []
-  const files = await db
-    .select()
-    .from(pasteFile)
-    .where(
-      and(
-        allowedParent(pasteFile.pasteId),
-        inArray(
-          pasteFile.pasteId,
-          records.map((record) => record.id),
-        ),
-      ),
-    )
-    .orderBy(asc(pasteFile.position), asc(pasteFile.id))
-  const byPaste = new Map<string, ApiFile[]>()
-  for (const file of files) {
-    const group = byPaste.get(file.pasteId)
-    if (group) group.push(toApiFile(file))
-    else byPaste.set(file.pasteId, [toApiFile(file)])
-  }
-  return records.flatMap((record) => {
-    const files = byPaste.get(record.id)
-    return files ? [{ ...toSummaryFields(record, origin), files }] : []
+const settingsSchema = z
+  .object({
+    visibility: visibilitySchema.optional(),
+    expiry: z.enum(EXPIRIES).optional(),
+    password: z.string().min(1).max(200).nullable().optional(),
+    burnAfterRead: z.boolean().optional(),
   })
+  .strict()
+  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+    message: "Change at least one of visibility, expiry, password or burnAfterRead.",
+  })
+
+const filesColumn = sql<ApiFile[]>`coalesce((
+  select json_agg(
+    case when f.start_line is not null and f.end_line is not null
+      then json_build_object('name', f.name, 'language', f.language, 'content', f.content,
+        'lines', json_build_object('start', f.start_line, 'end', f.end_line))
+      else json_build_object('name', f.name, 'language', f.language, 'content', f.content)
+    end order by f.position, f.id)
+  from ${pasteFile} f where f.paste_id = ${pasteTable}.id
+), '[]'::json)`
+
+function attachCaptureLines(
+  parsedFiles: ReturnType<typeof parsePasteInput>["files"],
+  rawFiles: z.infer<typeof captureSchema>["files"],
+) {
+  return parsedFiles.map((file, position) => ({
+    ...file,
+    startLine: rawFiles[position]?.lines?.start ?? null,
+    endLine: rawFiles[position]?.lines?.end ?? null,
+  }))
 }
 
-// The owner's live pastes: not trashed and not expired. End-to-end encrypted pastes are left out
-// of the token API altogether: a token holder has no key, so a client would restore ciphertext to
-// disk or hand it to an agent as if it were code.
-function liveOwned(owner: string): SQL {
-  return and(
-    allowedPaste(),
-    eq(pasteTable.ownerId, owner),
-    liveWhere(),
-    isNull(pasteTable.encryptionKeyId),
-  ) as SQL
+async function runWithPasteErrors<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (error instanceof PasteBudgetError) throw new ApiError(413, error.message)
+    if (error instanceof PasteCollectionError) throw new ApiError(404, error.message)
+    throw error
+  }
 }
 
-const EXPIRED_FILTERS = ["exclude", "include", "only"] as const
-type ExpiredFilter = (typeof EXPIRED_FILTERS)[number]
-
-// The owner's pastes outside the trash, with expired ones left out, added or alone. Expired pastes
-// are listed as summaries only: reading one still answers 404, like its link.
-function ownedForList(owner: string, expired: ExpiredFilter): SQL {
-  const now = new Date()
-  return and(
-    allowedPaste(),
-    eq(pasteTable.ownerId, owner),
-    isNull(pasteTable.deletedAt),
-    isNull(pasteTable.encryptionKeyId),
-    expired === "exclude"
-      ? unexpiredWhere(now)
-      : expired === "only"
-        ? lte(pasteTable.expiresAt, now)
-        : undefined,
-  ) as SQL
-}
-
-async function ownsCollection(db: Transaction, owner: string, slug: string) {
-  const [row] = await db
-    .select({ id: collectionTable.id })
-    .from(collectionTable)
-    .where(and(eq(collectionTable.ownerId, owner), eq(collectionTable.slug, slug)))
-  return Boolean(row)
-}
-
-// Saves a capture as a new paste. Validation, size limits, the account's storage budget and the
-// per-account create limit are the same ones the editor goes through.
 export async function createCapture(
   owner: string,
   input: unknown,
@@ -192,12 +112,12 @@ export async function createCapture(
   createdFrom?: PasteOrigin,
 ): Promise<ApiPaste> {
   const quota = await hit([limits.create(owner)])
-  if (!quota.allowed)
+  if (!quota.allowed) {
     throw new ApiError(429, "Too many paste creates. Slow down.", quota.retryAfterSeconds)
-
+  }
   const origin = await shareOrigin()
-  try {
-    const response = await createWithReceipt(receipt, async (tx) => {
+  const response = await runWithPasteErrors(() =>
+    createWithReceipt(receipt, async (tx) => {
       const capture = captureSchema.parse(input)
       const data = parsePasteInput({
         title: capture.title,
@@ -210,11 +130,7 @@ export async function createCapture(
         password: null,
         burnAfterRead: false,
       })
-      const files = data.files.map((file, position) => ({
-        ...file,
-        startLine: capture.files[position]?.lines?.start ?? null,
-        endLine: capture.files[position]?.lines?.end ?? null,
-      }))
+      const files = attachCaptureLines(data.files, capture.files)
       const created = await createPasteRecord(tx, {
         kind: "capture",
         actor: { kind: "token", userId: owner },
@@ -229,7 +145,6 @@ export async function createCapture(
           files,
         },
       })
-      // The response is what was just written, so it needs no second read of the paste.
       const paste: ApiPaste = {
         id: created.id,
         slug: created.slug,
@@ -243,40 +158,15 @@ export async function createCapture(
         createdAt: created.createdAt.toISOString(),
         updatedAt: created.createdAt.toISOString(),
         expiresAt: null,
-        files: files.map((file) => ({
-          name: file.name,
-          language: file.language,
-          content: file.content,
-          ...(file.startLine !== null && file.endLine !== null
-            ? { lines: { start: file.startLine, end: file.endLine } }
-            : {}),
-        })),
+        files: files.map(toApiFile),
       }
       return { paste }
-    })
-    await runAfter(() => announceChange(owner))
-    return response.paste
-  } catch (error) {
-    if (error instanceof PasteBudgetError) throw new ApiError(413, error.message)
-    if (error instanceof PasteCollectionError) throw new ApiError(404, error.message)
-    throw error
-  }
+    }),
+  )
+  await runAfter(() => announceChange(owner))
+  return response.paste
 }
 
-// A paste's files in their saved order, as a column of the paste's own row. Reading both in one
-// statement gives one snapshot without a transaction around two queries.
-const filesColumn = sql<ApiFile[]>`coalesce((
-  select json_agg(
-    case when f.start_line is not null and f.end_line is not null
-      then json_build_object('name', f.name, 'language', f.language, 'content', f.content,
-        'lines', json_build_object('start', f.start_line, 'end', f.end_line))
-      else json_build_object('name', f.name, 'language', f.language, 'content', f.content)
-    end order by f.position, f.id)
-  from ${pasteFile} f where f.paste_id = ${pasteTable}.id
-), '[]'::json)`
-
-// One of the owner's pastes by its id or its slug. With `countRead` the read is counted for the
-// paste page (see meterReads).
 export async function getCapture(
   owner: string,
   idOrSlug: string,
@@ -301,13 +191,7 @@ export async function getCapture(
   return { ...toSummaryFields(record, origin), files: record.files }
 }
 
-// Replaces title/files, preserving omitted metadata and all sharing controls. Token callers
-// never use the browser session. The account lock and transaction serialize edits and budgets.
-export async function updateCapture(
-  owner: string,
-  idOrSlug: string,
-  input: unknown,
-): Promise<ApiPaste> {
+function buildCaptureReplacement(input: unknown): CaptureReplacement {
   const replacement = apiReplacementSchema.parse(input)
   const data = parsePasteInput({
     title: replacement.title,
@@ -321,13 +205,9 @@ export async function updateCapture(
     burnAfterRead: false,
   })
   const parsed = captureSchema.parse(replacement)
-  const update: CaptureReplacement = {
+  return {
     title: data.title,
-    files: data.files.map((file, position) => ({
-      ...file,
-      startLine: parsed.files[position]?.lines?.start ?? null,
-      endLine: parsed.files[position]?.lines?.end ?? null,
-    })),
+    files: attachCaptureLines(data.files, parsed.files),
     ...(Object.hasOwn(replacement, "description")
       ? { description: z.string().trim().max(280).parse(parsed.description) }
       : {}),
@@ -336,10 +216,17 @@ export async function updateCapture(
     ...(Object.hasOwn(replacement, "tags") ? { tags: parsed.tags } : {}),
     ...(Object.hasOwn(replacement, "source") ? { source: parsed.source } : {}),
   }
+}
+
+export async function updateCapture(
+  owner: string,
+  idOrSlug: string,
+  input: unknown,
+): Promise<ApiPaste> {
+  const update = buildCaptureReplacement(input)
   const origin = await shareOrigin()
-  let updated: ApiPaste
-  try {
-    updated = await getDb().transaction(async (tx) => {
+  const updated = await runWithPasteErrors(() =>
+    getDb().transaction(async (tx) => {
       const saved = await replacePaste(tx, pasteKey(idOrSlug), {
         kind: "capture",
         actor: { kind: "token", userId: owner },
@@ -351,35 +238,10 @@ export async function updateCapture(
       const [paste] = await withFiles([record], tx, origin)
       if (!paste) throw new ApiError(404, "No paste with that id.")
       return paste
-    })
-  } catch (error) {
-    if (error instanceof PasteBudgetError) throw new ApiError(413, error.message)
-    if (error instanceof PasteCollectionError) throw new ApiError(404, error.message)
-    throw error
-  }
+    }),
+  )
   await announceChange(owner)
   return updated
-}
-
-const settingsSchema = z
-  .object({
-    visibility: visibilitySchema.optional(),
-    // Counted from now, like the editor's Expires after.
-    expiry: z.enum(EXPIRIES).optional(),
-    // A new password, or null to remove protection.
-    password: z.string().min(1).max(200).nullable().optional(),
-    burnAfterRead: z.boolean().optional(),
-  })
-  .strict()
-  .refine((value) => Object.values(value).some((field) => field !== undefined), {
-    message: "Change at least one of visibility, expiry, password or burnAfterRead.",
-  })
-
-export interface ApiSettings {
-  visibility: Visibility
-  expiresAt: string | null
-  passwordProtected: boolean
-  burnAfterRead: boolean
 }
 
 function settingsOf(record: PasteRecord): ApiSettings {
@@ -391,12 +253,6 @@ function settingsOf(record: PasteRecord): ApiSettings {
   }
 }
 
-function pasteKey(idOrSlug: string) {
-  return UUID.test(idOrSlug) ? { id: idOrSlug } : { slug: idOrSlug }
-}
-
-// Changes how a live paste is shared, the same fields as the editor's sharing panel. The
-// password is hashed here and never returned; the response says only whether one is set.
 export async function updateSettings(
   owner: string,
   idOrSlug: string,
@@ -420,8 +276,6 @@ export async function updateSettings(
   return result
 }
 
-// Moves a live or expired paste to the trash, where its owner can restore it until the trash is
-// emptied. Tokens never delete for good.
 export async function trashCapture(
   owner: string,
   idOrSlug: string,
@@ -432,188 +286,4 @@ export async function trashCapture(
   if (!trashed) throw new ApiError(404, "No paste with that id.")
   await announceChange(owner)
   return { trashed }
-}
-
-type TimestampColumn = typeof pasteTable.updatedAt | typeof pasteTable.createdAt
-
-function cursorColumn(column: TimestampColumn, cursor: Cursor | null) {
-  // Existing tokens retain their original ordering until that traversal finishes.
-  return cursor && cursor.v !== 2 ? sql`date_trunc('milliseconds', ${column})` : sql`${column}`
-}
-
-function preciseTimestamp(column: TimestampColumn) {
-  return sql<string>`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
-}
-
-const stamp = (iso: string) => sql`${iso}::timestamptz`
-
-interface Cursor {
-  at: string
-  id: string
-  v?: 2
-}
-
-function encodeCursor(
-  record: PasteRecord & { cursorAt: string },
-  field: "updatedAt" | "createdAt",
-  previous: Cursor | null,
-) {
-  const cursor: Cursor =
-    previous && previous.v !== 2
-      ? { at: record[field].toISOString(), id: record.id }
-      : { v: 2, at: record.cursorAt, id: record.id }
-  return Buffer.from(JSON.stringify(cursor)).toString("base64url")
-}
-
-function decodeCursor(value: string | null): Cursor | null {
-  if (!value) return null
-  try {
-    if (value.length > 256) throw new Error()
-    const cursor = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Cursor
-    if (
-      typeof cursor.at !== "string" ||
-      Number.isNaN(Date.parse(cursor.at)) ||
-      (cursor.v !== undefined && cursor.v !== 2) ||
-      (cursor.v === 2 && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(cursor.at)) ||
-      typeof cursor.id !== "string" ||
-      !UUID.test(cursor.id)
-    )
-      throw new Error()
-    return cursor
-  } catch {
-    throw new ApiError(400, "The cursor isn't valid. Start again without it.")
-  }
-}
-
-export const listQuerySchema = z.object({
-  q: z.string().trim().max(120).default(""),
-  tags: z.array(apiTagSchema).max(MAX_TAGS).default([]),
-  language: z.string().trim().max(40).optional(),
-  collection: z.string().trim().max(40).optional(),
-  limit: z.coerce.number().int().min(1).max(LIST_LIMIT).default(20),
-  cursor: z.string().nullable().default(null),
-  expired: z.enum(EXPIRED_FILTERS).default("exclude"),
-})
-
-export function parseListQuery(params: URLSearchParams) {
-  return listQuerySchema.parse({
-    q: params.get("q") ?? undefined,
-    tags: params.getAll("tag"),
-    language: params.get("language") ?? undefined,
-    collection: params.get("collection") ?? undefined,
-    limit: params.get("limit") ?? undefined,
-    cursor: params.get("cursor"),
-    expired: params.get("expired") ?? undefined,
-  })
-}
-
-// The owner's pastes, latest edit first, filtered by words anywhere in the paste (matchesQuery),
-// tags (all of them), a language any of its files is in, and a collection. One page per call.
-export async function listCaptures(
-  owner: string,
-  query: z.infer<typeof listQuerySchema>,
-): Promise<{ pastes: ApiPasteSummary[]; nextCursor: string | null }> {
-  const origin = await shareOrigin()
-  const db = getDb()
-  const cursor = decodeCursor(query.cursor)
-  const updatedAt = cursorColumn(pasteTable.updatedAt, cursor)
-  const conditions: (SQL | undefined)[] = [ownedForList(owner, query.expired)]
-  if (query.q) conditions.push(matchesQuery(query.q))
-  if (query.tags.length) conditions.push(arrayContains(pasteTable.tags, query.tags))
-  if (query.collection) conditions.push(eq(pasteTable.collection, query.collection))
-  if (query.language) {
-    conditions.push(
-      exists(
-        db
-          .select({ id: pasteFile.id })
-          .from(pasteFile)
-          .where(and(eq(pasteFile.pasteId, pasteTable.id), eq(pasteFile.language, query.language))),
-      ),
-    )
-  }
-  if (cursor) {
-    const at = stamp(cursor.at)
-    conditions.push(
-      and(
-        lte(updatedAt, at),
-        or(lt(updatedAt, at), and(eq(updatedAt, at), gt(pasteTable.id, cursor.id))),
-      ),
-    )
-  }
-  // The languages ride along as a column, so a page is one statement and one snapshot.
-  const records = await db
-    .select({
-      ...getTableColumns(pasteTable),
-      cursorAt: preciseTimestamp(pasteTable.updatedAt),
-      languages: sql<string[]>`array(
-        select f.language from ${pasteFile} f where f.paste_id = ${pasteTable}.id
-        order by f.position)`,
-    })
-    .from(pasteTable)
-    .where(and(...conditions))
-    .orderBy(desc(updatedAt), asc(pasteTable.id))
-    .limit(query.limit + 1)
-  const visible = records.slice(0, query.limit).filter((record) => record.languages.length > 0)
-  const last = visible.at(-1)
-  return {
-    pastes: visible.map((record) => ({
-      ...toSummaryFields(record, origin),
-      languages: [...new Set(record.languages)],
-      bytes: record.bytes,
-    })),
-    nextCursor:
-      records.length > query.limit && last ? encodeCursor(last, "updatedAt", cursor) : null,
-  }
-}
-
-// A collection's pastes in full, oldest first, so a pull restores them in the order they were
-// captured. Null when the owner has no such collection.
-export async function collectionCaptures(
-  owner: string,
-  slug: string,
-  cursorValue: string | null,
-): Promise<{ pastes: ApiPaste[]; nextCursor: string | null } | null> {
-  const origin = await shareOrigin()
-  return getDb().transaction(
-    async (db) => {
-      if (!(await ownsCollection(db, owner, slug))) return null
-      const cursor = decodeCursor(cursorValue)
-      const createdAt = cursorColumn(pasteTable.createdAt, cursor)
-      const records = await db
-        .select({
-          ...getTableColumns(pasteTable),
-          cursorAt: preciseTimestamp(pasteTable.createdAt),
-        })
-        .from(pasteTable)
-        .where(
-          and(
-            liveOwned(owner),
-            eq(pasteTable.collection, slug),
-            cursor
-              ? and(
-                  gte(createdAt, stamp(cursor.at)),
-                  or(
-                    gt(createdAt, stamp(cursor.at)),
-                    and(eq(createdAt, stamp(cursor.at)), gt(pasteTable.id, cursor.id)),
-                  ),
-                )
-              : undefined,
-          ),
-        )
-        .orderBy(asc(createdAt), asc(pasteTable.id))
-        .limit(COLLECTION_PAGE_SIZE + 1)
-      const page = records.slice(0, COLLECTION_PAGE_SIZE)
-      const pastes = await withFiles(page, db, origin)
-      const lastId = pastes.at(-1)?.id
-      const last = page.find((record) => record.id === lastId)
-      return {
-        pastes,
-        nextCursor:
-          records.length > COLLECTION_PAGE_SIZE && last
-            ? encodeCursor(last, "createdAt", cursor)
-            : null,
-      }
-    },
-    { isolationLevel: "repeatable read", accessMode: "read only" },
-  )
 }

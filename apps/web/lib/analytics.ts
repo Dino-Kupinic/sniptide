@@ -55,6 +55,7 @@ function readMarketingVisitor(key: string) {
   } catch {
     // Blocked storage or an invalid cookie leaves the app cookieless.
   }
+  return undefined
 }
 
 export async function startAnalytics({ key, uiHost, country }: AnalyticsConfig) {

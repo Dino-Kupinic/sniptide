@@ -550,7 +550,7 @@ test("postgres Promise subclasses remain lazy and all execution paths share the 
   let submitted = 0
   let cancelled = 0
   class Query extends Promise<unknown[]> {
-    static get [Symbol.species]() {
+    static override get [Symbol.species]() {
       return Promise
     }
     private started = false
@@ -558,7 +558,7 @@ test("postgres Promise subclasses remain lazy and all execution paths share the 
       super((resolve, reject) => hold.promise.then(resolve, reject))
     }
     // biome-ignore lint/suspicious/noThenProperty: postgres.js starts its Promise subclass when then is called.
-    then<TResult1 = unknown[], TResult2 = never>(
+    override then<TResult1 = unknown[], TResult2 = never>(
       resolve?: ((value: unknown[]) => TResult1 | PromiseLike<TResult1>) | null,
       reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
     ): Promise<TResult1 | TResult2> {

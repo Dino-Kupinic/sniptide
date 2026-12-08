@@ -90,7 +90,8 @@ export function renameForLanguage(filename: string, language: Language): string 
 
   const known = byFilename.has(name.toLowerCase())
   const dot = name.lastIndexOf(".")
-  const base = known ? "untitled" : dot > 0 ? name.slice(0, dot) : name || "untitled"
+  const stem = dot > 0 ? name.slice(0, dot) : name || "untitled"
+  const base = known ? "untitled" : stem
   return `${base}.${language.extensions[0]}`
 }
 

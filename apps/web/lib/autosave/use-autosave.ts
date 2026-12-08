@@ -121,7 +121,7 @@ export function useDraftBackup<T>({
 
   React.useEffect(() => {
     let cancelled = false
-    writer.read().then((draft) => {
+    void writer.read().then((draft) => {
       if (!cancelled) setLoaded({ writer, draft })
     })
     return () => {
