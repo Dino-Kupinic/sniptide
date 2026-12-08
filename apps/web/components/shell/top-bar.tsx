@@ -5,7 +5,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@sniptide/ui/components
 import { cn } from "@sniptide/ui/lib/utils"
 import {
   ChevronRightIcon,
-  EyeIcon,
   MoreHorizontalIcon,
   PanelLeftIcon,
   PlusIcon,
@@ -21,7 +20,7 @@ import { ImportGistButton } from "@/components/lists/import-gist"
 import { ViewToggle } from "@/components/lists/toolbar"
 import { ShortcutKeys, useShortcutLabel } from "@/components/shortcuts/shortcut-keys"
 import { formatNumber } from "@/lib/format"
-import { isPasteScreen, pageTitle } from "./nav-config"
+import { isPasteScreen, normalizeAppPath, pageTitle } from "./nav-config"
 import { NotificationsMenu } from "./notifications-menu"
 import { useHeaderSlotRefs, useListView } from "./page-header"
 import { useSettledShellData, useShellData } from "./shell-data"
@@ -36,17 +35,20 @@ const iconButtonClass =
 export function TopBar({
   onToggleSidebar,
   sidebarOpen,
+  title,
+  actions,
 }: {
   onToggleSidebar: () => void
   sidebarOpen: boolean
+  // When provided, the page renders its title and actions directly during SSR instead of
+  // portaling them after hydration.
+  title?: React.ReactNode
+  actions?: React.ReactNode
 }) {
   const t = useTranslations("Workspace")
   const secretsT = useTranslations("Secrets")
   const collections = useSettledShellData()?.collections.length ?? 0
-  const currentPath = usePathname()
-  const pathname = currentPath.startsWith("/dev/ui-stress/")
-    ? `/${currentPath.split("/").at(-1)}`
-    : currentPath
+  const pathname = normalizeAppPath(usePathname())
   const { setTitle, setActions } = useHeaderSlotRefs()
   const pasteScreen = isPasteScreen(pathname)
   const { view, setView } = useListView()
@@ -77,57 +79,64 @@ export function TopBar({
         </nav>
       )}
       <div
-        ref={setTitle}
+        ref={title === undefined ? setTitle : undefined}
         aria-current="page"
         className={cn(
           "group/title flex min-w-0 flex-1 items-center text-sm font-medium",
           !pasteScreen && "-ml-1.5",
         )}
       >
-        <div className="flex min-w-0 items-center gap-2.5 group-has-data-header-title/title:hidden">
-          <span className="truncate">{pageTitle(pathname) ? t(pageTitle(pathname)) : ""}</span>
-          {/* The count joins the title when it arrives; nothing sits after it to move. */}
-          <React.Suspense fallback={null}>
-            <TitleCount pathname={pathname} />
-          </React.Suspense>
-        </div>
+        {title !== undefined ? (
+          <div data-header-title="" className="flex min-w-0 items-center gap-2.5">
+            {title}
+          </div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-2.5 group-has-data-header-title/title:hidden">
+            <span className="truncate">{pageTitle(pathname) ? t(pageTitle(pathname)) : ""}</span>
+            {/* The count joins the title when it arrives; nothing sits after it to move. */}
+            <React.Suspense fallback={null}>
+              <TitleCount pathname={pathname} />
+            </React.Suspense>
+          </div>
+        )}
       </div>
 
       {sidebarOpen ? null : <SearchField />}
       <div
-        ref={setActions}
+        ref={actions === undefined ? setActions : undefined}
         data-header-actions=""
         className="group/actions flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden"
       >
-        {(pasteList || shared || collection) && <ViewToggle value={view} onChange={setView} />}
-        {pasteList && <ImportGistButton />}
-        {pathname === "/collections" && <NewCollectionButton existing={collections} />}
-        {pathname === "/secrets" && (
-          <Button size="lg" render={<Link href="/secrets/new" />} nativeButton={false}>
-            <PlusIcon />
-            {secretsT("new_group")}
-          </Button>
-        )}
-        {(collection || pathname === "/new" || pathname.endsWith("/edit")) && (
-          <div
-            data-header-actions-fallback=""
-            className="contents group-has-data-header-actions-content/actions:hidden"
-          >
-            {collection && (
-              <Button
-                variant="ghost"
-                size="icon"
-                disabled
-                className="disabled:opacity-100"
-                aria-label={t("actions")}
-              >
-                <MoreHorizontalIcon />
+        {actions !== undefined ? (
+          actions
+        ) : (
+          <>
+            {(pasteList || shared || collection) && <ViewToggle value={view} onChange={setView} />}
+            {pasteList && <ImportGistButton />}
+            {pathname === "/collections" && <NewCollectionButton existing={collections} />}
+            {pathname === "/secrets" && (
+              <Button size="lg" render={<Link href="/secrets/new" />} nativeButton={false}>
+                <PlusIcon />
+                {secretsT("new_group")}
               </Button>
             )}
-            {pathname === "/new" || pathname.endsWith("/edit") ? (
-              <EditorActionsFallback editing={pathname.endsWith("/edit")} />
-            ) : null}
-          </div>
+            {collection && (
+              <div
+                data-header-actions-fallback=""
+                className="contents group-has-data-header-actions-content/actions:hidden"
+              >
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  disabled
+                  className="disabled:opacity-100"
+                  aria-label={t("actions")}
+                >
+                  <MoreHorizontalIcon />
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
       <span
@@ -156,27 +165,6 @@ function TitleCount({ pathname }: { pathname: string }) {
     <span className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-xs font-normal text-muted-foreground tabular-nums">
       {formatNumber(count, locale)}
     </span>
-  )
-}
-
-function EditorActionsFallback({ editing }: { editing: boolean }) {
-  const t = useTranslations("Paste")
-  return (
-    <>
-      {!editing && (
-        <Button variant="destructive" size="lg" disabled className="disabled:opacity-100">
-          {t("discard")}
-        </Button>
-      )}
-      <Button variant="outline" size="lg" disabled className="disabled:opacity-100">
-        <EyeIcon />
-        {t("preview")}
-      </Button>
-      <Button size="lg" disabled className="gap-2 disabled:opacity-100">
-        {t(editing ? "done" : "createPaste")}
-        <ShortcutKeys id="submit" className="bg-primary-foreground/20 text-primary-foreground" />
-      </Button>
-    </>
   )
 }
 

@@ -34,7 +34,7 @@ import { SidePanelProvider } from "@/components/paste/side-panel"
 import { ViewsSparkline } from "@/components/paste/views-chart"
 import { VisibilityBadge } from "@/components/paste/visibility-badge"
 import { UserAvatar } from "@/components/people/user-avatar"
-import { HeaderActions, HeaderTitle } from "@/components/shell/page-header"
+import { PageTopBar } from "@/components/shell/page-header"
 import { TruncatedText } from "@/components/truncated-text"
 import { getPreferences, getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
@@ -270,39 +270,44 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
 
   const page = (
     <ActiveFileProvider>
+      {/* The page's own heading carries the visibility badge, so the bar keeps only the title. */}
+      <PageTopBar
+        title={<TruncatedText className="max-w-80">{paste.title}</TruncatedText>}
+        actions={
+          <>
+            <StarButton slug={slug} starred={starred} />
+            {encryptionKeyId ? null : (
+              <Button
+                variant="outline"
+                size="lg"
+                render={<Link href={`/new?from=${slug}`} />}
+                nativeButton={false}
+              >
+                <CopyIcon />
+                {t("duplicate")}
+              </Button>
+            )}
+            {canEdit ? (
+              <Button
+                variant="outline"
+                size="lg"
+                render={<Link href={`/pastes/${slug}/edit`} />}
+                nativeButton={false}
+              >
+                <PencilIcon />
+                {t("edit")}
+              </Button>
+            ) : null}
+            {shareDialog("button")}
+            <CopyLinkButton
+              url={url}
+              encryptionKeyId={encryptionKeyId}
+              expiresAt={paste.expiresAt}
+            />
+          </>
+        }
+      />
       <div className="flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:gap-5 lg:p-7 lg:pb-7">
-        {/* The page's own heading carries the visibility badge, so the bar keeps only the title. */}
-        <HeaderTitle>
-          <TruncatedText className="max-w-80">{paste.title}</TruncatedText>
-        </HeaderTitle>
-        <HeaderActions>
-          <StarButton slug={slug} starred={starred} />
-          {encryptionKeyId ? null : (
-            <Button
-              variant="outline"
-              size="lg"
-              render={<Link href={`/new?from=${slug}`} />}
-              nativeButton={false}
-            >
-              <CopyIcon />
-              {t("duplicate")}
-            </Button>
-          )}
-          {canEdit ? (
-            <Button
-              variant="outline"
-              size="lg"
-              render={<Link href={`/pastes/${slug}/edit`} />}
-              nativeButton={false}
-            >
-              <PencilIcon />
-              {t("edit")}
-            </Button>
-          ) : null}
-          {shareDialog("button")}
-          <CopyLinkButton url={url} encryptionKeyId={encryptionKeyId} expiresAt={paste.expiresAt} />
-        </HeaderActions>
-
         {/* Mobile header */}
         <GroupedCanvas />
         <div className="sticky top-0 z-20 box-content flex h-[52px] items-center justify-between gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] lg:hidden">
