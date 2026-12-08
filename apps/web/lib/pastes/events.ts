@@ -49,7 +49,7 @@ function scheduleEventFlush() {
 }
 
 export async function flushPasteEvents() {
-  while (eventBuffer.flushing) await eventBuffer.flushing
+  while (eventBuffer.flushing !== null) await eventBuffer.flushing
   if (eventBuffer.pending.length === 0) return
   const batch = eventBuffer.pending.splice(0, eventBuffer.pending.length)
   eventBuffer.flushing = Promise.resolve(
@@ -135,10 +135,63 @@ function ownHosts(headers: Headers) {
   ].filter((host): host is string => Boolean(host))
 }
 
-// Records one hit on a paste for the Analytics page. Called after the read has been authorized,
-// and never for the paste's owner. Crawlers, previews and prefetches are dropped here (a view
-// also has to come from a browser), and a failure is logged rather than thrown: analytics must
-// not be able to break reading a paste.
+async function isDuplicateCopy(pasteId: string, visitor: string, now: number) {
+  const [recent] = await getDb()
+    .select({ id: pasteEvent.id })
+    .from(pasteEvent)
+    .where(
+      and(
+        eq(pasteEvent.pasteId, pasteId),
+        eq(pasteEvent.kind, "copy"),
+        eq(pasteEvent.visitor, visitor),
+        gt(pasteEvent.at, new Date(now - COPY_WINDOW)),
+      ),
+    )
+    .limit(1)
+  return Boolean(recent)
+}
+
+async function persistPasteEvent(entry: {
+  pasteId: string
+  at: Date
+  kind: EventKind
+  visitor: string
+  referrer: string | null
+  country: string | null
+  device: "desktop" | "mobile" | "cli"
+}) {
+  if (entry.kind !== "copy" && process.env.NODE_ENV !== "test") {
+    if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
+      eventBuffer.pending.push({ ...entry, at: entry.at.toISOString() })
+      scheduleEventFlush()
+      if (eventBuffer.pending.length >= 1000) void flushPasteEvents()
+    }
+    return
+  }
+  await getDb().insert(pasteEvent).values(entry)
+}
+
+async function recordEventOnce(
+  pasteId: string,
+  kind: EventKind,
+  headers: Headers | undefined,
+  now: number,
+) {
+  const request = headers ?? (await requestHeaders())
+  if (kind === "view" ? !isHumanVisit(request) : isAutomated(request)) return
+  const visitor = await visitorFor(request, now)
+  if (kind === "copy" && (await isDuplicateCopy(pasteId, visitor, now))) return
+  await persistPasteEvent({
+    pasteId,
+    at: new Date(now),
+    kind,
+    visitor,
+    referrer: kind === "view" ? referrerHost(request.get("referer"), ownHosts(request)) : null,
+    country: kind === "view" ? countryOf(request) : null,
+    device: deviceOf(request),
+  })
+}
+
 export async function recordPasteEvent(
   pasteId: string,
   kind: EventKind,
@@ -147,48 +200,7 @@ export async function recordPasteEvent(
 ) {
   return runBestEffortWork(async () => {
     try {
-      const request = headers ?? (await requestHeaders())
-      if (kind === "view" ? !isHumanVisit(request) : isAutomated(request)) return
-
-      const visitor = await visitorFor(request, now)
-      const db = getDb()
-      if (kind === "copy") {
-        const [recent] = await db
-          .select({ id: pasteEvent.id })
-          .from(pasteEvent)
-          .where(
-            and(
-              eq(pasteEvent.pasteId, pasteId),
-              eq(pasteEvent.kind, "copy"),
-              eq(pasteEvent.visitor, visitor),
-              gt(pasteEvent.at, new Date(now - COPY_WINDOW)),
-            ),
-          )
-          .limit(1)
-        if (recent) return
-      }
-
-      const entry = {
-        pasteId,
-        at: new Date(now),
-        kind,
-        visitor,
-        // Where the reader came from matters for views; a raw file or a copy keeps no referrer.
-        referrer: kind === "view" ? referrerHost(request.get("referer"), ownHosts(request)) : null,
-        country: kind === "view" ? countryOf(request) : null,
-        device: deviceOf(request),
-      }
-      // In production, buffer view and raw analytics in memory and flush once a second in one
-      // bulk insert so reads never block on synchronous analytics writes.
-      if (kind !== "copy" && process.env.NODE_ENV !== "test") {
-        if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
-          eventBuffer.pending.push({ ...entry, at: entry.at.toISOString() })
-          scheduleEventFlush()
-          if (eventBuffer.pending.length >= 1000) void flushPasteEvents()
-        }
-        return
-      }
-      await db.insert(pasteEvent).values(entry)
+      await recordEventOnce(pasteId, kind, headers, now)
     } catch (error) {
       console.error(
         JSON.stringify({

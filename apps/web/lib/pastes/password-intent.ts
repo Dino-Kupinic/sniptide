@@ -20,7 +20,14 @@ export function passwordIntent(field: PasswordField): PasswordIntent {
 }
 
 export function passwordField(intent: PasswordIntent): PasswordField {
-  return intent.kind === "remove" ? null : intent.kind === "keep" ? "" : intent.password
+  switch (intent.kind) {
+    case "remove":
+      return null
+    case "keep":
+      return ""
+    case "set":
+      return intent.password
+  }
 }
 
 // The field for a paste as it is stored: keep its password, or say it has none.

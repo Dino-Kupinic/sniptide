@@ -51,7 +51,7 @@ function useAgents(initial: ConnectedAgent[], waiting: boolean) {
     }
 
     function onVisible() {
-      if (document.visibilityState === "visible") refresh()
+      if (document.visibilityState === "visible") void refresh()
     }
 
     timer = setTimeout(refresh, waiting ? 0 : ACTIVITY_POLL_MS)

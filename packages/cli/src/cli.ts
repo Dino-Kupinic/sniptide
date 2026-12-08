@@ -340,19 +340,20 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
           : "pull <id|collection:slug> [--dir DIRECTORY]",
       )
       let pastes: Capture[]
-      if (values.input)
+      if (values.input) {
         pastes = bundle(await readBundle(path.resolve(ctx.cwd, values.input))).pastes
-      else {
+      } else {
         const id = params[0] as string
         if (!id || /[\s/?#\\]/.test(id) || id === "." || id === "..")
           throw new CliError("Provide a paste id or collection:slug.")
         const api = new Api(await resolveConfig(ctx.env, values["base-url"]))
-        if (id.startsWith("collection:")) {
-          const slug = id.slice("collection:".length)
-          if (!slug || slug === "." || slug === "..")
-            throw new CliError("Provide a collection slug after collection:.")
-          pastes = await getCollection(api, slug)
-        } else pastes = [paste((await api.request(`pastes/${encodeURIComponent(id)}`)).paste)]
+        const collectionSlug = id.startsWith("collection:") ? id.slice("collection:".length) : null
+        if (collectionSlug === "" || collectionSlug === "." || collectionSlug === "..")
+          throw new CliError("Provide a collection slug after collection:.")
+        pastes =
+          collectionSlug !== null
+            ? await getCollection(api, collectionSlug)
+            : [paste((await api.request(`pastes/${encodeURIComponent(id)}`)).paste)]
       }
       const directory = path.resolve(ctx.cwd, values.dir ?? ".")
       const files = await restoreFiles(

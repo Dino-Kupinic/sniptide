@@ -63,17 +63,22 @@ export function LifeField({
       }
     }
 
+    function countNeighbours(x: number, y: number) {
+      let neighbours = 0
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx || dy) neighbours += cells[index(x + dx, y + dy)] ?? 0
+        }
+      }
+      return neighbours
+    }
+
     function step() {
       const next = new Uint8Array(cells.length)
       let population = 0
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < columns; x++) {
-          let neighbours = 0
-          for (let dy = -1; dy <= 1; dy++) {
-            for (let dx = -1; dx <= 1; dx++) {
-              if (dx || dy) neighbours += cells[index(x + dx, y + dy)] ?? 0
-            }
-          }
+          const neighbours = countNeighbours(x, y)
           const k = y * columns + x
           const alive = neighbours === 3 || (cells[k] === 1 && neighbours === 2)
           next[k] = alive ? 1 : 0

@@ -52,8 +52,9 @@ function indentLines(current: Snapshot, unit: string, outdent: boolean): Snapsho
 }
 
 function escaped(value: string, at: number) {
+  let cursor = at
   let slashes = 0
-  while (at > 0 && value[--at] === "\\") slashes++
+  while (cursor > 0 && value[--cursor] === "\\") slashes++
   return slashes % 2 === 1
 }
 

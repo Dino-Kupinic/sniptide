@@ -39,7 +39,7 @@ function useAgentConnection() {
       timer = setTimeout(poll, POLL_MS)
     }
 
-    poll()
+    void poll()
     return () => {
       stopped = true
       clearTimeout(timer)

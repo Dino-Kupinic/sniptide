@@ -70,7 +70,7 @@ test("anything that can change the response for one visitor is not cacheable", (
 test("the proxy marks cacheable share pages and tells the page to count with a beacon", () => {
   process.env.EDGE_CACHE_TTL = "120"
   const response = proxy(request("/k7Qe2x"))
-  expect(response.headers.get(CDN_CACHE_HEADER)).toBe("max-age=120")
+  expect(response.headers.get(CDN_CACHE_HEADER)).toBe("max-age=120, stale-while-revalidate=86400")
   expect(response.headers.get(EDGE_MARK_HEADER)).toBe("1")
   expect(response.headers.get(`x-middleware-request-${EDGE_CACHE_HEADER}`)).toBe("1")
 })
@@ -129,7 +129,7 @@ test("anonymous English GET/HEAD /new is edge-cacheable without setting the shar
 
   process.env.EDGE_CACHE_TTL = "120"
   const guest = proxy(request("/new"))
-  expect(guest.headers.get(CDN_CACHE_HEADER)).toBe("max-age=120")
+  expect(guest.headers.get(CDN_CACHE_HEADER)).toBe("max-age=120, stale-while-revalidate=86400")
   expect(guest.headers.get(EDGE_MARK_HEADER)).toBe("1")
   expect(guest.headers.get(`x-middleware-request-${EDGE_CACHE_HEADER}`)).toBeNull()
 

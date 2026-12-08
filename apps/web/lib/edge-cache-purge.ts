@@ -1,6 +1,9 @@
 import "server-only"
 
+import { paste } from "@workspace/db/schema"
+import { and, eq, isNull } from "drizzle-orm"
 import { getConfig } from "@/lib/config"
+import { getDb } from "@/lib/db"
 import { edgeCachedUrls } from "@/lib/edge-cache"
 import { invalidatePasteReadCache } from "@/lib/pastes/read-cache"
 
@@ -17,6 +20,7 @@ type Purge = { zoneId: string; token: string }
 const queue = new Set<string>()
 let timer: ReturnType<typeof setTimeout> | undefined
 let lastSent = 0
+let warnedUnconfigured = false
 
 // Removes cached copies of these pastes' public views from the in-process read cache immediately
 // and queues a CDN purge when edge caching is enabled (lib/edge-cache.ts). Best effort: a failed
@@ -25,9 +29,23 @@ export function purgeEdgeCache(slugs: Iterable<string>) {
   const unique = [...new Set(slugs)].filter(Boolean)
   if (unique.length === 0) return
   invalidatePasteReadCache(unique)
+  // Most writes call this inside their transaction, so a read in this process could cache the
+  // old state again before the commit. Clearing once more after the commit closes that gap.
+  setTimeout(() => invalidatePasteReadCache(unique), FIRST_DELAY).unref?.()
   const { edgeCache, shareUrl, appUrl } = getConfig()
   const purge = edgeCache.purge
-  if (!edgeCache.ttl || !purge) return
+  if (!edgeCache.ttl) return
+  if (!purge) {
+    // A CDN keeps serving the old copy until EDGE_CACHE_TTL runs out. Say so once per process,
+    // because the setting looks complete without the Cloudflare credentials.
+    if (!warnedUnconfigured) {
+      warnedUnconfigured = true
+      console.warn(
+        "[edge-cache] EDGE_CACHE_TTL is set without CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN, so changed pastes stay cached until the TTL runs out",
+      )
+    }
+    return
+  }
   const origins = [shareUrl, appUrl].flatMap((url) => (url ? [new URL(url).origin] : []))
   for (const slug of unique) {
     for (const url of edgeCachedUrls(slug, origins)) queue.add(url)
@@ -36,6 +54,18 @@ export function purgeEdgeCache(slugs: Iterable<string>) {
   const wait = Math.max(FIRST_DELAY, lastSent + INTERVAL - Date.now())
   timer = setTimeout(() => void flush(purge), wait)
   timer.unref?.()
+}
+
+// Deleting an account deletes its pastes through the database's cascade, which no paste write
+// sees, so the account deletion clears their cached views here, just before it runs. The CDN
+// purge waits a second, which lets the deletion commit first. Trashed pastes were purged when
+// they went to the trash.
+export async function purgeAccountPastes(ownerId: string) {
+  const rows = await getDb()
+    .select({ slug: paste.slug })
+    .from(paste)
+    .where(and(eq(paste.ownerId, ownerId), isNull(paste.deletedAt)))
+  purgeEdgeCache(rows.map((row) => row.slug))
 }
 
 async function flush(purge: Purge) {
