@@ -8,7 +8,9 @@ page, the embed, the link preview image and the raw file. A visitor near any Clo
 gets them without a round trip to your server. Sniptide clears a paste's cached copies a second or
 two after someone edits it, changes its settings, trashes or restores it, or deletes the account
 that owns it, from the app, the API, the CLI or the MCP server. A cached copy expires after
-`EDGE_CACHE_TTL` seconds at the latest.
+`EDGE_CACHE_TTL` seconds at the latest. After that, Cloudflare answers the next visitor from the
+expired copy and fetches a fresh one in the background, for up to a day, so a visit stays fast even
+on a cache server that last saw the paste hours ago.
 
 Edge caching is off by default. It needs Cloudflare in front of the app with its proxy (the orange
 cloud) on, and it works on every Cloudflare plan, including Free.
@@ -59,7 +61,7 @@ The view count shown on a cached page can lag by up to `EDGE_CACHE_TTL` seconds.
    [cache response rule](#add-the-cache-response-rule) below.
 
 Without the Cloudflare token Sniptide can't clear cached copies, so a change can take up to
-`EDGE_CACHE_TTL` seconds to show, and the app logs
+`EDGE_CACHE_TTL` seconds and one more visit to show, and the app logs
 `[edge-cache] EDGE_CACHE_TTL is set without CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN` the first
 time a paste changes. Keep the TTL short in that case.
 
@@ -122,5 +124,6 @@ Open a public paste in a private window twice. The second response carries
 | --- | --- | --- |
 | `cf-cache-status: DYNAMIC` on every load | The cache rule didn't match. | Check the hostnames in the rule and that the request has no query string, session cookie or non-English language. |
 | `BYPASS` | The cache response rule matched, or the app didn't mark the response. | Check that `EDGE_CACHE_TTL` is set on the app and that the response carries `x-sniptide-edge: 1`. |
+| `EXPIRED` on most loads | Cloudflare doesn't read the app's `stale-while-revalidate`. | Check that the cache rule's **Edge TTL** is **Use cache-control header if present**. |
 | Edits take minutes to show and the logs say `EDGE_CACHE_TTL is set without CLOUDFLARE_ZONE_ID` | The Cloudflare settings are missing. | Set `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` and restart the app. |
 | Edits take minutes to show | Purges fail. | Look for `[edge-cache] purge failed` in the app's logs and check the token's permission and the zone ID. |
