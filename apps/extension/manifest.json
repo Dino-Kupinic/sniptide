@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Sniptide",
-  "description": "Save a selection or a code block from any page as a Sniptide paste and copy its link.",
+  "name": "Sniptide – Code Snippets & Pastebin",
+  "description": "Save selected text or a code block from any page as a code snippet or paste, and copy a share link. Right-click or Alt+Shift+S.",
   "version": "0.0.0",
   "minimum_chrome_version": "127",
   "icons": {
