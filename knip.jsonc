@@ -3,6 +3,8 @@
   // A type that an exported signature in the same file names has to stay exported for declaration
   // output, even when no other file imports it.
   "ignoreExportsUsedInFile": { "interface": true, "type": true },
+  // Standalone Zapier CLI package installed with npm outside Bun workspaces.
+  "ignore": ["integrations/zapier/**"],
   "workspaces": {
     ".": {
       // Node tests for the deploy and release scripts, run by name in CI.
