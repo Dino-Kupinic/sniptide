@@ -36,4 +36,29 @@ describe("page structured data", () => {
     expect(json).not.toContain("<")
     expect(JSON.parse(json)).toEqual({ name: "</script><script>alert(1)</script>" })
   })
+
+  test("lists every live public profile in Organization publisher sameAs", () => {
+    expect(graph[0]).toMatchObject({
+      publisher: {
+        "@type": "Organization",
+        name: "Sniptide",
+        url: "https://sniptide.com",
+        sameAs: [
+          "https://github.com/Dino-Kupinic/sniptide",
+          "https://x.com/sniptide",
+          "https://www.npmjs.com/org/sniptide",
+          "https://www.linkedin.com/company/sniptide",
+          "https://www.crunchbase.com/organization/sniptide",
+          "https://alternativeto.net/software/sniptide/about/",
+          "https://www.saashub.com/sniptide",
+          "https://stackshare.io/sniptide",
+          "https://www.libhunt.com/r/sniptide",
+          "https://openhub.net/p/sniptide",
+          "https://sourceforge.net/software/product/Sniptide/",
+          "https://slashdot.org/software/p/Sniptide/",
+          "https://devhunt.org/tool/sniptide",
+        ],
+      },
+    })
+  })
 })

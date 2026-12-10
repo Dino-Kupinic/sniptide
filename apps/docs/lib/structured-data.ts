@@ -12,7 +12,26 @@ interface PageInfo {
 // The home page is the first crumb, and the page's own title is the last.
 type Crumb = { name: string; path: string }
 
-const organization = { "@type": "Organization", name: "Sniptide", url: "https://sniptide.com" }
+const organization = {
+  "@type": "Organization",
+  name: "Sniptide",
+  url: "https://sniptide.com",
+  sameAs: [
+    "https://github.com/Dino-Kupinic/sniptide",
+    "https://x.com/sniptide",
+    "https://www.npmjs.com/org/sniptide",
+    "https://www.linkedin.com/company/sniptide",
+    "https://www.crunchbase.com/organization/sniptide",
+    "https://alternativeto.net/software/sniptide/about/",
+    "https://www.saashub.com/sniptide",
+    "https://stackshare.io/sniptide",
+    "https://www.libhunt.com/r/sniptide",
+    "https://openhub.net/p/sniptide",
+    "https://sourceforge.net/software/product/Sniptide/",
+    "https://slashdot.org/software/p/Sniptide/",
+    "https://devhunt.org/tool/sniptide",
+  ],
+}
 
 // schema.org markup for one docs page: the article itself and where it sits in the docs.
 export function pageStructuredData(page: PageInfo, crumbs: Crumb[]) {
