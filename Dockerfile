@@ -30,6 +30,10 @@ RUN bun install --frozen-lockfile
 COPY . .
 ARG DEPLOYMENT_VERSION
 ENV DEPLOYMENT_VERSION=$DEPLOYMENT_VERSION
+# The release version, such as 0.121.0. Only release images set it; Settings shows it and compares
+# it with the latest release.
+ARG SNIPTIDE_VERSION
+ENV SNIPTIDE_VERSION=$SNIPTIDE_VERSION
 # A BuildKit secret avoids retaining the stable Server Actions key in image metadata.
 # Next embeds the key in the build output; reuse it for independent builds of the same service.
 RUN --mount=type=secret,id=server_actions_key \

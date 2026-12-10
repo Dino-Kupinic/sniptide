@@ -228,6 +228,20 @@
         "description": "Tutorials und Tipps, mit denen du mehr aus Sniptide herausholst."
       },
       "note": "Jede E-Mail enthält einen Link, um dich abzumelden oder zu ändern, welche E-Mails du bekommst."
+    },
+    "version": {
+      "title": "Version",
+      "description": "Die Sniptide-Version, die auf diesem Server läuft.",
+      "installed": "Installiert",
+      "latest": "Neueste Version",
+      "build": "Build",
+      "development": "Entwicklungs-Build",
+      "upToDate": "Das ist die neueste Version.",
+      "available": "Sniptide {version} ist verfügbar.",
+      "upgradeGuide": "So aktualisierst du",
+      "releaseNotes": "Versionshinweise",
+      "allReleases": "Alle Versionen",
+      "checkFailed": "Neuere Versionen konnten nicht geprüft werden."
     }
   }
 }

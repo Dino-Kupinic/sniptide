@@ -200,6 +200,8 @@ const schema = z.object({
   TELEMETRY: z.enum(["on", "off"]).default("on"),
   TELEMETRY_ID: z.uuid().optional(),
   TELEMETRY_DEPLOYMENT: z.enum(["docker", "coolify", "other"]).default("other"),
+  // Settings asks GitHub for the latest release (lib/release.ts). `off` keeps the server offline.
+  UPDATE_CHECK: z.enum(["on", "off"]).default("on"),
 
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: origin.default("https://us.i.posthog.com"),
@@ -432,6 +434,7 @@ function parseConfig(env: Record<string, string | undefined>) {
           : undefined,
       assistant: supportAssistant(value),
     },
+    updateCheck: value.UPDATE_CHECK === "on",
     instanceTelemetry: {
       enabled: value.TELEMETRY === "on",
       id: value.TELEMETRY_ID,
