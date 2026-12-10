@@ -1,6 +1,6 @@
 {
   "name": "extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Sniptide for Chrome: save a selection or a code block from any page as a paste and copy its link.",
   "license": "AGPL-3.0-only",

@@ -60,9 +60,20 @@ function cookieNames(header: string | null) {
     .filter(Boolean)
 }
 
+// Seconds a CDN may keep answering with an expired copy while it fetches a fresh one. A Cloudflare
+// location runs many cache servers, and each can keep its own copy, so a visitor can land on one
+// whose copy expired long ago. Serving that copy at once and refreshing it in the background keeps
+// the visit fast. Writes purge every copy (lib/edge-cache-purge.ts), so this only lengthens how
+// long a missed purge can show, by one visit after the TTL.
+const STALE_WHILE_REVALIDATE = 86_400
+
 // The header that lets a CDN keep a response for `ttl` seconds, or none when caching is off.
 export function cdnCacheHeaders(ttl: number): Record<string, string> {
-  return ttl > 0 ? { [CDN_CACHE_HEADER]: `max-age=${ttl}`, [EDGE_MARK_HEADER]: "1" } : {}
+  if (ttl <= 0) return {}
+  return {
+    [CDN_CACHE_HEADER]: `max-age=${ttl}, stale-while-revalidate=${STALE_WHILE_REVALIDATE}`,
+    [EDGE_MARK_HEADER]: "1",
+  }
 }
 
 type CacheableRequest = {

@@ -53,6 +53,21 @@ export function isPasteScreen(pathname: string) {
   return /^\/pastes\/[^/]+/.test(pathname)
 }
 
+// Normalizes the dev UI stress route (`/dev/ui-stress/<dataset>/<screen>`) to the app path it
+// previews so shell layout checks behave identically there.
+export function normalizeAppPath(pathname: string) {
+  if (!pathname.startsWith("/dev/ui-stress/")) return pathname
+  const screen = pathname.split("/").at(-1)
+  return screen === "editor" ? "/new" : `/${screen}`
+}
+
+// Routes that render their own desktop top bar inside the page so their title and action buttons
+// are server-rendered instead of portaled after hydration.
+export function hasPageTopBar(pathname: string) {
+  const normalized = normalizeAppPath(pathname)
+  return normalized === "/new" || isPasteScreen(normalized)
+}
+
 // Mobile screens that draw their own header (New paste, Paste detail) and take over the bottom of
 // the screen with their own actions, per the Paper mobile artboards. Every screen with the tab bar
 // keeps the top bar, so search and notifications are always one tap away.

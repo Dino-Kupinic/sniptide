@@ -12,9 +12,9 @@ import { matchesCombo, shortcut } from "@/lib/shortcuts"
 import type { ViewerSummary } from "@/lib/viewer"
 import { LiveUpdates } from "./live-updates"
 import { MobileTopBar } from "./mobile-top-bar"
-import { mobileChrome } from "./nav-config"
+import { hasPageTopBar, mobileChrome } from "./nav-config"
 import { NotificationsProvider } from "./notifications-menu"
-import { HeaderSlotsProvider } from "./page-header"
+import { DesktopHeaderProvider, HeaderSlotsProvider, type PageTopBarProps } from "./page-header"
 import { type ShellData, ShellDataProvider } from "./shell-data"
 import { Sidebar, type SidebarProps } from "./sidebar"
 import {
@@ -58,6 +58,25 @@ export function useSidebarState() {
   const state = React.useContext(SidebarStateContext)
   if (!state) throw new Error("useSidebarState must be used inside AppShell")
   return useStore(state)
+}
+
+// Stable module-scope renderer so DesktopHeaderProvider keeps a fixed component identity while
+// reading live sidebar state from AppShell contexts.
+function AppTopBar({ title, actions }: PageTopBarProps) {
+  const layout = useSidebarState()
+  const update = useSidebarUpdate()
+  const toggleSidebar = React.useCallback(
+    () => update((state) => ({ ...state, collapsed: !state.collapsed })),
+    [update],
+  )
+  return (
+    <TopBar
+      onToggleSidebar={toggleSidebar}
+      sidebarOpen={!layout.collapsed}
+      title={title}
+      actions={actions}
+    />
+  )
 }
 
 export function AppShell({
@@ -167,110 +186,114 @@ export function AppShell({
           <ShellDataProvider data={data}>
             <TooltipProvider delay={300}>
               <HeaderSlotsProvider>
-                <NotificationsProvider>
-                  <ShortcutsProvider>
-                    <CommandMenuProvider>
-                      <TourProvider autoStart={tour} onBeforeStart={showSidebar}>
-                        <a
-                          href="#main-content"
-                          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground focus:ring-2 focus:ring-ring"
-                        >
-                          {t("skipToMain")}
-                        </a>
-                        <div className="flex min-h-svh bg-background has-data-grouped:max-lg:bg-grouped lg:bg-sidebar">
-                          <aside
-                            aria-label={t("sidebar")}
-                            style={{ width }}
-                            className={cn(
-                              "sticky top-0 hidden h-svh shrink-0 lg:block",
-                              layout.collapsed && "lg:hidden",
-                              dragWidth !== null && "select-none",
-                            )}
+                <DesktopHeaderProvider renderer={AppTopBar}>
+                  <NotificationsProvider>
+                    <ShortcutsProvider>
+                      <CommandMenuProvider>
+                        <TourProvider autoStart={tour} onBeforeStart={showSidebar}>
+                          <a
+                            href="#main-content"
+                            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground focus:ring-2 focus:ring-ring"
                           >
-                            <div
+                            {t("skipToMain")}
+                          </a>
+                          <div className="flex min-h-svh bg-background has-data-grouped:max-lg:bg-grouped lg:bg-sidebar">
+                            <aside
+                              aria-label={t("sidebar")}
+                              style={{ width }}
                               className={cn(
-                                "h-full overflow-hidden transition-opacity",
-                                releaseToCollapse && "opacity-50",
+                                "sticky top-0 hidden h-svh shrink-0 lg:block",
+                                layout.collapsed && "lg:hidden",
+                                dragWidth !== null && "select-none",
                               )}
                             >
-                              <Sidebar
-                                {...sidebarProps}
-                                closed={layout.closed}
-                                sectionOrder={layout.sectionOrder}
-                                collectionOrder={layout.collectionOrder}
-                                onReorderSections={(sectionOrder) =>
-                                  update((state) => ({ ...state, sectionOrder }))
-                                }
-                                onReorderCollections={(collectionOrder) =>
-                                  update((state) => ({ ...state, collectionOrder }))
-                                }
-                                onToggleSection={toggleSection}
-                                onToggleSidebar={toggleSidebar}
-                                shape={layout.shape}
-                                onShape={setShape}
-                                views={layout.views}
-                                onChangeViews={(views) => {
-                                  const refetch =
-                                    JSON.stringify(views.pastes) !==
-                                      JSON.stringify(layout.views.pastes) ||
-                                    JSON.stringify(views.starred) !==
-                                      JSON.stringify(layout.views.starred)
-                                  // Write the cookie before refreshing, so the server lists what the filter
-                                  // asks for.
-                                  update((state) => ({ ...state, views }))
-                                  if (refetch) router.refresh()
+                              <div
+                                className={cn(
+                                  "h-full overflow-hidden transition-opacity",
+                                  releaseToCollapse && "opacity-50",
+                                )}
+                              >
+                                <Sidebar
+                                  {...sidebarProps}
+                                  closed={layout.closed}
+                                  sectionOrder={layout.sectionOrder}
+                                  collectionOrder={layout.collectionOrder}
+                                  onReorderSections={(sectionOrder) =>
+                                    update((state) => ({ ...state, sectionOrder }))
+                                  }
+                                  onReorderCollections={(collectionOrder) =>
+                                    update((state) => ({ ...state, collectionOrder }))
+                                  }
+                                  onToggleSection={toggleSection}
+                                  onToggleSidebar={toggleSidebar}
+                                  shape={layout.shape}
+                                  onShape={setShape}
+                                  views={layout.views}
+                                  onChangeViews={(views) => {
+                                    const refetch =
+                                      JSON.stringify(views.pastes) !==
+                                        JSON.stringify(layout.views.pastes) ||
+                                      JSON.stringify(views.starred) !==
+                                        JSON.stringify(layout.views.starred)
+                                    // Write the cookie before refreshing, so the server lists what the filter
+                                    // asks for.
+                                    update((state) => ({ ...state, views }))
+                                    if (refetch) router.refresh()
+                                  }}
+                                />
+                              </div>
+                              <ResizeHandle
+                                width={width}
+                                settledWidth={settledWidth}
+                                maxWidth={maxWidth ?? settledWidth}
+                                onDrag={setDragWidth}
+                                onRelease={(next) => {
+                                  setDragWidth(null)
+                                  if (next < SIDEBAR_MIN_WIDTH) {
+                                    // Collapse like the header button does, and come back at the last good width.
+                                    update((state) => ({ ...state, collapsed: true }))
+                                  } else {
+                                    update((state) => ({ ...state, width: next }))
+                                  }
                                 }}
                               />
-                            </div>
-                            <ResizeHandle
-                              width={width}
-                              settledWidth={settledWidth}
-                              maxWidth={maxWidth ?? settledWidth}
-                              onDrag={setDragWidth}
-                              onRelease={(next) => {
-                                setDragWidth(null)
-                                if (next < SIDEBAR_MIN_WIDTH) {
-                                  // Collapse like the header button does, and come back at the last good width.
-                                  update((state) => ({ ...state, collapsed: true }))
-                                } else {
-                                  update((state) => ({ ...state, width: next }))
-                                }
-                              }}
-                            />
-                          </aside>
+                            </aside>
 
-                          <div
-                            className={cn(
-                              "flex min-w-0 flex-1 flex-col bg-background has-data-grouped:max-lg:bg-grouped lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border",
-                              layout.collapsed && "lg:ml-2",
-                            )}
-                          >
-                            <TopBar
-                              onToggleSidebar={toggleSidebar}
-                              sidebarOpen={!layout.collapsed}
-                            />
-                            {chrome.topBar ? <MobileTopBar viewer={sidebarProps.viewer} /> : null}
-                            <main
-                              id="main-content"
-                              tabIndex={-1}
+                            <div
                               className={cn(
-                                "flex-1",
-                                chrome.tabBar &&
-                                  "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
+                                "flex min-w-0 flex-1 flex-col bg-background has-data-grouped:max-lg:bg-grouped lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border",
+                                layout.collapsed && "lg:ml-2",
                               )}
                             >
-                              {children}
-                            </main>
-                          </div>
+                              {hasPageTopBar(pathname) ? null : (
+                                <TopBar
+                                  onToggleSidebar={toggleSidebar}
+                                  sidebarOpen={!layout.collapsed}
+                                />
+                              )}
+                              {chrome.topBar ? <MobileTopBar viewer={sidebarProps.viewer} /> : null}
+                              <main
+                                id="main-content"
+                                tabIndex={-1}
+                                className={cn(
+                                  "flex flex-1 flex-col",
+                                  chrome.tabBar &&
+                                    "pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0",
+                                )}
+                              >
+                                {children}
+                              </main>
+                            </div>
 
-                          {chrome.tabBar ? <TabBar /> : null}
-                        </div>
-                        {/* The demo's visitors share one guest account, so they don't follow its changes. */}
-                        {demo ? null : <LiveUpdates />}
-                      </TourProvider>
-                    </CommandMenuProvider>
-                  </ShortcutsProvider>
-                </NotificationsProvider>
+                            {chrome.tabBar ? <TabBar /> : null}
+                          </div>
+                          {/* The demo's visitors share one guest account, so they don't follow its changes. */}
+                          {demo ? null : <LiveUpdates />}
+                        </TourProvider>
+                      </CommandMenuProvider>
+                    </ShortcutsProvider>
+                  </NotificationsProvider>
+                </DesktopHeaderProvider>
               </HeaderSlotsProvider>
             </TooltipProvider>
           </ShellDataProvider>

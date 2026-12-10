@@ -69,7 +69,7 @@ import {
   SidePanelToggle,
 } from "@/components/paste/side-panel"
 import { useEditorHistory } from "@/components/paste/use-editor-history"
-import { HeaderActions, HeaderTitle } from "@/components/shell/page-header"
+import { PageTopBar } from "@/components/shell/page-header"
 import { ShortcutKeys } from "@/components/shortcuts/shortcut-keys"
 import { useSiteHost } from "@/components/site-host"
 import { showUndo } from "@/components/undo-toast"
@@ -1155,424 +1155,418 @@ export function PasteEditor({
   const heading = editing ? t("editPaste") : t("newPaste")
 
   return (
-    <form
-      ref={formRef}
-      id={formId}
-      onSubmit={(event) => {
-        event.preventDefault()
-        submit()
-      }}
-      className="@container/editor flex min-h-svh flex-col lg:min-h-0 lg:gap-5 lg:p-7"
-    >
-      {/* Mobile header from the Paper "New paste" artboard */}
-      <GroupedCanvas />
-      <div className="sticky top-0 z-20 box-content flex min-h-[52px] flex-wrap items-center gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:order-first lg:hidden">
-        {editing ? (
+    <>
+      <PageTopBar
+        title={
+          <>
+            {heading}
+            {editing ? <AutosaveStatus state={state} className="hidden lg:inline" /> : null}
+          </>
+        }
+        actions={
+          <>
+            {editing || guest ? null : (
+              <Button
+                variant="destructive"
+                size="lg"
+                render={<Link href={cancelHref} onClick={discardAndLeave} />}
+                nativeButton={false}
+              >
+                {t("discard")}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              aria-pressed={preview}
+              onClick={() => setPreview((value) => !value)}
+            >
+              <EyeIcon />
+              {preview ? t("edit") : t("preview")}
+            </Button>
+            <Button type="submit" form={formId} size="lg" loading={pending} className="gap-2">
+              {editing
+                ? t("done")
+                : guest
+                  ? t("signInToShare")
+                  : pending
+                    ? t("saving")
+                    : t("createPaste")}
+              <ShortcutKeys
+                id="submit"
+                className="bg-primary-foreground/20 text-primary-foreground"
+              />
+            </Button>
+          </>
+        }
+      />
+      <form
+        ref={formRef}
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
+        className={cn(
+          "@container/editor flex min-h-svh flex-col lg:min-h-0 lg:gap-5 lg:p-7",
+          guest && "mx-auto w-full max-w-[1440px]",
+        )}
+      >
+        {/* Mobile header from the Paper "New paste" artboard */}
+        <GroupedCanvas />
+        <div className="sticky top-0 z-20 box-content flex min-h-[52px] flex-wrap items-center gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:order-first lg:hidden">
+          {editing ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xl"
+              aria-label={t("backToPaste")}
+              onClick={() => void finish()}
+              className="w-10 px-0"
+            >
+              <ChevronLeftIcon className="size-5" />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="xl"
+              render={<Link href={cancelHref} onClick={guest ? undefined : discardAndLeave} />}
+              nativeButton={false}
+              className="px-2 text-[17px] font-normal text-link"
+            >
+              {t("cancel")}
+            </Button>
+          )}
+          <h1 className="order-first min-w-0 flex-1 basis-full truncate text-center text-[17px] leading-[22px] font-semibold @min-[20rem]/editor:order-none @min-[20rem]/editor:basis-0">
+            {heading}
+          </h1>
           <Button
             type="button"
             variant="ghost"
             size="xl"
-            aria-label={t("backToPaste")}
-            onClick={() => void finish()}
-            className="w-10 px-0"
+            onClick={() => setPreview((value) => !value)}
+            aria-pressed={preview}
+            className={cn("px-2 text-[17px] font-normal text-link", preview && "font-semibold")}
           >
-            <ChevronLeftIcon className="size-5" />
+            {preview ? t("edit") : t("preview")}
           </Button>
-        ) : (
-          <Button
-            variant="ghost"
-            size="xl"
-            render={<Link href={cancelHref} onClick={guest ? undefined : discardAndLeave} />}
-            nativeButton={false}
-            className="px-2 text-[17px] font-normal text-link"
-          >
-            {t("cancel")}
-          </Button>
-        )}
-        <h1 className="order-first min-w-0 flex-1 basis-full truncate text-center text-[17px] leading-[22px] font-semibold @min-[20rem]/editor:order-none @min-[20rem]/editor:basis-0">
-          {heading}
-        </h1>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xl"
-          onClick={() => setPreview((value) => !value)}
-          aria-pressed={preview}
-          className={cn("px-2 text-[17px] font-normal text-link", preview && "font-semibold")}
-        >
-          {preview ? t("edit") : t("preview")}
-        </Button>
-      </div>
-      <h1 className="sr-only max-lg:hidden">{heading}</h1>
-
-      <HeaderTitle>
-        {heading}
-        {editing ? <AutosaveStatus state={state} className="hidden lg:inline" /> : null}
-      </HeaderTitle>
-      <HeaderActions>
-        {editing || guest ? null : (
-          <Button
-            variant="destructive"
-            size="lg"
-            render={<Link href={cancelHref} onClick={discardAndLeave} />}
-            nativeButton={false}
-          >
-            {t("discard")}
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          aria-pressed={preview}
-          onClick={() => setPreview((value) => !value)}
-        >
-          <EyeIcon />
-          {preview ? t("edit") : t("preview")}
-        </Button>
-        <Button type="submit" form={formId} size="lg" loading={pending} className="gap-2">
-          {editing
-            ? t("done")
-            : guest
-              ? t("signInToShare")
-              : pending
-                ? t("saving")
-                : t("createPaste")}
-          <ShortcutKeys id="submit" className="bg-primary-foreground/20 text-primary-foreground" />
-        </Button>
-      </HeaderActions>
-
-      {/* On phones the title and description open the code card, like the first rows of a panel. */}
-      <div className="mx-4 mt-2 flex min-w-0 flex-col gap-0.5 rounded-t-lg border-b border-border bg-card px-4 py-3 lg:m-0 lg:gap-1.5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
-        <textarea
-          ref={titleRef}
-          aria-label={t("title")}
-          rows={1}
-          value={title}
-          // A title is one line: Enter moves on to the description and pasted breaks become spaces.
-          onChange={(event) => {
-            automatic.current.title = false
-            setTitle(event.target.value.replace(/\r?\n/g, " "))
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-            event.preventDefault()
-            event.currentTarget.form?.querySelector<HTMLInputElement>("[data-description]")?.focus()
-          }}
-          placeholder={t("untitledPaste")}
-          maxLength={120}
-          required
-          className="block w-full resize-none overflow-hidden bg-transparent text-[17px] leading-[22px] caret-highlight outline-none placeholder:text-muted-foreground lg:font-heading lg:text-[32px] lg:leading-[38px] lg:font-bold lg:tracking-[-0.02em] lg:placeholder:text-muted-foreground/50"
-        />
-        <input
-          data-description=""
-          aria-label={t("description")}
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder={t("addADescriptionOptional")}
-          maxLength={280}
-          className="w-full bg-transparent text-[15px] leading-5 text-muted-foreground outline-none placeholder:text-muted-foreground/70 focus:text-foreground lg:text-sm lg:leading-5 lg:text-foreground lg:placeholder:text-muted-foreground"
-        />
-      </div>
-
-      {/* Status and notices sit above the phone's title card, so they never split it from the code. */}
-      <div className="flex flex-col gap-3 empty:hidden max-lg:order-first max-lg:pb-2 lg:contents">
-        {editing ? <AutosaveStatus state={state} className="px-4 lg:hidden" /> : null}
-
-        {state.kind === "conflict" ? (
-          <ConflictBanner onLoadLatest={() => void loadLatest()} onKeepMine={keepMine} />
-        ) : changedElsewhere ? (
-          <DraftNotice
-            message={t("thisPasteWasJustSavedIn")}
-            actions={[{ label: t("loadLatest"), onClick: () => void loadLatest(), primary: true }]}
-          />
-        ) : null}
-
-        {draftNotice?.kind === "restored" ? (
-          <DraftNotice
-            message={t("restoredTheChangesYouHadnT")}
-            actions={[
-              {
-                label: t("undo"),
-                onClick: () => {
-                  applyValue({ ...initialValue, automatic: initialAutomatic })
-                  setDraftNotice(null)
-                },
-              },
-              { label: t("dismiss"), onClick: () => setDraftNotice(null), primary: true },
-            ]}
-          />
-        ) : null}
-
-        {draftNotice?.kind === "choose" && draft ? (
-          <DraftNotice
-            message={t("draftKept", { savedAt: formatDateTime(draftNotice.savedAt, locale) })}
-            actions={[
-              {
-                label: t("discardDraft"),
-                onClick: () => {
-                  void discardDraft()
-                  setDraftNotice(null)
-                  setDraftReady(true)
-                },
-              },
-              {
-                label: t("restoreDraft"),
-                primary: true,
-                onClick: () => {
-                  applyValue(draft.value)
-                  setDraftNotice({ kind: "restored" })
-                  setDraftReady(true)
-                },
-              },
-            ]}
-          />
-        ) : null}
-
-        <FormError message={error} className="mx-4 lg:mx-0" />
-      </div>
-
-      <SidePanelProvider>
-        <div className="flex flex-1 flex-col gap-5 lg:flex-row lg:items-start">
-          <div className="overflow-hidden mx-4 flex min-h-[260px] min-w-0 flex-1 flex-col rounded-b-lg bg-card lg:mx-0 lg:min-h-[548px] lg:rounded-lg lg:border lg:border-border lg:bg-transparent">
-            <FileTabs
-              files={files}
-              panelId={filePanelId}
-              activeId={active?.id}
-              onSelect={setActiveId}
-              onRename={(id, name) => {
-                if (files.find((file) => file.id === id)?.name === name) return
-                automatic.current.filenames.delete(id)
-                updateFiles(files.map((file) => (file.id === id ? { ...file, name } : file)))
-              }}
-              onRemove={removeFile}
-              onAdd={addFile}
-              onChangeLanguage={() => setLanguageOpen(true)}
-              trailing={sharedEdit ? undefined : <SidePanelToggle />}
-            />
-
-            <div
-              id={filePanelId}
-              role="tabpanel"
-              aria-labelledby={`${filePanelId}-tab-${files.findIndex((file) => file.id === active?.id)}`}
-              className="flex flex-1 flex-col"
-            >
-              {preview ? (
-                isMarkdownLanguage(language.id) ? (
-                  <MarkdownBlock
-                    content={active?.content ?? ""}
-                    className="flex-1 bg-card lg:bg-background"
-                  />
-                ) : (
-                  <CodeBlock
-                    content={active?.content || " "}
-                    highlighted={previewLines}
-                    lineNumbers={lineNumbers}
-                    className="flex-1 bg-card lg:bg-muted lg:dark:bg-sidebar"
-                  />
-                )
-              ) : (
-                <div className="group/code flex flex-1 gap-[18px] overflow-auto bg-card p-4 font-mono text-[13px] leading-[22px] lg:bg-muted lg:dark:bg-sidebar">
-                  {lineNumbers && !plainEditor ? (
-                    <div
-                      aria-hidden="true"
-                      style={{ minWidth: `${String(lineCount).length}ch` }}
-                      className="shrink-0 text-right text-muted-foreground tabular-nums select-none"
-                    >
-                      {Array.from({ length: lineCount }, (_, index) => (
-                        <div
-                          key={index}
-                          className={cn(
-                            index + 1 === cursor.line && "group-focus-within/code:text-foreground",
-                          )}
-                        >
-                          {index + 1}
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  <HighlightedTextarea
-                    aria-label={t("contentsOf", { name: active?.name ?? t("file") })}
-                    onBlur={() => {
-                      exitOnTab.current = false
-                    }}
-                    lines={lines}
-                    plain={plainEditor}
-                    activeLine={cursor.line}
-                    value={active?.content ?? ""}
-                    ref={bindTextarea}
-                    onChange={(event) => {
-                      const textarea = event.target
-                      if (active) {
-                        history.edit(
-                          active.id,
-                          active.content,
-                          snapshotOf(textarea),
-                          editKind((event.nativeEvent as InputEvent).inputType),
-                        )
-                      }
-                      updateActive({ content: textarea.value })
-                      trackCursor(textarea)
-                    }}
-                    onSelect={(event) => {
-                      if (active) history.moveCaret(active.id, snapshotOf(event.currentTarget))
-                      trackCursor(event.currentTarget)
-                    }}
-                    onKeyDown={onEditorKeyDown}
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                    placeholder={t("pasteOrTypeCode")}
-                    rows={plainEditor ? 12 : Math.max(lineCount, 12)}
-                    wrap="off"
-                    metricsClassName="text-base leading-[22px] lg:text-[13px] lg:leading-[22px]"
-                  />
-                </div>
-              )}
-            </div>
-
-            {secret ? (
-              <p
-                role="status"
-                className="border-t border-primary bg-primary/5 px-4 py-2 text-xs text-link"
-              >
-                {visibility === "private"
-                  ? t.rich("secretWarningPrivate", {
-                      line: secret.line,
-                      file: secret.file,
-                      name: secret.name,
-                      link: (chunks) => (
-                        <a
-                          href="/secrets"
-                          target="_blank"
-                          rel="noopener"
-                          className="font-medium underline underline-offset-2"
-                        >
-                          {chunks}
-                        </a>
-                      ),
-                    })
-                  : t(visibility === "public" ? "secretWarningPublic" : "secretWarningUnlisted", {
-                      line: secret.line,
-                      file: secret.file,
-                      name: secret.name,
-                    })}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-              <LanguagePicker
-                value={language.id}
-                onValueChange={(id) => {
-                  if (active)
-                    updateActive({ name: renameForLanguage(active.name, getLanguage(id)) })
-                }}
-                side="top"
-                open={languageOpen}
-                onOpenChange={setLanguageOpen}
-                aria-label={t("languageName", { name: language.name })}
-                className="rounded-md -my-1.5 -ml-1.5 flex h-10 items-center gap-2 px-1.5 outline-none lg:my-0 lg:h-auto lg:py-0.5 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted"
-              >
-                <LanguageIcon language={language.id} />
-                <span className="font-medium text-foreground">{language.name}</span>
-                <ChevronDownIcon className="size-3" />
-              </LanguagePicker>
-              <span className="tabular-nums">
-                {t("cursorPosition", { line: cursor.line, column: cursor.column })} ·{" "}
-                {t("fileCount", { count: files.length })} · {formatBytes(totalBytes, locale)}
-              </span>
-            </div>
-          </div>
-
-          {sharedEdit ? null : (
-            <SidePanel
-              label={t("options")}
-              sections={panelSections}
-              // A claimed draft with a password opens Protection, where it is typed again.
-              defaultOpen={claim ? ["access", "protection"] : ["access"]}
-            />
-          )}
         </div>
-      </SidePanelProvider>
+        <h1 className="sr-only max-lg:hidden">{heading}</h1>
 
-      {/* The phone's settings: the common ones as rows, the rest behind More options. */}
-      {sharedEdit ? null : (
-        <div className="mx-4 mt-7 flex flex-col gap-7 lg:hidden">
-          <div className={cn(groupedPanelClass, "pl-4")}>
-            <div className={groupedSettingRowClass}>
-              <span className="flex-1">{t("visibility")}</span>
-              <DropdownMenu>
-                <DropdownMenuTrigger aria-label={t("visibility")} className={phoneValueClass}>
-                  <span className="truncate">{t("visibilityValue", { value: visibility })}</span>
-                  <GroupedChevron />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {visibilityOptions
-                    // A public listing would show an encrypted paste without its key.
-                    .filter((option) => !(encrypted && option.value === "public"))
-                    .map((option) => (
-                      <DropdownMenuItem
-                        key={option.value}
-                        className="h-10"
-                        onClick={() => {
-                          automatic.current.visibility = false
-                          setVisibility(option.value)
-                        }}
+        {/* On phones the title and description open the code card, like the first rows of a panel. */}
+        <div className="mx-4 mt-2 flex min-w-0 flex-col gap-0.5 rounded-t-lg border-b border-border bg-card px-4 py-3 lg:m-0 lg:gap-1.5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
+          <textarea
+            ref={titleRef}
+            aria-label={t("title")}
+            rows={1}
+            value={title}
+            // A title is one line: Enter moves on to the description and pasted breaks become spaces.
+            onChange={(event) => {
+              automatic.current.title = false
+              setTitle(event.target.value.replace(/\r?\n/g, " "))
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+              event.preventDefault()
+              event.currentTarget.form
+                ?.querySelector<HTMLInputElement>("[data-description]")
+                ?.focus()
+            }}
+            placeholder={t("untitledPaste")}
+            maxLength={120}
+            required
+            className="block w-full resize-none overflow-hidden bg-transparent text-[17px] leading-[22px] caret-highlight outline-none placeholder:text-muted-foreground lg:font-heading lg:text-[32px] lg:leading-[38px] lg:font-bold lg:tracking-[-0.02em] lg:placeholder:text-muted-foreground/50"
+          />
+          <input
+            data-description=""
+            aria-label={t("description")}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder={t("addADescriptionOptional")}
+            maxLength={280}
+            className="w-full bg-transparent text-[15px] leading-5 text-muted-foreground outline-none placeholder:text-muted-foreground/70 focus:text-foreground lg:text-sm lg:leading-5 lg:text-foreground lg:placeholder:text-muted-foreground"
+          />
+        </div>
+
+        {/* Status and notices sit above the phone's title card, so they never split it from the code. */}
+        <div className="flex flex-col gap-3 empty:hidden max-lg:order-first max-lg:pb-2 lg:contents">
+          {editing ? <AutosaveStatus state={state} className="px-4 lg:hidden" /> : null}
+
+          {state.kind === "conflict" ? (
+            <ConflictBanner onLoadLatest={() => void loadLatest()} onKeepMine={keepMine} />
+          ) : changedElsewhere ? (
+            <DraftNotice
+              message={t("thisPasteWasJustSavedIn")}
+              actions={[
+                { label: t("loadLatest"), onClick: () => void loadLatest(), primary: true },
+              ]}
+            />
+          ) : null}
+
+          {draftNotice?.kind === "restored" ? (
+            <DraftNotice
+              message={t("restoredTheChangesYouHadnT")}
+              actions={[
+                {
+                  label: t("undo"),
+                  onClick: () => {
+                    applyValue({ ...initialValue, automatic: initialAutomatic })
+                    setDraftNotice(null)
+                  },
+                },
+                { label: t("dismiss"), onClick: () => setDraftNotice(null), primary: true },
+              ]}
+            />
+          ) : null}
+
+          {draftNotice?.kind === "choose" && draft ? (
+            <DraftNotice
+              message={t("draftKept", { savedAt: formatDateTime(draftNotice.savedAt, locale) })}
+              actions={[
+                {
+                  label: t("discardDraft"),
+                  onClick: () => {
+                    void discardDraft()
+                    setDraftNotice(null)
+                    setDraftReady(true)
+                  },
+                },
+                {
+                  label: t("restoreDraft"),
+                  primary: true,
+                  onClick: () => {
+                    applyValue(draft.value)
+                    setDraftNotice({ kind: "restored" })
+                    setDraftReady(true)
+                  },
+                },
+              ]}
+            />
+          ) : null}
+
+          <FormError message={error} className="mx-4 lg:mx-0" />
+        </div>
+
+        <SidePanelProvider>
+          <div className="flex flex-1 flex-col gap-5 lg:flex-row lg:items-start">
+            <div className="overflow-hidden mx-4 flex min-h-[260px] min-w-0 flex-1 flex-col rounded-b-lg bg-card lg:mx-0 lg:min-h-[548px] lg:rounded-lg lg:border lg:border-border lg:bg-transparent">
+              <FileTabs
+                files={files}
+                panelId={filePanelId}
+                activeId={active?.id}
+                onSelect={setActiveId}
+                onRename={(id, name) => {
+                  if (files.find((file) => file.id === id)?.name === name) return
+                  automatic.current.filenames.delete(id)
+                  updateFiles(files.map((file) => (file.id === id ? { ...file, name } : file)))
+                }}
+                onRemove={removeFile}
+                onAdd={addFile}
+                onChangeLanguage={() => setLanguageOpen(true)}
+                trailing={sharedEdit ? undefined : <SidePanelToggle />}
+              />
+
+              <div
+                id={filePanelId}
+                role="tabpanel"
+                aria-labelledby={`${filePanelId}-tab-${files.findIndex((file) => file.id === active?.id)}`}
+                className="flex flex-1 flex-col"
+              >
+                {preview ? (
+                  isMarkdownLanguage(language.id) ? (
+                    <MarkdownBlock
+                      content={active?.content ?? ""}
+                      className="flex-1 bg-card lg:bg-background"
+                    />
+                  ) : (
+                    <CodeBlock
+                      content={active?.content || " "}
+                      highlighted={previewLines}
+                      lineNumbers={lineNumbers}
+                      className="flex-1 bg-card lg:bg-muted lg:dark:bg-sidebar"
+                    />
+                  )
+                ) : (
+                  <div className="group/code flex flex-1 gap-[18px] overflow-auto bg-card p-4 font-mono text-[13px] leading-[22px] lg:bg-muted lg:dark:bg-sidebar">
+                    {lineNumbers && !plainEditor ? (
+                      <div
+                        aria-hidden="true"
+                        style={{ minWidth: `${String(lineCount).length}ch` }}
+                        className="shrink-0 text-right text-muted-foreground tabular-nums select-none"
                       >
-                        {t("visibilityValue", { value: option.value })}
-                        {option.value === visibility ? (
-                          <CheckIcon className="ml-auto text-foreground!" />
-                        ) : null}
-                      </DropdownMenuItem>
-                    ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                        {Array.from({ length: lineCount }, (_, index) => (
+                          <div
+                            key={index}
+                            className={cn(
+                              index + 1 === cursor.line &&
+                                "group-focus-within/code:text-foreground",
+                            )}
+                          >
+                            {index + 1}
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                    <HighlightedTextarea
+                      aria-label={t("contentsOf", { name: active?.name ?? t("file") })}
+                      onBlur={() => {
+                        exitOnTab.current = false
+                      }}
+                      lines={lines}
+                      plain={plainEditor}
+                      activeLine={cursor.line}
+                      value={active?.content ?? ""}
+                      ref={bindTextarea}
+                      onChange={(event) => {
+                        const textarea = event.target
+                        if (active) {
+                          history.edit(
+                            active.id,
+                            active.content,
+                            snapshotOf(textarea),
+                            editKind((event.nativeEvent as InputEvent).inputType),
+                          )
+                        }
+                        updateActive({ content: textarea.value })
+                        trackCursor(textarea)
+                      }}
+                      onSelect={(event) => {
+                        if (active) history.moveCaret(active.id, snapshotOf(event.currentTarget))
+                        trackCursor(event.currentTarget)
+                      }}
+                      onKeyDown={onEditorKeyDown}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      placeholder={t("pasteOrTypeCode")}
+                      rows={plainEditor ? 12 : Math.max(lineCount, 12)}
+                      wrap="off"
+                      metricsClassName="text-base leading-[22px] lg:text-[13px] lg:leading-[22px]"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {secret ? (
+                <p
+                  role="status"
+                  className="border-t border-primary bg-primary/5 px-4 py-2 text-xs text-link"
+                >
+                  {visibility === "private"
+                    ? t.rich("secretWarningPrivate", {
+                        line: secret.line,
+                        file: secret.file,
+                        name: secret.name,
+                        link: (chunks) => (
+                          <a
+                            href="/secrets"
+                            target="_blank"
+                            rel="noopener"
+                            className="font-medium underline underline-offset-2"
+                          >
+                            {chunks}
+                          </a>
+                        ),
+                      })
+                    : t(visibility === "public" ? "secretWarningPublic" : "secretWarningUnlisted", {
+                        line: secret.line,
+                        file: secret.file,
+                        name: secret.name,
+                      })}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
+                <LanguagePicker
+                  value={language.id}
+                  onValueChange={(id) => {
+                    if (active)
+                      updateActive({ name: renameForLanguage(active.name, getLanguage(id)) })
+                  }}
+                  side="top"
+                  open={languageOpen}
+                  onOpenChange={setLanguageOpen}
+                  aria-label={t("languageName", { name: language.name })}
+                  className="rounded-md -my-1.5 -ml-1.5 flex h-10 items-center gap-2 px-1.5 outline-none lg:my-0 lg:h-auto lg:py-0.5 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted"
+                >
+                  <LanguageIcon language={language.id} />
+                  <span className="font-medium text-foreground">{language.name}</span>
+                  <ChevronDownIcon className="size-3" />
+                </LanguagePicker>
+                <span className="tabular-nums">
+                  {t("cursorPosition", { line: cursor.line, column: cursor.column })} ·{" "}
+                  {t("fileCount", { count: files.length })} · {formatBytes(totalBytes, locale)}
+                </span>
+              </div>
             </div>
-            <div className={groupedSettingRowClass}>
-              <span className="flex-1">{t("expires")}</span>
-              <DropdownMenu>
-                <DropdownMenuTrigger aria-label={t("expires")} className={phoneValueClass}>
-                  <span className="truncate">
-                    {draftExpiry === "keep"
-                      ? (expiryLabel ?? t("keep"))
-                      : t("expiryLong", { value: expiry })}
-                  </span>
-                  <GroupedChevron />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {[
-                    ...(expiryLabel ? (["keep"] as const) : []),
-                    ...expiryOptions.map((o) => o.value),
-                  ].map((value) => (
-                    <DropdownMenuItem key={value} className="h-10" onClick={() => setExpiry(value)}>
-                      {value === "keep" ? t("keep") : t("expiryLong", { value })}
-                      {value === expiry ? <CheckIcon className="ml-auto text-foreground!" /> : null}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            {collections.length > 0 ? (
+
+            {sharedEdit ? null : (
+              <SidePanel
+                label={t("options")}
+                sections={panelSections}
+                // A claimed draft with a password opens Protection, where it is typed again.
+                defaultOpen={claim ? ["access", "protection"] : ["access"]}
+              />
+            )}
+          </div>
+        </SidePanelProvider>
+
+        {/* The phone's settings: the common ones as rows, the rest behind More options. */}
+        {sharedEdit ? null : (
+          <div className="mx-4 mt-7 flex flex-col gap-7 lg:hidden">
+            <div className={cn(groupedPanelClass, "pl-4")}>
               <div className={groupedSettingRowClass}>
-                <span className="flex-1">{t("collection")}</span>
+                <span className="flex-1">{t("visibility")}</span>
                 <DropdownMenu>
-                  <DropdownMenuTrigger aria-label={t("collection")} className={phoneValueClass}>
+                  <DropdownMenuTrigger aria-label={t("visibility")} className={phoneValueClass}>
+                    <span className="truncate">{t("visibilityValue", { value: visibility })}</span>
+                    <GroupedChevron />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {visibilityOptions
+                      // A public listing would show an encrypted paste without its key.
+                      .filter((option) => !(encrypted && option.value === "public"))
+                      .map((option) => (
+                        <DropdownMenuItem
+                          key={option.value}
+                          className="h-10"
+                          onClick={() => {
+                            automatic.current.visibility = false
+                            setVisibility(option.value)
+                          }}
+                        >
+                          {t("visibilityValue", { value: option.value })}
+                          {option.value === visibility ? (
+                            <CheckIcon className="ml-auto text-foreground!" />
+                          ) : null}
+                        </DropdownMenuItem>
+                      ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <div className={groupedSettingRowClass}>
+                <span className="flex-1">{t("expires")}</span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger aria-label={t("expires")} className={phoneValueClass}>
                     <span className="truncate">
-                      {collections.find((item) => item.slug === collection)?.name ??
-                        t("noCollection")}
+                      {draftExpiry === "keep"
+                        ? (expiryLabel ?? t("keep"))
+                        : t("expiryLong", { value: expiry })}
                     </span>
                     <GroupedChevron />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {[null, ...collections.map((item) => item.slug)].map((value) => (
+                    {[
+                      ...(expiryLabel ? (["keep"] as const) : []),
+                      ...expiryOptions.map((o) => o.value),
+                    ].map((value) => (
                       <DropdownMenuItem
-                        key={value ?? "none"}
+                        key={value}
                         className="h-10"
-                        onClick={() => setCollection(value)}
+                        onClick={() => setExpiry(value)}
                       >
-                        {value === null
-                          ? t("noCollection")
-                          : collections.find((item) => item.slug === value)?.name}
-                        {value === collection ? (
+                        {value === "keep" ? t("keep") : t("expiryLong", { value })}
+                        {value === expiry ? (
                           <CheckIcon className="ml-auto text-foreground!" />
                         ) : null}
                       </DropdownMenuItem>
@@ -1580,119 +1574,149 @@ export function PasteEditor({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-            ) : guest ? (
-              <div aria-disabled className={groupedSettingRowClass}>
-                <span className="flex-1 text-muted-foreground">{t("collection")}</span>
-                <span className="text-muted-foreground">{t("signInToUse")}</span>
-              </div>
-            ) : null}
-            <div className={groupedSettingRowClass}>
-              <span className="flex-1">{t("password")}</span>
-              <Switch
-                aria-label={t("password")}
-                checked={passwordOn}
-                onCheckedChange={setPasswordOn}
-              />
-            </div>
-            {passwordOn ? (
-              <div className="flex flex-col gap-2 border-b border-border py-3 pr-4 last:border-b-0">
-                <PasswordInput
-                  value={password}
-                  onChange={setPassword}
-                  onCommit={editing ? () => setCommittedPassword(password) : undefined}
-                  placeholder={hasPassword ? t("leaveEmptyToKeepTheCurrent") : t("password")}
-                  large
+              {collections.length > 0 ? (
+                <div className={groupedSettingRowClass}>
+                  <span className="flex-1">{t("collection")}</span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger aria-label={t("collection")} className={phoneValueClass}>
+                      <span className="truncate">
+                        {collections.find((item) => item.slug === collection)?.name ??
+                          t("noCollection")}
+                      </span>
+                      <GroupedChevron />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {[null, ...collections.map((item) => item.slug)].map((value) => (
+                        <DropdownMenuItem
+                          key={value ?? "none"}
+                          className="h-10"
+                          onClick={() => setCollection(value)}
+                        >
+                          {value === null
+                            ? t("noCollection")
+                            : collections.find((item) => item.slug === value)?.name}
+                          {value === collection ? (
+                            <CheckIcon className="ml-auto text-foreground!" />
+                          ) : null}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              ) : guest ? (
+                <div aria-disabled className={groupedSettingRowClass}>
+                  <span className="flex-1 text-muted-foreground">{t("collection")}</span>
+                  <span className="text-muted-foreground">{t("signInToUse")}</span>
+                </div>
+              ) : null}
+              <div className={groupedSettingRowClass}>
+                <span className="flex-1">{t("password")}</span>
+                <Switch
+                  aria-label={t("password")}
+                  checked={passwordOn}
+                  onCheckedChange={setPasswordOn}
                 />
               </div>
-            ) : null}
-          </div>
-          <div className={cn(groupedPanelClass, "pl-4")}>
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              onClick={() => setSettingsOpen(true)}
-              className={cn(groupedSettingRowClass, "w-full text-left active:opacity-60")}
-            >
-              <span className="flex-1">{t("moreOptions")}</span>
-              {burnAfterRead || encrypted ? (
-                <LockIcon aria-hidden className="size-4 text-muted-foreground" />
+              {passwordOn ? (
+                <div className="flex flex-col gap-2 border-b border-border py-3 pr-4 last:border-b-0">
+                  <PasswordInput
+                    value={password}
+                    onChange={setPassword}
+                    onCommit={editing ? () => setCommittedPassword(password) : undefined}
+                    placeholder={hasPassword ? t("leaveEmptyToKeepTheCurrent") : t("password")}
+                    large
+                  />
+                </div>
               ) : null}
-              <GroupedChevron />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Mobile bottom bar with the one primary action. It steps aside while the on-screen keyboard
-          is up, so the code being typed stays in view. */}
-      <div
-        hidden={keyboardUp}
-        className="sticky bottom-0 z-20 mt-7 box-content flex min-h-16 flex-wrap items-center gap-2 border-t border-border bg-background pr-[max(1rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden"
-      >
-        <Button
-          type="submit"
-          size="xl"
-          loading={pending}
-          className="h-auto min-h-[38px] max-w-full flex-1 px-4 py-2 whitespace-normal"
-        >
-          {editing
-            ? t("done")
-            : guest
-              ? t("signInToShare")
-              : pending
-                ? t("saving")
-                : t("createPaste")}
-        </Button>
-      </div>
-
-      {sharedEdit ? null : (
-        <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
-          <SheetContent side="bottom" className="lg:hidden">
-            <SheetHeader title={t("pasteSettings")} closeLabel={t("close")} />
-            <SheetBody className="flex flex-col divide-y divide-border pb-0 text-sm">
-              {optionSections(true).map((section) => (
-                <section key={section.id} className="flex flex-col gap-3 py-4 first:pt-2">
-                  <h2
-                    className={cn(
-                      "flex items-center gap-2 font-medium",
-                      section.disabled && "text-muted-foreground",
-                    )}
-                  >
-                    <section.icon className="size-4 text-muted-foreground" />
-                    {section.label}
-                  </h2>
-                  {section.disabled ? (
-                    <p className="text-muted-foreground">{section.disabled}</p>
-                  ) : (
-                    section.content
-                  )}
-                </section>
-              ))}
-            </SheetBody>
-            <div className="shrink-0 border-t border-border px-4 py-3">
-              <SheetClose render={<Button variant="inverted" size="xl" className="w-full" />}>
-                {t("done")}
-              </SheetClose>
             </div>
-          </SheetContent>
-        </Sheet>
-      )}
-      {guest && signInOpen ? (
-        <GuestSignInDialog
-          open={signInOpen}
-          onOpenChange={(open) => {
-            handedOver.current = open
-            setSignInOpen(open)
-          }}
-          socialProviders={guest.socialProviders}
-          signUpClosed={guest.signUpClosed}
-          summary={{
-            title,
-            language: language.id,
-            detail: `${t("visibilityValue", { value: visibility })} · ${t("expiryLong", { value: expiry })}`,
-          }}
-        />
-      ) : null}
-    </form>
+            <div className={cn(groupedPanelClass, "pl-4")}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setSettingsOpen(true)}
+                className={cn(groupedSettingRowClass, "w-full text-left active:opacity-60")}
+              >
+                <span className="flex-1">{t("moreOptions")}</span>
+                {burnAfterRead || encrypted ? (
+                  <LockIcon aria-hidden className="size-4 text-muted-foreground" />
+                ) : null}
+                <GroupedChevron />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile bottom bar with the one primary action. It steps aside while the on-screen keyboard
+          is up, so the code being typed stays in view. */}
+        <div
+          hidden={keyboardUp}
+          className="sticky bottom-0 z-20 mt-7 box-content flex min-h-16 flex-wrap items-center gap-2 border-t border-border bg-background pr-[max(1rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden"
+        >
+          <Button
+            type="submit"
+            size="xl"
+            loading={pending}
+            className="h-auto min-h-[38px] max-w-full flex-1 px-4 py-2 whitespace-normal"
+          >
+            {editing
+              ? t("done")
+              : guest
+                ? t("signInToShare")
+                : pending
+                  ? t("saving")
+                  : t("createPaste")}
+          </Button>
+        </div>
+
+        {sharedEdit ? null : (
+          <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+            <SheetContent side="bottom" className="lg:hidden">
+              <SheetHeader title={t("pasteSettings")} closeLabel={t("close")} />
+              <SheetBody className="flex flex-col divide-y divide-border pb-0 text-sm">
+                {optionSections(true).map((section) => (
+                  <section key={section.id} className="flex flex-col gap-3 py-4 first:pt-2">
+                    <h2
+                      className={cn(
+                        "flex items-center gap-2 font-medium",
+                        section.disabled && "text-muted-foreground",
+                      )}
+                    >
+                      <section.icon className="size-4 text-muted-foreground" />
+                      {section.label}
+                    </h2>
+                    {section.disabled ? (
+                      <p className="text-muted-foreground">{section.disabled}</p>
+                    ) : (
+                      section.content
+                    )}
+                  </section>
+                ))}
+              </SheetBody>
+              <div className="shrink-0 border-t border-border px-4 py-3">
+                <SheetClose render={<Button variant="inverted" size="xl" className="w-full" />}>
+                  {t("done")}
+                </SheetClose>
+              </div>
+            </SheetContent>
+          </Sheet>
+        )}
+        {guest && signInOpen ? (
+          <GuestSignInDialog
+            open={signInOpen}
+            onOpenChange={(open) => {
+              handedOver.current = open
+              setSignInOpen(open)
+            }}
+            socialProviders={guest.socialProviders}
+            signUpClosed={guest.signUpClosed}
+            summary={{
+              title,
+              language: language.id,
+              detail: `${t("visibilityValue", { value: visibility })} · ${t("expiryLong", { value: expiry })}`,
+            }}
+          />
+        ) : null}
+      </form>
+    </>
   )
 }
