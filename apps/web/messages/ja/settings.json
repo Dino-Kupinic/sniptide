@@ -228,6 +228,20 @@
         "description": "Sniptide をもっと活用するためのチュートリアルとヒント。"
       },
       "note": "すべてのメールに、配信停止や受け取るメールを変更するためのリンクがあります。"
+    },
+    "version": {
+      "title": "バージョン",
+      "description": "このサーバーで動作している Sniptide のリリースです。",
+      "installed": "インストール済み",
+      "latest": "最新リリース",
+      "build": "ビルド",
+      "development": "開発ビルド",
+      "upToDate": "最新のリリースです。",
+      "available": "Sniptide {version} が利用可能です。",
+      "upgradeGuide": "アップグレード方法",
+      "releaseNotes": "リリースノート",
+      "allReleases": "すべてのリリース",
+      "checkFailed": "新しいリリースを確認できませんでした。"
     }
   }
 }

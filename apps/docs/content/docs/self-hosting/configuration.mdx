@@ -411,6 +411,23 @@ forward the IP or request headers to PostHog. Delivery logs can include connecti
 The receiving PostHog project controls retention. Turning off telemetry or changing the
 installation ID does not delete reports already sent.
 
+### Update check
+
+**Settings > General > Version** shows the release your server runs and the latest stable release,
+and says when a newer one is available. To find the latest release, the server asks
+`https://api.github.com/repos/Dino-Kupinic/sniptide/releases/latest` at most once every six hours
+per replica, with a three-second timeout. The request sends no data about your instance beyond
+what any HTTPS request carries, such as your server's IP address. A failed check waits an hour
+before it tries again, and Settings says it couldn't check.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `UPDATE_CHECK` | `on` | Looks up the latest release for Settings. `off` keeps the server from contacting GitHub, and Settings shows only the installed version. |
+
+Only the published release images know their version. An image you build yourself shows its
+`DEPLOYMENT_VERSION` instead and doesn't check for updates, unless you also pass
+`SNIPTIDE_VERSION` (see [Build-time settings](#build-time-settings)).
+
 ### Error tracking
 
 With `POSTHOG_KEY` set, the server also sends its exceptions to PostHog error tracking in the same
@@ -485,5 +502,7 @@ sends paste content to that provider.
 
 These are Docker build arguments for people building the image themselves, not runtime settings.
 `DEPLOYMENT_VERSION` (a commit SHA) sets Next's deployment id, so all replicas of a release agree.
+`SNIPTIDE_VERSION` (a release such as `0.121.0`) is the version Settings shows and compares with
+the latest release. The release workflow sets both on the published images.
 For independently built replicas, a stable Server Actions key can be passed as a BuildKit secret,
 `server_actions_key`. You don't need either when running the published image.

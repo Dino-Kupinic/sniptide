@@ -5,12 +5,12 @@ description: Change your Sniptide profile, sign-in methods, paste defaults, noti
 
 Open **Settings** from the account menu, or press <Kbd>⌘,</Kbd> (<Kbd>Ctrl+,</Kbd>). On a phone, open
 **Library > Settings**. It starts with your profile, shows your default visibility and expiry for
-new pastes, your theme and language, and leads to every section below, then shows your storage
-and **Sign out**. Select a row to open its section.
+new pastes, your theme and language, and leads to every section below, then shows your storage,
+the server's version and **Sign out**. Select a row to open its section.
 
 | Section | What you change there |
 | --- | --- |
-| **General** | Profile, language and editor |
+| **General** | Profile, language, editor and the server's version |
 | **Account** | Email, password, connected GitHub and Google accounts, signed-in devices, account deletion |
 | **Paste defaults** | Visibility, expiry and burn after read for new pastes |
 | **Notifications** | In-app and email notifications per event |
@@ -25,6 +25,15 @@ share pages and your [public profile](/core-concepts/sharing#your-public-profile
 numbers and **Secret detection**, which warns when code looks like a key or token.
 
 The theme follows your system until you change it, and the choice is saved on this device.
+
+### See the server's version
+
+**Version**, at the end of **General**, shows the Sniptide release the server runs. On a
+self-hosted server it also shows the latest release with a link to its notes, and says when a newer
+one is available, with a link to [Upgrading](/self-hosting/upgrading). The server checks for a new
+release every six hours. An operator can turn the check off with
+[`UPDATE_CHECK`](/self-hosting/configuration#update-check). The hosted service updates itself, so
+it shows only the build it runs.
 
 ## Choose a language
 

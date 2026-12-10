@@ -40,6 +40,7 @@ import { formatBytes } from "@/lib/format"
 import { type Locale, localeNames } from "@/lib/i18n/config"
 import type { IntegrationSummary } from "@/lib/integrations/store"
 import type { Preferences } from "@/lib/preferences"
+import type { ReleaseStatus } from "@/lib/release"
 import {
   ConnectedAccountsSection,
   DeleteAccountSection,
@@ -53,6 +54,7 @@ import { NotificationSection } from "./notification-section"
 import { DefaultsSection, EditorSection, expiryOptions, themeOptions } from "./preference-sections"
 import { ProfileSection, type ProfileState } from "./profile-section"
 import { SettingsSection } from "./section"
+import { PhoneVersionList, VersionSection } from "./version-section"
 
 const SETTINGS_TABS = [
   "general",
@@ -290,12 +292,14 @@ function PhoneSettingsList({
   preferences,
   storage,
   tokenCount,
+  release,
 }: {
   open: (tab: SettingsTab) => void
   profile: Pick<ProfileState, "id" | "image" | "name"> & { username: string | null }
   preferences?: Preferences
   storage?: { used: number; limit: number | null } | null
   tokenCount?: number
+  release?: Promise<ReleaseStatus>
 }) {
   const t = useTranslations("Settings")
   const pending = <Skeleton className="h-4 w-16" />
@@ -379,6 +383,7 @@ function PhoneSettingsList({
       </GroupedList>
 
       {storage ? <StorageMeter used={storage.used} limit={storage.limit} /> : null}
+      {release ? <PhoneVersionList status={release} /> : null}
       <SignOutRow />
     </>
   )
@@ -405,8 +410,11 @@ export function SettingsView({
   integrations,
   security,
   usage,
+  release,
 }: {
   usage: React.ReactNode
+  // Resolves after the page renders, because the latest release may come from GitHub.
+  release: Promise<ReleaseStatus>
   profile: ProfileState
   preferences: Preferences
   emailAvailable: boolean
@@ -431,6 +439,7 @@ export function SettingsView({
           preferences={preferences}
           storage={storage}
           tokenCount={api.tokens.length}
+          release={release}
         />
       )}
     >
@@ -443,6 +452,7 @@ export function SettingsView({
                 <LanguageSwitcher />
               </SettingsSection>
               <EditorSection initial={preferences} />
+              <VersionSection status={release} />
             </>
           ) : null}
           {tab === "account" ? (

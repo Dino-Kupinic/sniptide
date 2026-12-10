@@ -70,7 +70,9 @@ jobs:
           load: true
           tags: sniptide:release-test
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: DEPLOYMENT_VERSION=${{ steps.checkout.outputs.commit }}
+          build-args: |
+            DEPLOYMENT_VERSION=${{ steps.checkout.outputs.commit }}
+            SNIPTIDE_VERSION=${{ steps.meta.outputs.version }}
           cache-from: type=gha,scope=docker-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=docker-${{ matrix.arch }}
       - name: Verify migrations and the running image
@@ -87,7 +89,9 @@ jobs:
           context: .
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: DEPLOYMENT_VERSION=${{ steps.checkout.outputs.commit }}
+          build-args: |
+            DEPLOYMENT_VERSION=${{ steps.checkout.outputs.commit }}
+            SNIPTIDE_VERSION=${{ steps.meta.outputs.version }}
           outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=docker-${{ matrix.arch }}
           provenance: false

@@ -44,7 +44,11 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Embed the release in server code too: the runtime image has no build-stage environment, and
   // bug reports name the version they came from.
-  env: { DEPLOYMENT_VERSION: process.env.DEPLOYMENT_VERSION || "development" },
+  // SNIPTIDE_VERSION is the release tag, set only on images built from one (publish-docker.yml).
+  env: {
+    DEPLOYMENT_VERSION: process.env.DEPLOYMENT_VERSION || "development",
+    SNIPTIDE_VERSION: process.env.SNIPTIDE_VERSION || "",
+  },
   deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   // No route uses next/image optimization; keeping sharp and libvips out shrinks the runtime image.

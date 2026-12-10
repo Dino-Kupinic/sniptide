@@ -11,6 +11,9 @@ Back up your database before every upgrade. Downgrading isn't supported, so the 
 back. See [Backups and restore](/self-hosting/backups).
 </Callout>
 
+To see which release you run and whether a newer one exists, open **Settings > General > Version**
+(on a phone, the **Version** group in Settings). See [Update check](/self-hosting/configuration#update-check).
+
 ## Before you upgrade
 
 1. **Back up the database** and keep the dump off this server. Use the instructions for your
@@ -155,8 +158,8 @@ snapshot, and redeploy the previous image. Restoring discards writes made after 
 curl https://paste.example.com/api/health
 ```
 
-The response is `{"ok":true}` when the server is up and the database answers. Then sign in and
-open a paste. On startup the app logs a `migrations` line listing the migrations it applied, which is
+The response is `{"ok":true}` when the server is up and the database answers. Then sign in, check
+that **Settings > General > Version** shows the release you upgraded to, and open a paste. On startup the app logs a `migrations` line listing the migrations it applied, which is
 empty when the database was already current.
 
 ## Recover from a failed upgrade
