@@ -17,6 +17,7 @@ import { oauthErrorKey } from "@/lib/oauth-errors"
 import { accountBudget } from "@/lib/pastes/budget"
 import { navCounts } from "@/lib/pastes/store"
 import { readPreferences } from "@/lib/preference-store"
+import { releaseStatus } from "@/lib/release"
 import { getSiteOrigin } from "@/lib/site"
 
 export async function generateMetadata() {
@@ -74,6 +75,7 @@ export default async function Page({ searchParams }: PageProps<"/settings">) {
 
   return (
     <SettingsView
+      release={releaseStatus()}
       usage={
         <Suspense fallback={<UsageSectionSkeleton />}>
           <UsageSection ownerId={session.user.id} />
