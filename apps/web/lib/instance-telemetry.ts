@@ -15,6 +15,7 @@ import { getDb } from "@/lib/db"
 import { flushAccountReads } from "@/lib/instance-activity"
 import type { JobOutcome } from "@/lib/jobs/runner"
 import { hit } from "@/lib/rate-limit"
+import { currentRelease } from "@/lib/release"
 import { deploymentVersion } from "@/lib/support/server"
 import { seconds } from "@/lib/time"
 
@@ -135,7 +136,7 @@ async function collect(config: Config): Promise<Report> {
   for (const row of workflows)
     if (Object.hasOwn(workflow7d, row.surface))
       workflow7d[row.surface as keyof typeof workflow7d] = row.total
-  const version = deploymentVersion()
+  const version = currentRelease() ?? deploymentVersion()
   return reportSchema.parse({
     schema: 2,
     reportDay,

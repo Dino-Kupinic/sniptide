@@ -228,6 +228,20 @@
         "description": "帮助你更好地使用 Sniptide 的教程和技巧。"
       },
       "note": "每封邮件都附有链接，可用于退订或更改你接收的邮件。"
+    },
+    "version": {
+      "title": "版本",
+      "description": "此服务器运行的 Sniptide 版本。",
+      "installed": "已安装",
+      "latest": "最新版本",
+      "build": "构建",
+      "development": "开发构建",
+      "upToDate": "已是最新版本。",
+      "available": "Sniptide {version} 已发布。",
+      "upgradeGuide": "如何升级",
+      "releaseNotes": "发行说明",
+      "allReleases": "所有版本",
+      "checkFailed": "无法检查是否有新版本。"
     }
   }
 }

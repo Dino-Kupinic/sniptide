@@ -228,6 +228,20 @@
         "description": "Tutoriales y consejos para sacar más partido a Sniptide."
       },
       "note": "Cada correo incluye un enlace para darte de baja o cambiar qué correos recibes."
+    },
+    "version": {
+      "title": "Versión",
+      "description": "La versión de Sniptide que ejecuta este servidor.",
+      "installed": "Instalada",
+      "latest": "Última versión",
+      "build": "Compilación",
+      "development": "Compilación de desarrollo",
+      "upToDate": "Es la última versión.",
+      "available": "Sniptide {version} está disponible.",
+      "upgradeGuide": "Cómo actualizar",
+      "releaseNotes": "Notas de la versión",
+      "allReleases": "Todas las versiones",
+      "checkFailed": "No se pudo comprobar si hay una versión más reciente."
     }
   }
 }
