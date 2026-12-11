@@ -62,6 +62,11 @@ async function close(listener: Server) {
   await new Promise<void>((resolve) => listener.close(() => resolve()))
 }
 
+// Drizzle decodes postgres.js results from raw mode, which carries column metadata on the rows.
+function rawRows(rows: never[]) {
+  return Object.assign(rows, { columns: [] })
+}
+
 test("finite HTTP admission covers unknown paths, forged bypass headers and probes", async () => {
   const admission = createRequestAdmission(limits, new Set(["/_next/static/hash.js"]))
   const held = deferred()
@@ -363,7 +368,10 @@ test("Drizzle lazy execution and entire transactions retain real promises withou
     unsafe() {
       calls++
       executed.resolve()
-      return Object.assign(held.promise, { values: () => held.promise })
+      return Object.assign(held.promise, {
+        values: () => held.promise,
+        raw: () => held.promise.then(rawRows),
+      })
     },
     async begin(callback: (tx: unknown) => Promise<unknown>) {
       return callback(client)
@@ -571,6 +579,9 @@ test("postgres Promise subclasses remain lazy and all execution paths share the 
     values() {
       return this
     }
+    raw() {
+      return this
+    }
     execute() {
       return this
     }
@@ -646,7 +657,10 @@ test("Drizzle relational queries and prepared executions use admission", async (
     options: { parsers: {}, serializers: {} },
     unsafe() {
       calls++
-      return Object.assign(hold.promise, { values: () => hold.promise })
+      return Object.assign(hold.promise, {
+        values: () => hold.promise,
+        raw: () => hold.promise.then(rawRows),
+      })
     },
   })
   const db = instrumentDatabase(drizzle({ client: client as never, relations }), admission)
