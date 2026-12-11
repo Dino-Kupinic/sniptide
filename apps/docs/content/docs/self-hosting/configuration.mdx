@@ -52,7 +52,7 @@ to control who can open a link.
 | `BETTER_AUTH_TRUSTED_ORIGINS` | unset | Extra origins allowed to call the auth API, comma-separated, besides `BETTER_AUTH_URL`. |
 | `COOKIE_DOMAIN` | unset | Share the session cookie with other subdomains. Leave unset on one domain. |
 | `COOKIE_PREFIX` | `better-auth` | Prefix for the auth cookies' names (letters, digits, `-`, `_`). Set a different one on a deployment that shares a parent domain with another one (a preview next to production). Changing it signs everyone out. |
-| `DEMO_MODE` | `false` | A public demo: every visitor is signed in to one shared guest account with example data, reset on a schedule. The workspace uses the regular app layout without a demo banner. The welcome paste explains the shared account and resets. Pastes made in the demo are visible to every visitor and deleted at the next reset. Self-hosted instances already send `X-Robots-Tag: noindex, nofollow, noarchive`; on `cloud` edition, `DEMO_MODE` adds `X-Robots-Tag: noindex, nofollow`. robots.txt disallows `/demo`, which signs visitors in with a cookie, so crawlers don't follow links to it. Use it with `ALLOW_SIGN_UP=false` so the guest is the only account. |
+| `DEMO_MODE` | `false` | A public demo: every visitor is signed in to one shared guest account with example data, reset on a schedule. The workspace uses the regular app layout without a demo banner. The welcome paste explains the shared account and resets. Pastes made in the demo are visible to every visitor and deleted at the next reset. Self-hosted instances already send `X-Robots-Tag: noindex, nofollow, noarchive`; on `cloud` edition, `DEMO_MODE` adds `X-Robots-Tag: noindex, nofollow`. robots.txt disallows `/demo`, which signs visitors in with a cookie, so crawlers don't follow links to it. Use it with `ALLOW_SIGN_UP=false` so the guest is the only account. See [Link to demo features](#link-to-demo-features). |
 | `DEMO_RESET_MINUTES` | `60` | With `DEMO_MODE`, minutes between resets (5 to 1440). The guest is also reset at server start. |
 
 Existing email and password accounts keep signing in. Pending invitations remain blocked until
@@ -61,6 +61,36 @@ their email is verified, even if the invite list or SMTP is later disabled. See 
 
 GitHub and Google sign-in require your own OAuth app credentials and the callback URLs listed
 above.
+
+### Link to demo features
+
+A demo instance seeds one example for each main feature, so a link can open a feature directly.
+`/demo?next=<path>` signs the visitor in and opens the path:
+
+| Feature | Path |
+| --- | --- |
+| Burn after read | `/demo-burn` |
+| Password protection | `/demo-locked`, with the password `sniptide-demo` |
+| Revisions | `/pastes/demo-revisions` |
+| Markdown rendering | `/demo-readme` |
+| Gist import | `/pastes/demo-gist` |
+
+The first visitor who reveals the burn-after-read example burns it for everyone until the next
+reset, which brings it back.
+
+To screenshot every feature at 1440px and 390px wide in light and dark mode, download Chromium
+once, then point the capture script at the demo:
+
+```sh
+cd apps/web
+bun run test:e2e:install
+bun scripts/capture-demo-scenes.ts --base https://demo.example.com --out demo-scenes
+```
+
+The script writes one PNG per feature, size and theme, plus `captions.txt` with a one-sentence
+caption and the sign-in link for each feature. `--scene`, `--device` (`desktop` or `mobile`) and
+`--theme` (`light` or `dark`) narrow the run, and each can be passed more than once. The list of
+features lives in `apps/web/lib/demo/scenes.ts`.
 
 ## Links and legal pages
 

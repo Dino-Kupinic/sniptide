@@ -165,6 +165,7 @@
         "e2e": "0.23.1",
         "fast-check": "^4.11.0",
         "linguist-languages": "9.5.0",
+        "playwright-core": "1.65.0",
         "typescript": "catalog:tooling",
       },
     },

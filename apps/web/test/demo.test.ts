@@ -6,6 +6,7 @@ import {
   collection,
   paste,
   pasteFile,
+  pasteRevision,
   pasteStar,
   session,
   user,
@@ -16,7 +17,9 @@ import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { DEMO_EMAIL, DEMO_USER_ID, demoPassword } from "@/lib/demo/guest"
 import { resetDemo, viewHistory } from "@/lib/demo/reset"
-import { DEMO_COLLECTIONS, DEMO_PASTES } from "@/lib/demo/seed"
+import { DEMO_SCENES, demoSceneUrl } from "@/lib/demo/scenes"
+import { DEMO_COLLECTIONS, DEMO_PASTE_PASSWORD, DEMO_PASTES } from "@/lib/demo/seed"
+import { verifyPassword } from "@/lib/pastes/passwords"
 import { hasDatabase, resetDatabase } from "./harness"
 
 // DEMO_MODE: one shared guest account, back to the example data on every reset.
@@ -41,6 +44,35 @@ describe("demo example data", () => {
     for (const example of DEMO_PASTES) {
       if (example.collection) expect(collections.has(example.collection)).toBe(true)
     }
+  })
+
+  test("ends every example history with the paste's current files", () => {
+    for (const example of DEMO_PASTES) {
+      if (!example.revisions) continue
+      expect(example.revisions[0]?.message).toBe("Created")
+      expect(example.revisions.at(-1)?.files).toEqual(example.files)
+      const ages = example.revisions.map((revision) => revision.ageHours)
+      expect(ages).toEqual([...ages].sort((a, b) => b - a))
+      expect(ages[0]).toBeLessThanOrEqual(example.ageHours)
+    }
+  })
+
+  test("points every scene at an example that exists", () => {
+    const slugs = new Set(DEMO_PASTES.map((example) => example.slug))
+    expect(new Set(DEMO_SCENES.map((scene) => scene.id)).size).toBe(DEMO_SCENES.length)
+    for (const scene of DEMO_SCENES) {
+      const slug = scene.path.match(/^\/(?:pastes\/)?(demo-[a-z-]+)$/)?.[1]
+      if (slug) expect(slugs.has(slug)).toBe(true)
+    }
+    const burn = DEMO_SCENES.find((scene) => scene.id === "burn-after-read")
+    expect(burn && demoSceneUrl("https://demo.example/", burn)).toBe(
+      "https://demo.example/demo?next=%2Fdemo-burn",
+    )
+  })
+
+  test("tells visitors the locked example's password on the welcome paste", () => {
+    const welcome = DEMO_PASTES.find((example) => example.slug === "demo-welcome")
+    expect(welcome?.files[0]?.content).toContain(DEMO_PASTE_PASSWORD)
   })
 
   test("draws the same view history every time", () => {
@@ -91,6 +123,49 @@ describeDb("demo reset", () => {
     expect(agents.map((agent) => agent.client)).toEqual(["claude_code", "codex"])
     const agentPastes = await db.select().from(paste).where(ne(paste.createdVia, "web"))
     expect(agentPastes).toHaveLength(DEMO_PASTES.filter((example) => example.agent).length)
+  })
+
+  test("seeds the feature examples with their settings and history", async () => {
+    await resetDemo(getDb(), SECRET)
+    const db = getDb()
+    const rows = await db.select().from(paste)
+    const bySlug = new Map(rows.map((row) => [row.slug, row]))
+
+    expect(bySlug.get("demo-burn")?.burnAfterRead).toBe(true)
+    const locked = bySlug.get("demo-locked")
+    expect(locked?.passwordHash).toBeTruthy()
+    expect(await verifyPassword(DEMO_PASTE_PASSWORD, locked?.passwordHash ?? "")).toBe(true)
+    expect(bySlug.get("demo-welcome")?.passwordHash).toBeNull()
+
+    const edited = DEMO_PASTES.find((example) => example.slug === "demo-revisions")
+    const revisions = await db
+      .select()
+      .from(pasteRevision)
+      .where(eq(pasteRevision.pasteId, bySlug.get("demo-revisions")?.id ?? ""))
+      .orderBy(pasteRevision.createdAt)
+    expect(revisions.map((revision) => revision.message)).toEqual(
+      edited?.revisions?.map((revision) => revision.message) ?? [],
+    )
+    expect(revisions.at(-1)?.snapshot?.files.map((file) => file.content)).toEqual(
+      edited?.files.map((file) => file.content) ?? [],
+    )
+    expect(
+      await db
+        .select()
+        .from(pasteRevision)
+        .where(eq(pasteRevision.pasteId, bySlug.get("demo-welcome")?.id ?? "")),
+    ).toHaveLength(1)
+  })
+
+  test("brings a burned example back at the next reset", async () => {
+    await resetDemo(getDb(), SECRET)
+    const db = getDb()
+    const now = new Date()
+    await db.update(paste).set({ deletedAt: now, burnedAt: now }).where(eq(paste.slug, "demo-burn"))
+    await resetDemo(getDb(), SECRET)
+    const [burn] = await db.select().from(paste).where(eq(paste.slug, "demo-burn"))
+    expect(burn?.deletedAt).toBeNull()
+    expect(burn?.burnedAt).toBeNull()
   })
 
   test("resets the demo agents without piling up their tokens", async () => {

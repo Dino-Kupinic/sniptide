@@ -13,6 +13,7 @@ import {
   notification,
   oauthClient,
   paste,
+  pasteRevision,
   pasteStar,
   pasteViewDay,
   user,
@@ -23,7 +24,9 @@ import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { captureServerError } from "@/lib/error-tracking"
 import { insertPaste } from "@/lib/pastes/insert"
+import { hashPassword as hashPastePassword } from "@/lib/pastes/passwords"
 import { clearPasteReadCache } from "@/lib/pastes/read-cache"
+import { snapshotOf } from "@/lib/pastes/snapshot"
 import { DAY, HOUR, MINUTE } from "@/lib/time"
 import { DEMO_EMAIL, DEMO_NAME, DEMO_USER_ID, DEMO_USERNAME, demoPassword } from "./guest"
 import { DEMO_COLLECTIONS, DEMO_PASTES } from "./seed"
@@ -69,6 +72,13 @@ export function viewHistory(slug: string, views: number, ageDays: number) {
 // replica is already doing it.
 export async function resetDemo(db: Database, secret: string, now = new Date()) {
   const passwordHash = await hashPassword(demoPassword(secret))
+  const pastePasswords = new Map(
+    await Promise.all(
+      DEMO_PASTES.filter((example) => example.password).map(
+        async (example) => [example.slug, await hashPastePassword(example.password ?? "")] as const,
+      ),
+    ),
+  )
 
   return db.transaction(async (tx) => {
     const [lock] = await tx.execute<{ locked: boolean }>(
@@ -143,6 +153,8 @@ export async function resetDemo(db: Database, secret: string, now = new Date()) 
           : null,
         files: example.files,
         createdAt,
+        passwordHash: pastePasswords.get(example.slug) ?? null,
+        burnAfterRead: example.burnAfterRead ?? false,
         ...(example.agent ? { createdVia: "mcp" as const, createdByAgent: example.agent } : {}),
       })
       await tx
@@ -150,14 +162,31 @@ export async function resetDemo(db: Database, secret: string, now = new Date()) 
         .set({ views: example.views, uniqueViews: example.uniqueViews })
         .where(eq(paste.id, id))
 
-      const history = viewHistory(example.slug, example.views, example.ageHours / 24)
-      await tx
-        .insert(pasteViewDay)
-        .values(
-          history
-            .map((views, age) => ({ pasteId: id, day: today - age, views }))
-            .filter((row) => row.views > 0),
+      const viewDays = viewHistory(example.slug, example.views, example.ageHours / 24)
+        .map((views, age) => ({ pasteId: id, day: today - age, views }))
+        .filter((row) => row.views > 0)
+      // An unread example, such as the burn-after-read one, has no view history.
+      if (viewDays.length > 0) await tx.insert(pasteViewDay).values(viewDays)
+      if (example.revisions) {
+        // Replaces the single "Created" revision insertPaste wrote with the example's history.
+        await tx.delete(pasteRevision).where(eq(pasteRevision.pasteId, id))
+        await tx.insert(pasteRevision).values(
+          example.revisions.map((revision) => ({
+            pasteId: id,
+            message: revision.message,
+            sealed: true,
+            snapshot: snapshotOf(example, revision.files),
+            createdAt: new Date(now.getTime() - revision.ageHours * HOUR),
+          })),
         )
+        const latest = example.revisions.at(-1)
+        if (latest) {
+          await tx
+            .update(paste)
+            .set({ updatedAt: new Date(now.getTime() - latest.ageHours * HOUR) })
+            .where(eq(paste.id, id))
+        }
+      }
       if (example.starred) await tx.insert(pasteStar).values({ userId: DEMO_USER_ID, pasteId: id })
     }
 
