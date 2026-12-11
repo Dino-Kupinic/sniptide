@@ -56,7 +56,9 @@
       "connectedOther": "Tu agente está conectado y ya puede guardar pastes.",
       "skipForNow": "Omitir por ahora",
       "finish": "Ir al panel"
-    }
+    },
+    "productEmailsOptIn": "Recibir novedades de Sniptide por correo",
+    "productEmailsOptInSurveys": "Recibir novedades de Sniptide y encuestas ocasionales por correo"
   },
   "Tour": {
     "progress": "{current} de {total}",

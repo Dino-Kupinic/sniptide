@@ -1,6 +1,6 @@
 import "server-only"
 
-import { broadcastSubscription, user } from "@workspace/db/schema"
+import { account, broadcastSubscription, user } from "@workspace/db/schema"
 import { createResendClient, type ResendClient, syncContact } from "@workspace/email/resend"
 import {
   EMAIL_TOPICS,
@@ -107,8 +107,25 @@ export async function setProductEmails(
   return { ok: true }
 }
 
-// The box on the sign-up form records the subscription right away with product updates on, the
-// default for a new subscriber. The address reaches Resend once it is verified: at once for GitHub
+// What the opt-in box at sign-up and in the welcome wizard turns on: product updates and surveys
+// when the topics are configured, otherwise product updates, the only kind there is. Guides stay
+// a choice in Settings.
+function optInTopics(): EmailTopic[] {
+  return productEmailKinds().includes("survey") ? ["update", "survey"] : ["update"]
+}
+
+// Which opt-in box to show, so its label names exactly what ticking it turns on, or null on a
+// server that sends no product email.
+export type ProductEmailOffer = "updates" | "updatesAndSurveys"
+
+export function productEmailOffer(): ProductEmailOffer | null {
+  const kinds = productEmailKinds()
+  if (kinds.length === 0) return null
+  return kinds.includes("survey") ? "updatesAndSurveys" : "updates"
+}
+
+// The box on the sign-up form records the subscription right away with the kinds optInTopics
+// names. The address reaches Resend once it is verified: at once for GitHub
 // and Google, and after the verification link for email sign-up (see syncPendingSubscription).
 // The Resend calls run in the background and log their failures, because an email provider must
 // never slow down or stop a sign-up.
@@ -120,12 +137,49 @@ export async function optInAtSignUp(created: {
   if (!getConfig().broadcasts) return
   await getDb()
     .insert(broadcastSubscription)
-    .values({ userId: created.id, email: created.email, topics: ["update"] })
+    .values({ userId: created.id, email: created.email, topics: optInTopics() })
     .onConflictDoNothing()
   if (created.emailVerified)
     void syncPendingSubscription(created.id).catch((error) =>
       console.error("Syncing the sign-up opt-in to Resend failed", error),
     )
+}
+
+// GitHub and Google sign-ups never see the sign-up form, so the welcome wizard offers them the same
+// box once. Accounts with a password saw it at sign-up, and subscribed accounts already chose.
+export async function offerWelcomeOptIn(userId: string) {
+  if (productEmailKinds().length === 0) return false
+  const db = getDb()
+  const [[subscribed], [credential]] = await Promise.all([
+    db
+      .select({ userId: broadcastSubscription.userId })
+      .from(broadcastSubscription)
+      .where(eq(broadcastSubscription.userId, userId))
+      .limit(1),
+    db
+      .select({ id: account.id })
+      .from(account)
+      .where(and(eq(account.userId, userId), eq(account.providerId, "credential")))
+      .limit(1),
+  ])
+  return !subscribed && !credential
+}
+
+// Records the welcome wizard's box like the sign-up box and sends it to Resend. GitHub and Google
+// addresses arrive verified, so the contact goes out at once. A Resend failure is logged and the
+// row stays unsynced for the backfill, so the wizard always moves on.
+export async function optInAtWelcome(userId: string) {
+  if (!(await offerWelcomeOptIn(userId))) return
+  const db = getDb()
+  const [row] = await db.select({ email: user.email }).from(user).where(eq(user.id, userId))
+  if (!row) return
+  await db
+    .insert(broadcastSubscription)
+    .values({ userId, email: row.email, topics: optInTopics() })
+    .onConflictDoNothing()
+  await syncPendingSubscription(userId).catch((error) =>
+    console.error("Syncing the welcome opt-in to Resend failed", error),
+  )
 }
 
 // Sends a subscription that hasn't reached Resend yet, once its address is verified. It never

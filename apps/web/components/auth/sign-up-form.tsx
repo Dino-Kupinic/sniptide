@@ -14,6 +14,7 @@ import { useSiteHost } from "@/components/site-host"
 import { track } from "@/lib/analytics"
 import type { SocialProvider } from "@/lib/auth"
 import { authClient } from "@/lib/auth-client"
+import type { ProductEmailOffer } from "@/lib/broadcasts/subscription"
 import { authInputClass, authSubmitClass, FormError, inlineLinkClass, SwitchPrompt } from "./fields"
 import { NewPasswordField } from "./password-field"
 import { EmailDivider, rememberSignInMethod, SocialButtons } from "./social-buttons"
@@ -46,15 +47,16 @@ function useUsernameAvailability(username: string) {
 }
 
 // `redirectTo` is where the new account goes next (lib/auth-redirect.ts). `offerProductEmails`
-// shows an unticked box for product update emails on servers that send them.
+// shows an unticked box for product emails on servers that send them, labeled with the kinds it
+// turns on.
 export function SignUpForm({
   socialProviders,
   redirectTo = "/dashboard",
-  offerProductEmails = false,
+  offerProductEmails = null,
 }: {
   socialProviders: SocialProvider[]
   redirectTo?: string
-  offerProductEmails?: boolean
+  offerProductEmails?: ProductEmailOffer | null
 }) {
   const t = useTranslations("Auth")
   const host = useSiteHost()
@@ -212,7 +214,11 @@ export function SignUpForm({
               checked={productEmails}
               onCheckedChange={(checked) => setProductEmails(checked === true)}
             />
-            {t("productEmailsOptIn")}
+            {t(
+              offerProductEmails === "updatesAndSurveys"
+                ? "productEmailsOptInSurveys"
+                : "productEmailsOptIn",
+            )}
           </label>
         ) : null}
 

@@ -232,10 +232,12 @@ afterwards.
 
 Sniptide keeps the segment in step: turning a switch on subscribes the verified address and opts
 it in to that topic, turning the last one off unsubscribes it, an email change moves it, and
-deleting the account deletes the contact. The email sign-up form also shows an unticked box for
-product updates. A ticked box subscribes the account with product updates on and the other kinds
-off, and the address joins the segment once it is verified. A Resend error there is logged and
-never stops the sign-up. GitHub and Google sign-ups turn the emails on in Settings. Choices made
+deleting the account deletes the contact. The email sign-up form also shows an unticked box, and
+the welcome wizard shows the same box once to GitHub and Google sign-ups, who never see that form.
+With the three topics configured, a ticked box turns on product updates and surveys and leaves
+guides off, and its label says so. Without them it turns on product updates. The address joins the
+segment once it is verified, which is at once for GitHub and Google. A Resend error there is logged
+and never stops the sign-up or the wizard, and the backfill sends the subscription later. Choices made
 on Resend's unsubscribe page are recorded in Resend only, so Settings keeps showing the switches as
 they were. Send from a subdomain of your own, so a complaint about a broadcast can't affect password
 reset and notification emails.

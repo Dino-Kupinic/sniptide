@@ -56,7 +56,9 @@
       "connectedOther": "Your agent is connected and can save pastes now.",
       "skipForNow": "Skip for now",
       "finish": "Go to dashboard"
-    }
+    },
+    "productEmailsOptIn": "Email me Sniptide product updates",
+    "productEmailsOptInSurveys": "Email me Sniptide product updates and occasional surveys"
   },
   "Tour": {
     "progress": "{current} of {total}",

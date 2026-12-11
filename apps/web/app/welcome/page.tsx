@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
 import { WelcomeWizard } from "@/components/onboarding/welcome-wizard"
 import { requireSession } from "@/lib/auth"
+import { offerWelcomeOptIn, productEmailOffer } from "@/lib/broadcasts/subscription"
 import { pickMessages } from "@/lib/i18n/messages"
 import { isSignupSourceAnswer, isUseCase, type OnboardingStep } from "@/lib/onboarding"
 import { canOnboard, getOnboardingAnswers } from "@/lib/onboarding-server"
@@ -19,8 +20,9 @@ export default async function Page() {
   const session = await requireSession()
   if (!canOnboard(session.user)) redirect("/dashboard")
 
-  const [answers, origin, locale, messages] = await Promise.all([
+  const [answers, offerOptIn, origin, locale, messages] = await Promise.all([
     getOnboardingAnswers(session.user.id),
+    offerWelcomeOptIn(session.user.id),
     // The MCP server lives with the app, not on the share-link domain.
     getAppOrigin() || getRequestOrigin().then(({ origin }) => origin),
     getLocale(),
@@ -43,6 +45,7 @@ export default async function Page() {
         initialStep={step}
         initialSource={source}
         initialUseCase={useCase}
+        offerProductEmails={offerOptIn ? productEmailOffer() : null}
       />
     </NextIntlClientProvider>
   )
