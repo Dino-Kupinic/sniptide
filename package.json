@@ -44,7 +44,7 @@
     "docs": {
       "@types/mdx": "^2.0.14",
       "fumadocs-core": "16.20.1",
-      "fumadocs-mdx": "15.6.4",
+      "fumadocs-mdx": "16.0.1",
       "fumadocs-ui": "npm:@fumadocs/base-ui@16.18.2",
       "lucide-react": "^1.88.0"
     },
