@@ -43,7 +43,7 @@
   "catalogs": {
     "docs": {
       "@types/mdx": "^2.0.14",
-      "fumadocs-core": "16.20.0",
+      "fumadocs-core": "16.20.1",
       "fumadocs-mdx": "15.6.4",
       "fumadocs-ui": "npm:@fumadocs/base-ui@16.18.2",
       "lucide-react": "^1.88.0"
@@ -99,7 +99,7 @@
     "@workspace/typescript": "workspace:*",
     "husky": "catalog:tooling",
     "knip": "catalog:tooling",
-    "tar": "8.1.4",
+    "tar": "8.1.5",
     "turbo": "catalog:tooling",
     "typescript": "catalog:tooling",
     "zod": "catalog:runtime"
