@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@sniptide/ui/components/button"
+import { Checkbox } from "@sniptide/ui/components/checkbox"
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowLeftIcon, BotIcon, CompassIcon, ServerIcon, Share2Icon } from "lucide-react"
@@ -9,6 +10,7 @@ import { useTranslations } from "next-intl"
 import * as React from "react"
 import { LifeField } from "@/components/auth/life-field"
 import { track } from "@/lib/analytics"
+import type { ProductEmailOffer } from "@/lib/broadcasts/subscription"
 import {
   type AgentClient,
   ONBOARDING_STEPS,
@@ -18,7 +20,7 @@ import {
   USE_CASES,
   type UseCase,
 } from "@/lib/onboarding"
-import { saveSignupSource, saveUseCase } from "@/lib/onboarding-actions"
+import { optInToProductEmails, saveSignupSource, saveUseCase } from "@/lib/onboarding-actions"
 import { AgentStep } from "./agent-step"
 
 const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }>> = {
@@ -32,17 +34,20 @@ const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }
 // about Sniptide, what it wants to use it for, and an optional agent connection. One question per
 // screen, every step skippable, and each answer saved as soon as it is given, so leaving halfway
 // keeps what was answered. Every step reports viewed, completed or skipped to PostHog, which makes
-// the wizard a funnel of its own.
+// the wizard a funnel of its own. GitHub and Google sign-ups, who never saw the sign-up form, find
+// its unticked product email box under the use case question (`offerProductEmails`).
 export function WelcomeWizard({
   origin,
   initialStep,
   initialSource,
   initialUseCase,
+  offerProductEmails = null,
 }: {
   origin: string
   initialStep: OnboardingStep
   initialSource: SignupSource | null
   initialUseCase: UseCase | null
+  offerProductEmails?: ProductEmailOffer | null
 }) {
   const t = useTranslations("Onboarding")
   const router = useRouter()
@@ -53,6 +58,8 @@ export function WelcomeWizard({
   const [copied, setCopied] = React.useState(false)
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
+  const [productEmails, setProductEmails] = React.useState(false)
+  const optedIn = React.useRef(false)
   // The source is stored once. Going back to it shows the answer but can't change it.
   const sourceSaved = React.useRef(initialSource !== null || initialStep !== "source")
 
@@ -115,7 +122,16 @@ export function WelcomeWizard({
     go("use_case")
   }
 
+  // A ticked box is saved once, when the account leaves the use case step by any button.
+  async function saveOptIn() {
+    if (!offerProductEmails || !productEmails || optedIn.current) return true
+    if (!(await save(optInToProductEmails))) return false
+    optedIn.current = true
+    return true
+  }
+
   async function answerUseCase(answer: UseCase | "skipped") {
+    if (!(await saveOptIn())) return
     if (answer === "skipped") {
       // Skipping still ends the redirect, which needs the row the source step writes.
       if (!sourceSaved.current && !(await save(() => saveSignupSource("skipped")))) return
@@ -133,6 +149,7 @@ export function WelcomeWizard({
   // "Skip setup" in the header leaves from any step. The row is written first, so the dashboard
   // doesn't send the account straight back.
   async function exit() {
+    if (step === "use_case" && !(await saveOptIn())) return
     if (!sourceSaved.current && !(await save(() => saveSignupSource("skipped")))) return
     sourceSaved.current = true
     finish("exited")
@@ -216,6 +233,26 @@ export function WelcomeWizard({
                   }))}
                   onChange={setUseCase}
                   onSubmit={() => useCase && answerUseCase(useCase)}
+                  extra={
+                    offerProductEmails ? (
+                      <label
+                        htmlFor="product-emails"
+                        className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm"
+                      >
+                        <Checkbox
+                          id="product-emails"
+                          checked={productEmails}
+                          disabled={pending}
+                          onCheckedChange={(checked) => setProductEmails(checked === true)}
+                        />
+                        {t(
+                          offerProductEmails === "updatesAndSurveys"
+                            ? "productEmailsOptInSurveys"
+                            : "productEmailsOptIn",
+                        )}
+                      </label>
+                    ) : null
+                  }
                   footer={
                     <StepActions
                       pending={pending}
@@ -330,6 +367,7 @@ function ChoiceStep<Value extends string>({
   options,
   onChange,
   onSubmit,
+  extra,
   footer,
 }: {
   headingRef: React.RefObject<HTMLHeadingElement | null>
@@ -342,6 +380,7 @@ function ChoiceStep<Value extends string>({
   options: { value: Value; label: string; icon?: React.ComponentType<{ className?: string }> }[]
   onChange: (value: Value) => void
   onSubmit: () => void
+  extra?: React.ReactNode
   footer: React.ReactNode
 }) {
   return (
@@ -388,6 +427,7 @@ function ChoiceStep<Value extends string>({
           )
         })}
       </fieldset>
+      {extra}
       {footer}
     </form>
   )

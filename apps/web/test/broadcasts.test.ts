@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { createAuth } from "@workspace/auth"
-import { broadcastSubscription, user } from "@workspace/db/schema"
+import { account, broadcastSubscription, user } from "@workspace/db/schema"
 import {
   createResendClient,
   pacedFetch,
@@ -15,8 +15,11 @@ import {
   followEmailChange,
   forgetAccount,
   hasProductEmails,
+  offerWelcomeOptIn,
   optInAtSignUp,
+  optInAtWelcome,
   productEmailKinds,
+  productEmailOffer,
   productEmailTopics,
   setProductEmails,
   setResendClientForTests,
@@ -462,13 +465,13 @@ describeDb("product update subscriptions", () => {
     process.env.RESEND_TOPIC_GUIDES = "top_guide"
     await seedUser("ada")
     await optInAtSignUp({ id: "ada", email: "ada@example.com", emailVerified: false })
-    expect(await productEmailTopics("ada")).toEqual(["update"])
+    expect(await productEmailTopics("ada")).toEqual(["update", "survey"])
     expect(actions).toEqual([])
     await verify("ada")
     await afterAccountUpdate({ id: "ada", email: "ada@example.com" })
     // Later account changes, such as saved preferences, cost no Resend request.
     await afterAccountUpdate({ id: "ada", email: "ada@example.com" })
-    expect(actions).toEqual(["get ada@example.com", "create ada@example.com top_update"])
+    expect(actions).toEqual(["get ada@example.com", "create ada@example.com top_update,top_survey"])
     const [row] = await getDb()
       .select()
       .from(broadcastSubscription)
@@ -486,6 +489,44 @@ describeDb("product update subscriptions", () => {
       await new Promise((resolve) => setTimeout(resolve, 20))
     expect(actions).toEqual(["get ada@example.com"])
     expect(await hasProductEmails("ada")).toBe(false)
+  })
+
+  test("the opt-in box names surveys only when the survey topic exists", () => {
+    expect(productEmailOffer()).toBe("updates")
+    process.env.RESEND_TOPIC_UPDATES = "top_update"
+    process.env.RESEND_TOPIC_SURVEYS = "top_survey"
+    process.env.RESEND_TOPIC_GUIDES = "top_guide"
+    expect(productEmailOffer()).toBe("updatesAndSurveys")
+  })
+
+  test("the welcome wizard offers the box once, to GitHub and Google sign-ups only", async () => {
+    process.env.RESEND_TOPIC_UPDATES = "top_update"
+    process.env.RESEND_TOPIC_SURVEYS = "top_survey"
+    process.env.RESEND_TOPIC_GUIDES = "top_guide"
+    const withAccount = (userId: string, providerId: string) =>
+      getDb()
+        .insert(account)
+        .values({ id: `${userId}-${providerId}`, accountId: userId, providerId, userId })
+    // GitHub sign-up: verified, no password.
+    await seedUser("ada")
+    await verify("ada")
+    await withAccount("ada", "github")
+    // Email sign-up: saw the box on the sign-up form.
+    await seedUser("bob")
+    await verify("bob")
+    await withAccount("bob", "credential")
+    expect(await offerWelcomeOptIn("ada")).toBe(true)
+    expect(await offerWelcomeOptIn("bob")).toBe(false)
+
+    await optInAtWelcome("ada")
+    await optInAtWelcome("bob")
+    expect(await productEmailTopics("ada")).toEqual(["update", "survey"])
+    expect(await hasProductEmails("bob")).toBe(false)
+    expect(actions).toEqual(["get ada@example.com", "create ada@example.com top_update,top_survey"])
+    // Once subscribed, the box isn't offered again and a second press costs nothing.
+    expect(await offerWelcomeOptIn("ada")).toBe(false)
+    await optInAtWelcome("ada")
+    expect(actions).toHaveLength(2)
   })
 
   test("the backfill counts in a dry run, writes once and is safe to repeat", async () => {

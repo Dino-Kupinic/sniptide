@@ -56,7 +56,9 @@
       "connectedOther": "你的代理已连接，现在可以保存粘贴了。",
       "skipForNow": "暂时跳过",
       "finish": "前往仪表盘"
-    }
+    },
+    "productEmailsOptIn": "通过电子邮件接收 Sniptide 产品更新",
+    "productEmailsOptInSurveys": "通过电子邮件接收 Sniptide 产品更新和不定期调查"
   },
   "Tour": {
     "progress": "{current} / {total}",

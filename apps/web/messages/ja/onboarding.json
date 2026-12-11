@@ -56,7 +56,9 @@
       "connectedOther": "エージェントが接続され、ペーストを保存できるようになりました。",
       "skipForNow": "今はスキップ",
       "finish": "ダッシュボードへ"
-    }
+    },
+    "productEmailsOptIn": "Sniptide の製品アップデートをメールで受け取る",
+    "productEmailsOptInSurveys": "Sniptide の製品アップデートと時々のアンケートをメールで受け取る"
   },
   "Tour": {
     "progress": "{current} / {total}",

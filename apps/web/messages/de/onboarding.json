@@ -56,7 +56,9 @@
       "connectedOther": "Dein Agent ist verbunden und kann jetzt Pastes speichern.",
       "skipForNow": "Vorerst überspringen",
       "finish": "Zum Dashboard"
-    }
+    },
+    "productEmailsOptIn": "Sniptide-Produktneuigkeiten per E-Mail erhalten",
+    "productEmailsOptInSurveys": "Sniptide-Produktneuigkeiten und gelegentliche Umfragen per E-Mail erhalten"
   },
   "Tour": {
     "progress": "{current} von {total}",

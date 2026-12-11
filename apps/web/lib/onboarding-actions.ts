@@ -3,6 +3,7 @@
 import { apiToken, oauthClient, onboarding } from "@workspace/db/schema"
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm"
 import { getSession } from "@/lib/auth"
+import { optInAtWelcome } from "@/lib/broadcasts/subscription"
 import { getDb } from "@/lib/db"
 import { actionError } from "@/lib/i18n/action-errors"
 import {
@@ -93,4 +94,18 @@ export async function getAgentConnection(): Promise<{ client: AgentClient } | nu
     .orderBy(desc(apiToken.createdAt))
     .limit(1)
   return row ? { client: agentClientFromName(row.name) } : null
+}
+
+// The welcome wizard's product email box, ticked. Only accounts the box is offered to are
+// subscribed (offerWelcomeOptIn), and a Resend failure never stops the wizard.
+export async function optInToProductEmails(): Promise<Result> {
+  const session = await getSession()
+  if (!session) return { ok: false, error: await actionError("signInSettings") }
+  try {
+    await optInAtWelcome(session.user.id)
+  } catch (error) {
+    console.error("Product email opt-in in the welcome wizard failed", error)
+    return { ok: false, error: await actionError("saveFailed") }
+  }
+  return { ok: true }
 }
