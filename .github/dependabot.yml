@@ -56,6 +56,10 @@ updates:
     open-pull-requests-limit: 2
     commit-message:
       prefix: chore(deps)
+    # Types must match the Node version Zapier runs integrations on, not the newest Node.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     # One pull request per run, for security fixes too, instead of one per
     # transitive package of zapier-platform-cli.
     groups:
