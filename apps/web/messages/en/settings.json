@@ -161,9 +161,9 @@
     "signInAgainToDelete": "For your safety, sign out and back in, then delete your account.",
     "backToSettings": "Back to settings",
     "notifications": "Notifications",
-    "notificationsDescription": "Choose how you hear about activity on your pastes. Email is off by default.",
+    "notificationsDescription": "Choose how you hear about activity on your pastes. You can turn off any email here or from the link in it.",
     "notificationEmailUnavailable": "Email delivery is not configured on this server. Your in-app notifications still work.",
-    "notificationEmailUnverified": "Verify your email address before turning on notification emails.",
+    "notificationEmailUnverified": "Verify your email address to get notification emails.",
     "sendVerificationEmail": "Send verification email",
     "verificationEmailSent": "Verification email sent. Open the link in your inbox, then reload these settings.",
     "couldnTSendVerificationEmail": "Couldn't send the verification email. Try again.",
@@ -242,6 +242,10 @@
       "releaseNotes": "Release notes",
       "allReleases": "All releases",
       "checkFailed": "Couldn't check for a newer release."
+    },
+    "reminders": {
+      "label": "Reminders",
+      "description": "Up to three emails after your account goes quiet, such as how often your pastes were opened."
     }
   }
 }

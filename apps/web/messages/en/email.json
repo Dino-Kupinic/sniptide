@@ -34,7 +34,7 @@
     },
     "notification": {
       "privacy": "To keep your pastes private, this email leaves out their titles, links and contents.",
-      "reason": "You get this email at {email} because you turned on email for {event} in your notification settings.",
+      "reason": "You get this email at {email} because email for {event} is on in your notification settings.",
       "settings": "Notification settings",
       "unsubscribe": "Stop these emails",
       "shared": {
@@ -144,6 +144,44 @@
         }
       },
       "reason": "We sent this email to {email} because you created a Sniptide account. It's the only welcome email we send."
+    },
+    "winback": {
+      "reason": "You get this email at {email} because you have a Sniptide account. You can turn off these reminders in your notification settings.",
+      "settings": "Notification settings",
+      "unsubscribe": "Stop these reminders",
+      "reply": "If something got in your way, reply to this email. The Sniptide team reads every reply.",
+      "views": {
+        "subject": "{pastes, plural, one {Your paste has} other {Your pastes have}} {views, plural, one {1 view} other {# views}}",
+        "preview": "See when and from where in Analytics.",
+        "body": "Since you signed up, {pastes, plural, one {your paste was} other {your pastes were}} opened <b>{views, plural, one {once} other {# times}}</b>. Analytics shows when and where the views came from.",
+        "action": "Open Analytics"
+      },
+      "question": {
+        "subject": "What did you want to share?",
+        "preview": "A line or two back is plenty.",
+        "body": "You made a Sniptide account last week. We'd like to know what you wanted to share that day, such as a config, an error log or a snippet for a teammate.",
+        "next": "Reply to this email with a line or two. The Sniptide team reads every reply.",
+        "action": "Create a paste"
+      },
+      "dormant": {
+        "subject": "Still need your pastes?",
+        "preview": "Their links still work whenever you need them.",
+        "body": "{pastes, plural, one {Your paste is} other {Your # pastes are}} still online, with <b>{views, plural, =0 {no views yet} one {1 view} other {# views}}</b> so far.",
+        "action": "Open your pastes"
+      },
+      "expiring": {
+        "subject": "Your paste expires on {date}",
+        "preview": "Change its expiry before then to keep the link working.",
+        "body": "One of your pastes expires on <b>{date}</b>, and its link stops working after that.",
+        "next": "To keep it, open the paste and change when it expires.",
+        "action": "Review your pastes"
+      },
+      "empty": {
+        "subject": "Your pastes have expired",
+        "preview": "Paste code or text and share the link whenever you need to.",
+        "body": "Your earlier pastes have expired. Your account is still here for the next time you need to share code or text.",
+        "action": "Create a paste"
+      }
     }
   }
 }

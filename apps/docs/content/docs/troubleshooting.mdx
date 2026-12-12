@@ -13,7 +13,7 @@ to the page with the full details.
 | Sign-in or sign-up fails with "Invalid origin" | Compare the address in the browser with `BETTER_AUTH_URL`; they must match scheme, host and port. | Set `BETTER_AUTH_URL` to the exact address people open and restart the app. See [Configuration](/self-hosting/configuration#required). | Sign in again from that address without an origin error. |
 | Everyone was signed out at once | Check deployment history for changes to `BETTER_AUTH_SECRET` or `COOKIE_PREFIX`. | Restore the previous value if changed by mistake. If you rotated on purpose, users sign in again. | Sign in and reload the page; the session persists. |
 | The forgot-password page says to contact the administrator | Check whether `SMTP_HOST` and `SMTP_FROM` are set on the instance. | The administrator configures [email](/self-hosting/configuration#email), or resets the password manually. | Request a reset link and confirm the email arrives. |
-| You can't turn on notification emails | Check whether your email shows as verified in **Settings** > **Account**. | Select **Send verification email** in **Settings** > **Notifications** and open the link. | Email toggles in **Settings** > **Notifications** become active. |
+| Notification emails don't arrive or their switches are inactive | Check whether your email shows as verified in **Settings** > **Account**. | Select **Send verification email** in **Settings** > **Notifications** and open the link. | Email toggles in **Settings** > **Notifications** become active. |
 
 ## Sharing and reading pastes
 

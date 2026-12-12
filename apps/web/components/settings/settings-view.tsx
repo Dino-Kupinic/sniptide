@@ -403,6 +403,7 @@ export function SettingsView({
   profile,
   preferences,
   emailAvailable,
+  remindersAvailable,
   productEmails,
   pasteCount,
   storage,
@@ -418,6 +419,7 @@ export function SettingsView({
   profile: ProfileState
   preferences: Preferences
   emailAvailable: boolean
+  remindersAvailable: boolean
   productEmails: { kinds: EmailTopic[]; enabled: EmailTopic[] }
   security: AccountSecurity & {
     providers: SocialProvider[]
@@ -480,6 +482,7 @@ export function SettingsView({
               emailAvailable={emailAvailable}
               emailVerified={profile.emailVerified}
               productEmails={productEmails}
+              reminders={remindersAvailable ? preferences.reminders : undefined}
             />
           ) : null}
           {tab === "integrations" ? (

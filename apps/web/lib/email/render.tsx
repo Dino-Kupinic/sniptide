@@ -25,7 +25,7 @@ export function emailText(content: EmailContent) {
     features?.heading,
     ...(features?.groups ?? []).map((group) =>
       [
-        group.heading,
+        ...(group.heading ? [group.heading] : []),
         ...group.features.map((feature) => `${feature.label}: ${feature.body}\n${feature.href}`),
       ].join("\n\n"),
     ),
