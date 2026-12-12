@@ -28,6 +28,10 @@ export async function migrateOnStartup() {
 // Checks the client-IP settings, so a bad CLIENT_IP_SOURCE stops the server here, and starts
 // recording each request's TCP peer for the "direct" source and the fallbacks.
 export async function setUpClientIp() {
+  // Install fast-path innermost so incoming requests run:
+  // peerAddress -> telemetry -> requestAdmission -> responseFastPath -> Next.js.
+  const { installResponseFastPath } = await import("@/lib/http-fast-path")
+  installResponseFastPath()
   const { installRequestAdmission } = await import("@/lib/request-admission")
   installRequestAdmission()
   const { startTelemetry } = await import("@/lib/telemetry")

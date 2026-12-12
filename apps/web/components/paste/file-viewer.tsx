@@ -44,6 +44,8 @@ interface ViewerFile {
   content: string
   // Syntax-coloured lines from highlightFiles; plain code without them.
   lines?: HighlightedLines
+  // Compact packed syntax runs from encodeHighlightRuns (avoids duplicating HTML/tokens in RSC).
+  runs?: string
   // Syntax-coloured fenced code blocks for Markdown files.
   markdownCode?: Record<string, HighlightedLines>
 }
@@ -76,7 +78,6 @@ export function useActiveFile() {
 export function FileViewer({
   slug,
   files,
-  renderedBlocks,
   footer,
   collapseAt,
   rawAllowed = true,
@@ -91,9 +92,6 @@ export function FileViewer({
 }: {
   slug: string
   files: ViewerFile[]
-  // Pre-rendered server <CodeBlock> nodes (parallel to `files`) so public share pages avoid
-  // serializing syntax token arrays into the client RSC payload.
-  renderedBlocks?: React.ReactNode[]
   footer?: React.ReactNode
   collapseAt?: number
   rawAllowed?: boolean
@@ -131,7 +129,6 @@ export function FileViewer({
     files.findIndex((file) => file.name === active.name),
   )
   const activeTabId = `${panelId}-tab-${activeIndex}`
-  const serverBlock = renderedBlocks?.[activeIndex]
 
   function toggleSource() {
     if (!active) return
@@ -304,23 +301,6 @@ export function FileViewer({
             bodyClassName,
           )}
         />
-      ) : serverBlock ? (
-        <div
-          id={panelId}
-          role="tabpanel"
-          aria-labelledby={activeTabId}
-          className={cn(
-            "min-h-0 flex-1 outline-none",
-            wrap &&
-              "[&_[data-slot=code-list]]:w-auto [&_[data-slot=code-text]]:break-words [&_[data-slot=code-text]]:whitespace-pre-wrap",
-            collapsed &&
-              collapseAt === 6 &&
-              "[&_[data-slot=code-row]:nth-child(n+7)]:max-lg:hidden",
-            bodyClassName,
-          )}
-        >
-          {serverBlock}
-        </div>
       ) : (
         <CodeBlock
           id={panelId}
@@ -329,6 +309,7 @@ export function FileViewer({
           tabIndex={0}
           content={active.content}
           highlighted={active.lines}
+          runs={active.runs}
           wrap={wrap}
           mobileMaxLines={collapsed ? collapseAt : undefined}
           lineNumbers={lineNumbers}

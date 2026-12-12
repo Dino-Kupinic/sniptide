@@ -36,8 +36,9 @@
         // React Email previews, opened by `bun run email`.
         "emails/**/*.tsx"
       ],
-      // The exported @sniptide/ui PostCSS config loads this plugin in each consumer's build.
-      "ignoreDependencies": ["@tailwindcss/postcss"]
+      // @tailwindcss/postcss is loaded by @sniptide/ui's PostCSS config; flag-icons 4:3 SVGs are
+      // read by path at runtime in lib/flag-svg.ts.
+      "ignoreDependencies": ["@tailwindcss/postcss", "flag-icons"]
     },
     "apps/extension": {
       // scripts/build.ts reads the two style sheets by path.

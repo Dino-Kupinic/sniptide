@@ -40,7 +40,6 @@ import {
   toApiFile,
   toSummaryFields,
   UUID,
-  withFiles,
 } from "./pastes-shared"
 
 export {
@@ -73,6 +72,8 @@ const settingsSchema = z
   .refine((value) => Object.values(value).some((field) => field !== undefined), {
     message: "Change at least one of visibility, expiry, password or burnAfterRead.",
   })
+
+const pasteColumns = getTableColumns(pasteTable)
 
 const filesColumn = sql<ApiFile[]>`coalesce((
   select json_agg(
@@ -109,13 +110,13 @@ export async function createCapture(
   owner: string,
   input: unknown,
   receipt?: CreateReceipt,
-  createdFrom?: PasteOrigin,
+  createdFrom?: PasteOrigin & { headers?: Headers },
 ): Promise<ApiPaste> {
   const quota = await hit([limits.create(owner)])
   if (!quota.allowed) {
     throw new ApiError(429, "Too many paste creates. Slow down.", quota.retryAfterSeconds)
   }
-  const origin = await shareOrigin()
+  const origin = await shareOrigin(createdFrom?.headers)
   const response = await runWithPasteErrors(() =>
     createWithReceipt(receipt, async (tx) => {
       const capture = captureSchema.parse(input)
@@ -170,11 +171,11 @@ export async function createCapture(
 export async function getCapture(
   owner: string,
   idOrSlug: string,
-  { countRead = false } = {},
+  { countRead = false, headers }: { countRead?: boolean; headers?: Headers } = {},
 ): Promise<ApiPaste | null> {
-  const origin = await shareOrigin()
+  const origin = await shareOrigin(headers)
   const [record] = await getDb()
-    .select({ ...getTableColumns(pasteTable), files: filesColumn })
+    .select({ ...pasteColumns, files: filesColumn })
     .from(pasteTable)
     .where(
       and(
@@ -222,9 +223,10 @@ export async function updateCapture(
   owner: string,
   idOrSlug: string,
   input: unknown,
+  headers?: Headers,
 ): Promise<ApiPaste> {
   const update = buildCaptureReplacement(input)
-  const origin = await shareOrigin()
+  const origin = await shareOrigin(headers)
   const updated = await runWithPasteErrors(() =>
     getDb().transaction(async (tx) => {
       const saved = await replacePaste(tx, pasteKey(idOrSlug), {
@@ -233,14 +235,21 @@ export async function updateCapture(
         input: update,
       })
       if (!saved || "conflict" in saved) throw new ApiError(404, "No paste with that id.")
-      const [record] = await tx.select().from(pasteTable).where(eq(pasteTable.id, saved.id))
-      if (!record) throw new ApiError(404, "No paste with that id.")
-      const [paste] = await withFiles([record], tx, origin)
-      if (!paste) throw new ApiError(404, "No paste with that id.")
-      return paste
+      return {
+        ...toSummaryFields(saved.record, origin),
+        files: saved.files.map((file) =>
+          toApiFile({
+            name: file.name,
+            language: file.language,
+            content: file.content,
+            startLine: file.startLine ?? null,
+            endLine: file.endLine ?? null,
+          }),
+        ),
+      }
     }),
   )
-  await announceChange(owner)
+  await runAfter(() => announceChange(owner))
   return updated
 }
 
@@ -272,7 +281,7 @@ export async function updateSettings(
     if (!record) throw new ApiError(404, "No paste with that id.")
     return { paste: toSummaryFields(record, origin), settings: settingsOf(record) }
   })
-  await announceChange(owner)
+  await runAfter(() => announceChange(owner))
   return result
 }
 
@@ -284,6 +293,6 @@ export async function trashCapture(
     trashPasteRecord(tx, { kind: "token", userId: owner }, pasteKey(idOrSlug)),
   )
   if (!trashed) throw new ApiError(404, "No paste with that id.")
-  await announceChange(owner)
+  await runAfter(() => announceChange(owner))
   return { trashed }
 }

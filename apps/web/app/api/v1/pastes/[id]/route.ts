@@ -8,7 +8,10 @@ export const dynamic = "force-dynamic"
 export async function GET(request: Request, { params }: RouteContext<"/api/v1/pastes/[id]">) {
   const { id } = await params
   return withToken(request, "read", async ({ userId }) => {
-    const paste = id.length <= 64 ? await getCapture(userId, id, { countRead: true }) : null
+    const paste =
+      id.length <= 64
+        ? await getCapture(userId, id, { countRead: true, headers: request.headers })
+        : null
     if (!paste) return failure(404, "No paste with that id.")
     return json({ paste })
   })
@@ -19,7 +22,7 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/v1/pa
   return withToken(request, "write", async ({ userId }) => {
     if (id.length > 64) return failure(404, "No paste with that id.")
     const input = await readJson(request, PASTE_REQUEST_BYTES)
-    return json({ paste: await updateCapture(userId, id, input) })
+    return json({ paste: await updateCapture(userId, id, input, request.headers) })
   })
 }
 

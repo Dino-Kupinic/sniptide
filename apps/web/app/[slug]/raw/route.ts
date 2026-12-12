@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto"
 import { getConfig } from "@/lib/config"
 import { CDN_CACHE_HEADER, cdnCacheHeaders } from "@/lib/edge-cache"
+import { etagMatches } from "@/lib/http-fast-path"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { readRawFile } from "@/lib/pastes/store"
 import { retryAfterSeconds } from "@/lib/public-limits"
@@ -51,14 +53,23 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/ra
       "content-disposition",
       `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     )
-  } else if (read.cacheable && url.search === "") {
-    // Public, anonymous, query-free raw files are safe to cache at a CDN when EDGE_CACHE_TTL is
-    // set; writes purge /raw alongside the share page and clamp TTL so expired pastes never linger.
-    let ttl = getConfig().edgeCache.ttl
-    if (ttl > 0 && read.expiresAt !== null) {
-      ttl = Math.min(ttl, Math.max(0, Math.floor((read.expiresAt - Date.now()) / 1000)))
+  } else {
+    const digest = createHash("sha256").update(file.content).digest("base64url").slice(0, 16)
+    const etag = `W/"r-${digest}"`
+    headers.set("etag", etag)
+    headers.set("vary", "Accept-Encoding")
+    if (read.cacheable && url.search === "") {
+      // Public, anonymous, query-free raw files are safe to cache at a CDN when EDGE_CACHE_TTL is
+      // set; writes purge /raw alongside the share page and clamp TTL so expired pastes never linger.
+      let ttl = getConfig().edgeCache.ttl
+      if (ttl > 0 && read.expiresAt !== null) {
+        ttl = Math.min(ttl, Math.max(0, Math.floor((read.expiresAt - Date.now()) / 1000)))
+      }
+      for (const [name, value] of Object.entries(cdnCacheHeaders(ttl))) headers.set(name, value)
     }
-    for (const [name, value] of Object.entries(cdnCacheHeaders(ttl))) headers.set(name, value)
+    if (etagMatches(request.headers.get("if-none-match") ?? undefined, etag)) {
+      return new Response(null, { status: 304, headers })
+    }
   }
 
   return new Response(file.content, { headers })

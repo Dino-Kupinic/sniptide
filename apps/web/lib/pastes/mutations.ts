@@ -2,7 +2,7 @@ import "server-only"
 
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
 import { type PasteSource, pasteFile, paste as pasteTable } from "@workspace/db/schema"
-import { and, eq, sql } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { activitySurface, recordAccountActivity } from "@/lib/instance-activity"
 import { queueScreening } from "@/lib/moderation/queue"
@@ -17,12 +17,12 @@ import {
   type PasteKey,
   type PasteRecord,
   type PasteTransaction,
-  replacePasteFiles,
   type SessionActor,
   type TokenActor,
   writeBatchedRevision,
 } from "./mutation-revisions"
 import { passwordIntent } from "./password-intent"
+import { replacePasteFiles } from "./replace-files"
 import type { PasteInput, ShareInvite, Visibility } from "./types"
 
 export {
@@ -73,6 +73,8 @@ type SavedUpdate = {
   version: number
   expiresAt: number | null
   hasPassword: boolean
+  record: PasteRecord
+  files: InsertedFile[]
 }
 type MutationUpdateResult = SavedUpdate | { conflict: true; version: number; slug: string }
 
@@ -137,35 +139,37 @@ export async function createPasteRecord(tx: PasteTransaction, request: CreateReq
     },
     customSlug ? undefined : { generateSlug: randomSlug },
   )
-  if (request.kind === "editor") await insertInitialInvites(tx, id, owner, request.invites)
   const via = request.kind === "editor" ? "web" : (request.origin?.via ?? "api")
-  await recordAccountActivity(tx, owner, "creates", via, now)
-  await queueScreening(tx, id)
+  await Promise.all([
+    request.kind === "editor" ? insertInitialInvites(tx, id, owner, request.invites) : null,
+    recordAccountActivity(tx, owner, "creates", via, now),
+    queueScreening(tx, id),
+  ])
   purgeEdgeCache([slug])
   return { id, slug, createdAt: now }
 }
 
 function buildCaptureUpdate(record: PasteRecord, input: CaptureReplacement, now: Date) {
-  const description = input.description ?? record.description
-  const bytes = filesByteLength(input.files)
+  const patch = {
+    title: input.title,
+    description: input.description ?? record.description,
+    bytes: filesByteLength(input.files),
+    firstLanguage: input.files[0]?.language ?? null,
+    visibility: input.visibility ?? record.visibility,
+    collection: input.collection === undefined ? record.collection : input.collection,
+    tags: input.tags ?? record.tags,
+    source: input.source === undefined ? record.source : input.source,
+    updatedAt: now,
+  }
   return {
     slug: record.slug,
     expiresAt: record.expiresAt,
     passwordHash: record.passwordHash,
     stamp: now,
-    bytes,
-    description,
-    fields: {
-      title: input.title,
-      description,
-      bytes,
-      visibility: input.visibility ?? record.visibility,
-      collection: input.collection === undefined ? record.collection : input.collection,
-      tags: input.tags ?? record.tags,
-      source: input.source === undefined ? record.source : input.source,
-      updatedAt: now,
-      version: sql`${pasteTable.version} + 1`,
-    },
+    bytes: patch.bytes,
+    description: patch.description,
+    fields: { ...patch, version: sql`${pasteTable.version} + 1` },
+    merged: (version: number): PasteRecord => ({ ...record, ...patch, version }),
   }
 }
 
@@ -176,7 +180,6 @@ function buildEditorUpdate(
   now: Date,
 ) {
   const { input } = request
-  const bytes = filesByteLength(input.files)
   const slug = owned ? input.slug || record.slug : record.slug
   const passwordHash =
     owned && passwordIntent(input.password).kind !== "keep"
@@ -186,30 +189,32 @@ function buildEditorUpdate(
     ? resolveExpiry(input.expiry, record.expiresAt, now.getTime())
     : record.expiresAt
   const stamp = new Date(Math.max(now.getTime(), record.updatedAt.getTime() + 1))
+  const patch = {
+    title: input.title,
+    description: input.description,
+    bytes: filesByteLength(input.files),
+    firstLanguage: input.files[0]?.language ?? null,
+    ...(owned
+      ? {
+          slug,
+          visibility: input.visibility,
+          passwordHash,
+          burnAfterRead: input.burnAfterRead,
+          collection: input.collection,
+          expiresAt,
+        }
+      : {}),
+    updatedAt: stamp,
+  }
   return {
     slug,
     expiresAt,
     passwordHash,
     stamp,
-    bytes,
+    bytes: patch.bytes,
     description: input.description,
-    fields: {
-      title: input.title,
-      description: input.description,
-      bytes,
-      ...(owned
-        ? {
-            slug,
-            visibility: input.visibility,
-            passwordHash,
-            burnAfterRead: input.burnAfterRead,
-            collection: input.collection,
-            expiresAt,
-          }
-        : {}),
-      updatedAt: stamp,
-      version: sql`${pasteTable.version} + 1`,
-    },
+    fields: { ...patch, version: sql`${pasteTable.version} + 1` },
+    merged: (version: number): PasteRecord => ({ ...record, ...patch, version }),
   }
 }
 
@@ -251,47 +256,58 @@ export async function replacePaste(
     request.kind === "capture"
       ? buildCaptureUpdate(record, request.input, now)
       : buildEditorUpdate(record, request, owned, now)
-  await enforceBudget(tx, record.ownerId, next.bytes, record.id)
+  await enforceBudget(tx, record.ownerId, next.bytes, {
+    id: record.id,
+    accountLocked: true,
+    existingBytes: record.bytes,
+  })
   const expectedVersion = request.kind === "editor" ? request.options.expectedVersion : undefined
-  const [changed] = await tx
-    .update(pasteTable)
-    .set(next.fields)
-    .where(
-      and(
-        allowedPaste(),
-        eq(pasteTable.id, record.id),
-        expectedVersion === undefined ? undefined : eq(pasteTable.version, expectedVersion),
-      ),
-    )
-    .returning({ version: pasteTable.version })
+  const [[changed], before] = await Promise.all([
+    tx
+      .update(pasteTable)
+      .set(next.fields)
+      .where(
+        and(
+          allowedPaste(),
+          eq(pasteTable.id, record.id),
+          expectedVersion === undefined ? undefined : eq(pasteTable.version, expectedVersion),
+        ),
+      )
+      .returning({ version: pasteTable.version }),
+    tx
+      .select()
+      .from(pasteFile)
+      .where(and(allowedParent(pasteFile.pasteId), eq(pasteFile.pasteId, record.id)))
+      .orderBy(asc(pasteFile.position), asc(pasteFile.id)),
+  ])
   if (!changed) return { conflict: true, version: record.version, slug: record.slug }
   purgeEdgeCache([record.slug, next.slug])
-  const before = await tx
-    .select()
-    .from(pasteFile)
-    .where(and(allowedParent(pasteFile.pasteId), eq(pasteFile.pasteId, record.id)))
   const files = resolveReplacementFiles(request, before)
-  await replacePasteFiles(tx, record.id, files)
-  await writeBatchedRevision({
-    tx,
-    recordId: record.id,
-    title: request.input.title,
-    description: next.description,
-    message: request.kind === "editor" ? request.message : "Edited via API",
-    batch: request.kind === "editor" && Boolean(request.options.batchRevision),
-    before,
-    files,
-    stamp: next.stamp,
-    now,
-  })
+  await replacePasteFiles(tx, record.id, files, before)
   const surface = request.kind === "editor" ? "web" : (activitySurface.getStore() ?? "api")
-  await recordAccountActivity(tx, request.actor.userId, "edits", surface, now)
-  await queueScreening(tx, record.id)
+  await Promise.all([
+    writeBatchedRevision({
+      tx,
+      recordId: record.id,
+      title: request.input.title,
+      description: next.description,
+      message: request.kind === "editor" ? request.message : "Edited via API",
+      batch: request.kind === "editor" && Boolean(request.options.batchRevision),
+      before,
+      files,
+      stamp: next.stamp,
+      now,
+    }),
+    recordAccountActivity(tx, request.actor.userId, "edits", surface, now),
+    queueScreening(tx, record.id),
+  ])
   return {
     id: record.id,
     slug: next.slug,
     version: changed.version,
     expiresAt: next.expiresAt?.getTime() ?? null,
     hasPassword: next.passwordHash !== null,
+    record: next.merged(changed.version),
+    files,
   }
 }

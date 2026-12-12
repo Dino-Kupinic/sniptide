@@ -117,22 +117,56 @@ async function saltFor(day: number) {
 
 // A stable name for "this browser at this address today" that can't be turned back into either,
 // and doesn't match yesterday's. Used only to tell visitors apart within a day.
+const MAX_VISITOR_CACHE = 4096
+let visitorCacheSalt = ""
+const visitorCache = new Map<string, string>()
+
+function visitorFromSalt(salt: string, headers: Headers) {
+  const key = `${clientAddress(headers)}\n${headers.get("user-agent") ?? ""}`
+  if (salt !== visitorCacheSalt) {
+    visitorCache.clear()
+    visitorCacheSalt = salt
+  } else {
+    const cached = visitorCache.get(key)
+    if (cached) return cached
+  }
+  const visitor = createHmac("sha256", salt).update(key).digest("hex").slice(0, 32)
+  if (visitorCache.size >= MAX_VISITOR_CACHE) {
+    const oldest = visitorCache.keys().next().value
+    if (oldest !== undefined) visitorCache.delete(oldest)
+  }
+  visitorCache.set(key, visitor)
+  return visitor
+}
+
 async function visitorFor(headers: Headers, now: number) {
   const salt = await saltFor(Math.floor(now / DAY))
-  return createHmac("sha256", salt)
-    .update(`${clientAddress(headers)}\n${headers.get("user-agent") ?? ""}`)
-    .digest("hex")
-    .slice(0, 32)
+  return visitorFromSalt(salt, headers)
+}
+
+let cachedConfigKey = ""
+let cachedConfigHosts: string[] = []
+
+function configHosts(): string[] {
+  const { shareUrl, appUrl } = getConfig()
+  const key = `${shareUrl ?? ""}\0${appUrl ?? ""}`
+  if (key === cachedConfigKey) return cachedConfigHosts
+  const hosts: string[] = []
+  if (shareUrl) hosts.push(new URL(shareUrl).host)
+  if (appUrl) hosts.push(new URL(appUrl).host)
+  cachedConfigKey = key
+  cachedConfigHosts = hosts
+  return hosts
 }
 
 function ownHosts(headers: Headers) {
-  const { shareUrl, appUrl } = getConfig()
-  return [
-    headers.get("x-forwarded-host"),
-    headers.get("host"),
-    shareUrl && new URL(shareUrl).host,
-    appUrl && new URL(appUrl).host,
-  ].filter((host): host is string => Boolean(host))
+  const hosts = configHosts()
+  const out = hosts.slice()
+  const forwarded = headers.get("x-forwarded-host")
+  if (forwarded) out.push(forwarded)
+  const host = headers.get("host")
+  if (host) out.push(host)
+  return out
 }
 
 async function isDuplicateCopy(pasteId: string, visitor: string, now: number) {
@@ -164,7 +198,9 @@ async function persistPasteEvent(entry: {
     if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
       eventBuffer.pending.push({ ...entry, at: entry.at.toISOString() })
       scheduleEventFlush()
-      if (eventBuffer.pending.length >= 1000) void flushPasteEvents()
+      if (eventBuffer.pending.length >= 1000 && eventBuffer.flushing === null) {
+        void flushPasteEvents()
+      }
     }
     return
   }
@@ -192,12 +228,45 @@ async function recordEventOnce(
   })
 }
 
+function tryRecordBufferedEventSync(
+  pasteId: string,
+  kind: EventKind,
+  headers: Headers,
+  now: number,
+): boolean {
+  if (kind === "copy" || process.env.NODE_ENV === "test") return false
+  const salt = globalSalts.__sniptideSalts?.get(Math.floor(now / DAY))
+  if (!salt) return false
+  if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
+    eventBuffer.pending.push({
+      pasteId,
+      at: new Date(now).toISOString(),
+      kind,
+      visitor: visitorFromSalt(salt, headers),
+      referrer: kind === "view" ? referrerHost(headers.get("referer"), ownHosts(headers)) : null,
+      country: kind === "view" ? countryOf(headers) : null,
+      device: deviceOf(headers),
+    })
+    scheduleEventFlush()
+    if (eventBuffer.pending.length >= 1000 && eventBuffer.flushing === null) {
+      void flushPasteEvents()
+    }
+  }
+  return true
+}
+
 export async function recordPasteEvent(
   pasteId: string,
   kind: EventKind,
   headers?: Headers,
   now = Date.now(),
 ) {
+  if (headers) {
+    if (kind === "view" ? !isHumanVisit(headers) : isAutomated(headers)) return
+    // Fast synchronous path when today's salt is already cached in memory, avoiding per-request
+    // AsyncLocalStorage and Promise overhead on high-volume raw and share reads.
+    if (tryRecordBufferedEventSync(pasteId, kind, headers, now)) return
+  }
   return runBestEffortWork(async () => {
     try {
       await recordEventOnce(pasteId, kind, headers, now)

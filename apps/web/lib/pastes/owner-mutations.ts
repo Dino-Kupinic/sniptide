@@ -215,11 +215,12 @@ export async function deleteForever(slug: string) {
   await getDb()
     .delete(pasteTable)
     .where(and(eq(pasteTable.id, record.id), isNull(pasteTable.legalHoldCase)))
+  purgeEdgeCache([record.slug])
 }
 
 export async function emptyTrash() {
   const viewer = await requireViewerId()
-  await getDb()
+  const deleted = await getDb()
     .delete(pasteTable)
     .where(
       and(
@@ -228,4 +229,6 @@ export async function emptyTrash() {
         isNull(pasteTable.legalHoldCase),
       ),
     )
+    .returning({ slug: pasteTable.slug })
+  if (deleted.length > 0) purgeEdgeCache(deleted.map((row) => row.slug))
 }

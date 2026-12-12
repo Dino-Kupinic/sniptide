@@ -58,3 +58,34 @@ test("prefers removals on a tie following an unchanged prefix", () => {
     { kind: "added", text: "a" },
   ])
 })
+
+test("computes an exact minimal diff quickly on multi-thousand-line files", () => {
+  const beforeLines = Array.from({ length: 2000 }, (_, i) => `export const line_${i} = ${i};`)
+  const afterLines = [...beforeLines]
+  afterLines[100] = "export const line_100 = 999;"
+  afterLines[900] = "export const line_900 = 888;"
+  afterLines.splice(1500, 0, "// inserted line")
+  const before = beforeLines.join("\n")
+  const after = afterLines.join("\n")
+
+  const started = performance.now()
+  const diff = diffLines(before, after)
+  const elapsedMs = performance.now() - started
+
+  expect(elapsedMs).toBeLessThan(100)
+  expect(diff.filter((l) => l.kind === "same")).toHaveLength(1998)
+  expect(diff.filter((l) => l.kind === "removed")).toHaveLength(2)
+  expect(diff.filter((l) => l.kind === "added")).toHaveLength(3)
+  expect(
+    diff
+      .filter((l) => l.kind !== "added")
+      .map((l) => l.text)
+      .join("\n"),
+  ).toBe(before)
+  expect(
+    diff
+      .filter((l) => l.kind !== "removed")
+      .map((l) => l.text)
+      .join("\n"),
+  ).toBe(after)
+})

@@ -205,13 +205,7 @@ export function resetRateLimitCache() {
   rateMeter.windows.clear()
 }
 
-export async function hitMetered(
-  limit: Limit,
-  options?: { now?: number; force?: boolean },
-): Promise<Hit> {
-  if (!options?.force && process.env.NODE_ENV === "test")
-    return settle([{ limit, ...(await hitOne(limit)) }])
-  const now = options?.now ?? Date.now()
+export function hitMeteredSync(limit: Limit, now = Date.now()): Hit {
   let window = rateMeter.windows.get(limit.key)
   if (window && now >= window.resetsAt) {
     rateMeter.windows.delete(limit.key)
@@ -244,4 +238,13 @@ export async function hitMetered(
       left: Math.max(1, Math.ceil((window.resetsAt - now) / 1000)),
     },
   ])
+}
+
+export async function hitMetered(
+  limit: Limit,
+  options?: { now?: number; force?: boolean },
+): Promise<Hit> {
+  if (!options?.force && process.env.NODE_ENV === "test")
+    return settle([{ limit, ...(await hitOne(limit)) }])
+  return hitMeteredSync(limit, options?.now ?? Date.now())
 }

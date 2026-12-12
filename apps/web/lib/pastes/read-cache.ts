@@ -1,6 +1,13 @@
 import "server-only"
 
+import { clearHtmlCache, type EncodedPayload, encodePayload, removeHtmlSlug } from "./html-cache"
 import type { PasteFile, Visibility } from "./types"
+
+export {
+  type EncodedPayload,
+  getCachedHtmlResponse,
+  setCachedHtmlResponse,
+} from "./html-cache"
 
 // Short-lived in-process LRU cache for anonymous public/unlisted reads. Bounded in both entry
 // count and byte size so large pastes never inflate heap usage, and invalidated immediately by
@@ -15,6 +22,7 @@ export interface CachedRawEntry {
   file: PasteFile
   pasteExpiresAt: number | null
   cacheUntil: number
+  encoded?: EncodedPayload
 }
 
 export interface CachedSharedSnapshot {
@@ -71,13 +79,20 @@ function cacheDeadline(now: number, pasteExpiresAt: number | null, ttlMs = TTL_M
   return until > now ? until : null
 }
 
-function touch<K, V>(map: Map<K, V>, key: K, value: V) {
+function touch<K, V>(map: Map<K, V>, key: K, value: V, limit = MAX_SLUGS) {
   map.delete(key)
   map.set(key, value)
-  if (map.size > MAX_SLUGS) {
+  if (map.size > limit) {
     const oldest = map.keys().next().value
     if (oldest !== undefined) map.delete(oldest)
   }
+}
+
+export function ensureRawEncoded(entry: CachedRawEntry): EncodedPayload {
+  if (!entry.encoded) {
+    entry.encoded = encodePayload(Buffer.from(entry.file.content, "utf8"), "r")
+  }
+  return entry.encoded
 }
 
 export function getCachedRaw(
@@ -166,15 +181,16 @@ export function setCachedSharedSnapshot(
 export function invalidatePasteReadCache(slugs: Iterable<string>) {
   const raw = globals.__sniptideRawCache
   const snap = globals.__sniptideSnapshotCache
-  if (!raw && !snap) return
   for (const slug of slugs) {
     if (!slug) continue
     raw?.delete(slug)
     snap?.delete(slug)
+    removeHtmlSlug(slug)
   }
 }
 
 export function clearPasteReadCache() {
   globals.__sniptideRawCache?.clear()
   globals.__sniptideSnapshotCache?.clear()
+  clearHtmlCache()
 }

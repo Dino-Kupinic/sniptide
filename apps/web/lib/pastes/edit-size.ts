@@ -5,37 +5,67 @@ const LARGE_EDIT_MIN_CHARS = 300
 
 type Text = { name: string; content: string }
 
-// Lines by file, with how many times each appears and what one occurrence weighs.
-function lineWeights(files: Text[]) {
-  const lines = new Map<string, { count: number; weight: number }>()
+function addLineDeltas(counts: Map<string, number>, content: string, delta: 1 | -1) {
+  let start = 0
+  for (;;) {
+    const end = content.indexOf("\n", start)
+    const line = end === -1 ? content.slice(start) : content.slice(start, end)
+    counts.set(line, (counts.get(line) ?? 0) + delta)
+    if (end === -1) break
+    start = end + 1
+  }
+}
+
+function diffFileContents(beforeList: string[], afterList: string[]): number {
+  if (beforeList.length === 1 && afterList.length === 1 && beforeList[0] === afterList[0]) {
+    return 0
+  }
+  const counts = new Map<string, number>()
+  for (const content of beforeList) addLineDeltas(counts, content, 1)
+  for (const content of afterList) addLineDeltas(counts, content, -1)
+  let changed = 0
+  for (const [line, delta] of counts) {
+    if (delta !== 0) changed += Math.abs(delta) * (line.length + 1)
+  }
+  return changed
+}
+
+// Each line weighs `line.length + 1`, so a file's total weight is always `content.length + 1`.
+function indexFiles(files: Text[]) {
+  const byName = new Map<string, string[]>()
   let total = 0
   for (const file of files) {
-    for (const line of file.content.split("\n")) {
-      const key = `${file.name}\u0000${line}`
-      const weight = line.length + 1
-      const entry = lines.get(key)
-      if (entry) entry.count += 1
-      else lines.set(key, { count: 1, weight })
-      total += weight
-    }
+    total += file.content.length + 1
+    const list = byName.get(file.name)
+    if (list) list.push(file.content)
+    else byName.set(file.name, [file.content])
   }
-  return { lines, total }
+  return { byName, total }
+}
+
+function sumWeights(contents: string[]) {
+  let sum = 0
+  for (const content of contents) sum += content.length + 1
+  return sum
 }
 
 // True when at least half of the lines across both versions are not in the other one, and that is
 // more than a few words. Moving a line is cheap, so only lines that really appear or disappear count.
 export function isLargeEdit(before: Text[], after: Text[]): boolean {
-  const old = lineWeights(before)
-  const next = lineWeights(after)
+  if (before === after) return false
+  const old = indexFiles(before)
+  const next = indexFiles(after)
+  const total = old.total + next.total
+  if (total === 0) return false
 
   let changed = 0
-  for (const [key, { count, weight }] of old.lines) {
-    changed += Math.abs(count - (next.lines.get(key)?.count ?? 0)) * weight
+  for (const [name, oldContents] of old.byName) {
+    const nextContents = next.byName.get(name)
+    changed += nextContents ? diffFileContents(oldContents, nextContents) : sumWeights(oldContents)
   }
-  for (const [key, { count, weight }] of next.lines) {
-    if (!old.lines.has(key)) changed += count * weight
+  for (const [name, nextContents] of next.byName) {
+    if (!old.byName.has(name)) changed += sumWeights(nextContents)
   }
 
-  const total = old.total + next.total
-  return changed >= LARGE_EDIT_MIN_CHARS && total > 0 && changed / total >= LARGE_EDIT_SHARE
+  return changed >= LARGE_EDIT_MIN_CHARS && changed / total >= LARGE_EDIT_SHARE
 }

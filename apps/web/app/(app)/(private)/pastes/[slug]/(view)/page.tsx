@@ -11,6 +11,7 @@ import {
   groupedSettingRowClass,
 } from "@/components/lists/grouped-list"
 import { LocalDateTime } from "@/components/local-date-time"
+import { encodeHighlightRuns } from "@/components/paste/code-block"
 import { CompareRevisions } from "@/components/paste/compare-revisions"
 import {
   DecryptedDescription,
@@ -408,10 +409,11 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             ) : (
               <FileViewer
                 slug={slug}
-                files={files.map((file) => {
+                files={files.map(({ lines, ...file }) => {
                   const languageInfo = getLanguage(file.language)
                   return {
                     ...file,
+                    runs: lines ? encodeHighlightRuns(lines) : undefined,
                     languageInfo: {
                       name: languageInfo.name,
                       icon: languageInfo.icon,

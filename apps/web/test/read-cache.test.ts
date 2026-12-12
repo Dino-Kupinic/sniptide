@@ -1,9 +1,11 @@
 import { beforeEach, expect, test } from "bun:test"
 import {
   clearPasteReadCache,
+  getCachedHtmlResponse,
   getCachedRaw,
   getCachedSharedSnapshot,
   invalidatePasteReadCache,
+  setCachedHtmlResponse,
   setCachedRaw,
   setCachedSharedSnapshot,
 } from "@/lib/pastes/read-cache"
@@ -115,4 +117,66 @@ test("raw cache ignores unmatched fallback filenames and caps entries per slug",
   expect(getCachedRaw("multi", "file-32.txt", { now: now + 10, force: true })?.file.content).toBe(
     "c32",
   )
+})
+
+test("html response cache pre-compresses br/gzip, computes headers, respects expiry, and evicts on invalidation", () => {
+  const now = 5_000_000
+  const rawBuf = Buffer.from(
+    `<!doctype html><html><body>${"hello world ".repeat(100)}</body></html>`,
+  )
+  setCachedHtmlResponse(
+    "page1",
+    "en:0:sniptide.test",
+    {
+      pasteId: "p1",
+      pasteExpiresAt: now + 1_500,
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store" },
+      rawBuf,
+    },
+    { now, force: true },
+  )
+
+  const hit = getCachedHtmlResponse("page1", "en:0:sniptide.test", {
+    now: now + 1_000,
+    force: true,
+  })
+  expect(hit).not.toBeNull()
+  expect(hit?.brBuf).not.toBeNull()
+  expect(hit?.gzipBuf).not.toBeNull()
+  expect(hit?.brBuf?.byteLength).toBeLessThan(rawBuf.byteLength)
+  expect(hit?.brHeaders?.["content-encoding"]).toBe("br")
+  expect(hit?.notModifiedHeaders.etag).toBe(hit?.etag)
+
+  // Clamped to paste expiry (1500ms < 5000ms TTL).
+  expect(
+    getCachedHtmlResponse("page1", "en:0:sniptide.test", { now: now + 1_500, force: true }),
+  ).toBeNull()
+
+  // Oversized (>512 KiB) HTML entries are skipped.
+  setCachedHtmlResponse(
+    "huge-html",
+    "en:0:sniptide.test",
+    {
+      pasteId: "p2",
+      pasteExpiresAt: null,
+      headers: { "content-type": "text/html" },
+      rawBuf: Buffer.alloc(600 * 1024, 65),
+    },
+    { now, force: true },
+  )
+  expect(
+    getCachedHtmlResponse("huge-html", "en:0:sniptide.test", { now: now + 10, force: true }),
+  ).toBeNull()
+
+  // Unified invalidation clears HTML entries too.
+  setCachedHtmlResponse(
+    "page2",
+    "en:0:sniptide.test",
+    { pasteId: "p3", pasteExpiresAt: null, headers: {}, rawBuf },
+    { now, force: true },
+  )
+  invalidatePasteReadCache(["page2"])
+  expect(
+    getCachedHtmlResponse("page2", "en:0:sniptide.test", { now: now + 10, force: true }),
+  ).toBeNull()
 })

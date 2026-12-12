@@ -56,6 +56,7 @@ export async function insertPaste(
     title: paste.title,
     description: paste.description,
     bytes: paste.bytes,
+    firstLanguage: paste.files[0]?.language ?? null,
     visibility: paste.visibility,
     passwordHash: paste.passwordHash ?? null,
     burnAfterRead: paste.burnAfterRead ?? false,

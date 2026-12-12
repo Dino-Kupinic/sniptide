@@ -229,6 +229,74 @@
   }
 }
 
+/* Compact code block layout and syntax token colours: CSS counters avoid per-line number nodes
+   while preserving exact spacing, alignment, copy exclusion, theme switching, and mobile collapse. */
+.cb-l {
+  counter-reset: cb;
+}
+.cb-l > li {
+  display: flex;
+  gap: 18px;
+  counter-increment: cb;
+}
+.cb-l > li::before {
+  content: counter(cb);
+  flex-shrink: 0;
+  min-width: var(--cb-g);
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+.cb-l > li > code {
+  min-width: 0;
+}
+.cb-l i {
+  font-style: normal;
+}
+.cb-nonum > li::before {
+  display: none;
+}
+@media (width < 64rem) {
+  .cb-fold > li:nth-child(n + 7) {
+    display: none;
+  }
+}
+.cb-l .k {
+  color: var(--syntax-keyword);
+}
+.cb-l .s {
+  color: var(--syntax-string);
+}
+.cb-l .c {
+  color: var(--syntax-constant);
+}
+.cb-l .f {
+  color: var(--syntax-function);
+}
+.cb-l .t {
+  color: var(--syntax-type);
+}
+.cb-l .p {
+  color: var(--syntax-property);
+}
+.cb-l .m {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+.cb-l .u {
+  color: var(--syntax-punctuation);
+}
+.cb-l .h {
+  color: var(--syntax-keyword);
+  font-weight: 600;
+}
+.cb-l .l {
+  color: var(--syntax-link);
+}
+.cb-l .i {
+  color: var(--syntax-invalid);
+}
+
 /* A small springy pop, used when a value label changes (the step slider). */
 @theme {
   --animate-pop: pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
