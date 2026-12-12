@@ -26,6 +26,47 @@ const EXPIRY_DAYS: Record<Exclude<TokenExpiry, "never">, number> = {
 }
 // last_used_at is a hint for the settings list, so it's written at most once a minute per token.
 const LAST_USED_GRANULARITY_MS = 60_000
+const TOKEN_AUTH_TTL_MS = 5_000
+const TOKEN_AUTH_MAX_ENTRIES = 4_096
+const BEARER_RE = /^Bearer ([A-Za-z0-9_-]{16,128})$/
+
+interface CachedTokenAuth {
+  owner: TokenOwner
+  tokenExpiresAt: number | null
+  cachedUntil: number
+  lastMarkedUsedAt: number
+}
+
+const tokenAuthGlobals = globalThis as typeof globalThis & {
+  __sniptideTokenAuthCache?: Map<string, CachedTokenAuth>
+}
+
+function tokenAuthCache() {
+  tokenAuthGlobals.__sniptideTokenAuthCache ??= new Map()
+  return tokenAuthGlobals.__sniptideTokenAuthCache
+}
+
+export function invalidateTokenAuthCache(target: {
+  tokenId?: string
+  ownerId?: string
+  hash?: string
+}) {
+  const cache = tokenAuthCache()
+  if (target.hash) cache.delete(target.hash)
+  if (!target.tokenId && !target.ownerId) return
+  for (const [hash, entry] of cache) {
+    if (
+      (target.tokenId && entry.owner.tokenId === target.tokenId) ||
+      (target.ownerId && entry.owner.userId === target.ownerId)
+    ) {
+      cache.delete(hash)
+    }
+  }
+}
+
+export function clearTokenAuthCache() {
+  tokenAuthCache().clear()
+}
 
 export interface TokenSummary {
   id: string
@@ -135,6 +176,7 @@ export async function revokeToken(owner: string, id: string) {
     .delete(apiToken)
     .where(and(eq(apiToken.ownerId, owner), eq(apiToken.id, id)))
     .returning({ id: apiToken.id })
+  if (rows.length > 0) invalidateTokenAuthCache({ tokenId: id })
   return rows.length > 0
 }
 
@@ -150,13 +192,50 @@ export function tokenRequestLimit(tokenId: string): Limit {
 }
 const TOKEN_LIMIT_PREFIX = "api:token:"
 
-// The account and scopes behind a request's `Authorization: Bearer <token>`, or null for a
-// missing, malformed, unknown, revoked or expired token, or one whose account is suspended. A token whose last-used time is stale
-// is marked for the next meter flush, so looking a token up writes nothing.
-export async function authenticate(request: Request): Promise<TokenOwner | null> {
-  const header = request.headers.get("authorization") ?? ""
-  const match = /^Bearer ([A-Za-z0-9_-]{16,128})$/.exec(header.trim())
-  if (!match?.[1]?.startsWith(TOKEN_PREFIX)) return null
+function readCachedTokenAuth(hash: string, now: number): TokenOwner | null {
+  const cache = tokenAuthCache()
+  const cached = cache.get(hash)
+  if (!cached) return null
+  if (
+    cached.cachedUntil <= now ||
+    (cached.tokenExpiresAt !== null && cached.tokenExpiresAt <= now)
+  ) {
+    cache.delete(hash)
+    return null
+  }
+  if (now - cached.lastMarkedUsedAt >= LAST_USED_GRANULARITY_MS) {
+    cached.lastMarkedUsedAt = now
+    meterTokenUse(cached.owner.tokenId)
+  }
+  return cached.owner
+}
+
+function writeCachedTokenAuth(options: {
+  hash: string
+  owner: TokenOwner
+  expiresAt: Date | null
+  lastMarkedUsedAt: number
+  now: number
+}) {
+  const cache = tokenAuthCache()
+  if (cache.size >= TOKEN_AUTH_MAX_ENTRIES) {
+    const oldest = cache.keys().next().value
+    if (oldest !== undefined) cache.delete(oldest)
+  }
+  const tokenExpiresAt = options.expiresAt ? options.expiresAt.getTime() : null
+  const cachedUntil =
+    tokenExpiresAt !== null
+      ? Math.min(options.now + TOKEN_AUTH_TTL_MS, tokenExpiresAt)
+      : options.now + TOKEN_AUTH_TTL_MS
+  cache.set(options.hash, {
+    owner: options.owner,
+    tokenExpiresAt,
+    cachedUntil,
+    lastMarkedUsedAt: options.lastMarkedUsedAt,
+  })
+}
+
+async function lookupTokenRow(hash: string) {
   const [row] = await getDb()
     .select({
       id: apiToken.id,
@@ -170,18 +249,59 @@ export async function authenticate(request: Request): Promise<TokenOwner | null>
     .from(apiToken)
     .innerJoin(user, eq(apiToken.ownerId, user.id))
     .leftJoin(oauthClient, eq(apiToken.clientId, oauthClient.id))
-    .where(eq(apiToken.hash, hashToken(match[1])))
+    .where(eq(apiToken.hash, hash))
+  return row ?? null
+}
+
+function extractBearerHash(request: Request): string | null {
+  const header = request.headers.get("authorization") ?? ""
+  const match = BEARER_RE.exec(header.trim())
+  return match?.[1]?.startsWith(TOKEN_PREFIX) ? hashToken(match[1]) : null
+}
+
+function isTokenActive(
+  row: { suspendedAt: Date | null; expiresAt: Date | null } | null,
+  now: number,
+): row is NonNullable<Awaited<ReturnType<typeof lookupTokenRow>>> {
+  if (!row || row.suspendedAt) return false
+  return !row.expiresAt || row.expiresAt.getTime() > now
+}
+
+// The account and scopes behind a request's `Authorization: Bearer <token>`, or null for a
+// missing, malformed, unknown, revoked or expired token, or one whose account is suspended. A token whose last-used time is stale
+// is marked for the next meter flush, so looking a token up writes nothing.
+export async function authenticate(
+  request: Request,
+  options?: { useCache?: boolean },
+): Promise<TokenOwner | null> {
+  const hash = extractBearerHash(request)
+  if (!hash) return null
+  const useCache = options?.useCache ?? process.env.NODE_ENV !== "test"
+  const now = Date.now()
+  const cached = useCache ? readCachedTokenAuth(hash, now) : null
+  if (cached) return cached
+  const row = await lookupTokenRow(hash)
   // A suspended account's tokens answer like revoked ones until it is reinstated.
-  if (!row || row.suspendedAt || (row.expiresAt && row.expiresAt.getTime() <= Date.now()))
-    return null
-  if (!row.lastUsedAt || row.lastUsedAt.getTime() < Date.now() - LAST_USED_GRANULARITY_MS)
-    meterTokenUse(row.id)
-  return {
+  if (!isTokenActive(row, now)) return null
+  const lastUsedMs = row.lastUsedAt?.getTime() ?? 0
+  const staleLastUsed = lastUsedMs < now - LAST_USED_GRANULARITY_MS
+  if (staleLastUsed) meterTokenUse(row.id)
+  const owner: TokenOwner = {
     tokenId: row.id,
     userId: row.ownerId,
     scopes: scopesOf(row.scopes),
     agent: row.client === null ? null : agentClientFromName(row.client),
   }
+  if (useCache) {
+    writeCachedTokenAuth({
+      hash,
+      owner,
+      expiresAt: row.expiresAt,
+      lastMarkedUsedAt: staleLastUsed ? now : lastUsedMs,
+      now,
+    })
+  }
+  return owner
 }
 
 // `authenticate` for a request that is about to be served: it also counts the request in the

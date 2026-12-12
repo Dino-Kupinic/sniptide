@@ -4,7 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
 import { apiToken, oauthCode, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { SCOPES, type Scope } from "@/lib/api/scopes"
-import { hashToken, MAX_TOKENS, TOKEN_PREFIX } from "@/lib/api/tokens"
+import { hashToken, invalidateTokenAuthCache, MAX_TOKENS, TOKEN_PREFIX } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
 import { getClient, matchRedirectUri, type OAuthClient } from "./clients"
@@ -236,11 +236,13 @@ export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
       .delete(apiToken)
       .where(and(eq(apiToken.previousRefreshHash, hash), eq(apiToken.clientId, clientId)))
       .returning({ id: apiToken.id })
-    if (revoked.length)
+    if (revoked.length) {
+      for (const item of revoked) invalidateTokenAuthCache({ tokenId: item.id })
       throw new GrantError(
         "invalid_grant",
         "The refresh token was already used, so the grant was revoked. Authorize again.",
       )
+    }
   }
   if (
     !row?.refreshExpiresAt ||
@@ -266,6 +268,7 @@ export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
     .where(and(eq(apiToken.id, row.id), eq(apiToken.refreshHash, hash)))
     .returning({ id: apiToken.id })
   if (!updated.length) throw new GrantError("invalid_grant", "The refresh token was already used.")
+  invalidateTokenAuthCache({ tokenId: row.id })
   return credentials.response
 }
 
@@ -274,7 +277,9 @@ export async function revoke(token: string) {
   if (!token) return
   const hash = hashToken(token)
   const column = token.startsWith(REFRESH_PREFIX) ? apiToken.refreshHash : apiToken.hash
-  await getDb()
+  const deleted = await getDb()
     .delete(apiToken)
     .where(and(eq(column, hash), sql`${apiToken.clientId} is not null`))
+    .returning({ id: apiToken.id })
+  for (const item of deleted) invalidateTokenAuthCache({ tokenId: item.id })
 }

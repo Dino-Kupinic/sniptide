@@ -6,14 +6,15 @@ import { allowedParent, allowedPaste } from "@workspace/db/moderation"
 import { pasteFile, paste as pasteTable } from "@workspace/db/schema"
 import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm"
 import { liveWhere } from "@/lib/pastes/lifecycle"
-import { getSiteOrigin } from "@/lib/site"
+import { getSiteOrigin, getSiteOriginFromHeaders } from "@/lib/site"
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export type PasteRecord = typeof pasteTable.$inferSelect
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 
-export async function shareOrigin() {
+export async function shareOrigin(headers?: Headers) {
+  if (headers && process.env.NODE_ENV !== "test") return getSiteOriginFromHeaders(headers).origin
   return (await getSiteOrigin()).origin
 }
 

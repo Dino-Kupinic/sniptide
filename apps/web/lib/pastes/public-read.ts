@@ -11,9 +11,15 @@ import { recordPasteEvent } from "./events"
 import { isHumanVisit } from "./hit"
 import { isLive, liveWhere, openToAnyone } from "./lifecycle"
 import type { PastePreview } from "./preview"
-import { getCachedRaw, setCachedRaw } from "./read-cache"
+import {
+  getCachedRaw,
+  getCachedSharedSnapshot,
+  setCachedRaw,
+  setCachedSharedSnapshot,
+} from "./read-cache"
 import { findOwned, ms, recordExpired, viewerId } from "./records"
 import {
+  authorFromJoined,
   canOpenLink,
   canOpenSnapshot,
   findLiveRecord,
@@ -21,6 +27,7 @@ import {
   notLive,
   pasteAuthor,
   publicPasteWhere,
+  toSharedPaste,
   utcDay,
 } from "./shared-access"
 import type { PasteFile, SharedPaste } from "./types"
@@ -177,12 +184,63 @@ export async function readPublicPreview(slug: string): Promise<PastePreview | nu
   return preview ?? null
 }
 
-export async function readEmbedPaste(slug: string): Promise<SharedPaste | null> {
+function cacheEmbedSnapshot(
+  slug: string,
+  row: {
+    paste: {
+      id: string
+      slug: string
+      ownerId: string
+      title: string
+      visibility: "public" | "unlisted" | "private"
+      updatedAt: Date
+      expiresAt: Date | null
+      views: number
+      allowRaw: boolean
+    }
+    author: {
+      id: string
+      name: string
+      username: string | null
+      displayUsername: string | null
+      image: string | null
+      createdAt: Date
+    } | null
+  },
+  files: PasteFile[],
+) {
+  if (files.length === 0 || recordExpired(row.paste)) return
+  setCachedSharedSnapshot(slug, {
+    ...row.paste,
+    passwordHash: null,
+    burnAfterRead: false,
+    encryptionKeyId: null,
+    deletedAt: null,
+    burnedAt: null,
+    authorId: row.author?.id ?? null,
+    authorName: row.author?.name ?? null,
+    authorUsername: row.author?.username ?? null,
+    authorDisplayUsername: row.author?.displayUsername ?? null,
+    authorImage: row.author?.image ?? null,
+    authorCreatedAt: row.author?.createdAt ?? null,
+    shared: false,
+    files,
+  })
+}
+
+export const readEmbedPaste = cache(async (slug: string): Promise<SharedPaste | null> => {
+  const cached = getCachedSharedSnapshot(slug)
+  if (cached && !cached.encryptionKeyId && !recordExpired(cached)) {
+    return toSharedPaste(cached, cached.files, authorFromJoined(cached))
+  }
   const rows = await getDb()
     .select({
       paste: {
+        id: pasteTable.id,
         slug: pasteTable.slug,
+        ownerId: pasteTable.ownerId,
         title: pasteTable.title,
+        visibility: pasteTable.visibility,
         updatedAt: pasteTable.updatedAt,
         expiresAt: pasteTable.expiresAt,
         views: pasteTable.views,
@@ -195,6 +253,7 @@ export async function readEmbedPaste(slug: string): Promise<SharedPaste | null> 
         username: user.username,
         displayUsername: user.displayUsername,
         image: user.image,
+        createdAt: user.createdAt,
       },
     })
     .from(pasteTable)
@@ -204,16 +263,18 @@ export async function readEmbedPaste(slug: string): Promise<SharedPaste | null> 
     .orderBy(pasteFile.position, pasteFile.id)
   const [first] = rows
   if (!first) return null
+  const files = rows.flatMap(({ file }) => (file ? [file] : []))
+  cacheEmbedSnapshot(slug, first, files)
   return {
     ...first.paste,
-    files: rows.flatMap(({ file }) => (file ? [file] : [])),
+    files,
     author: pasteAuthor(first.author),
     updatedAt: ms(first.paste.updatedAt),
     expiresAt: ms(first.paste.expiresAt),
     burnAfterRead: false,
     encryptionKeyId: null,
   }
-}
+})
 
 export async function readWebhookPaste(slug: string) {
   const record = await findOwned(slug)

@@ -6,8 +6,13 @@ export interface DotenvVariable {
   value: string
 }
 
+const UNESCAPE_RE = /\\([nrt"\\$])/g
+const LINE_RE = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/s
+const COMMENT_RE = /\s#/
+
 function unescapeDouble(value: string) {
-  return value.replace(/\\([nrt"\\$])/g, (_, char: string) =>
+  if (!value.includes("\\")) return value
+  return value.replace(UNESCAPE_RE, (_, char: string) =>
     char === "n" ? "\n" : char === "r" ? "\r" : char === "t" ? "\t" : char,
   )
 }
@@ -21,7 +26,8 @@ export function parseDotenv(
   Failure: new (message: string) => Error = Error,
 ): DotenvVariable[] {
   const variables = new Map<string, string>()
-  const source = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n")
+  let source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
+  if (source.includes("\r")) source = source.replace(/\r\n?/g, "\n")
   let index = 0
   let line = 1
   while (index < source.length) {
@@ -31,8 +37,8 @@ export function parseDotenv(
     index = end === -1 ? source.length : end + 1
     line++
     const trimmed = raw.trim()
-    if (!trimmed || trimmed.startsWith("#")) continue
-    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/s.exec(trimmed)
+    if (!trimmed || trimmed.charCodeAt(0) === 35) continue
+    const match = LINE_RE.exec(trimmed)
     if (!match) throw new Failure(`Can't read line ${start} of the .env file.`)
     const name = match[1] as string
     let rest = match[2] as string
@@ -56,13 +62,15 @@ export function parseDotenv(
       value = body.slice(0, close)
       if (quote === '"') value = unescapeDouble(value)
     } else {
-      const comment = rest.search(/\s#/)
+      const comment = rest.includes("#") ? rest.search(COMMENT_RE) : -1
       if (comment !== -1) rest = rest.slice(0, comment)
       value = rest.trim()
     }
     variables.set(name, value)
   }
-  return [...variables].map(([name, value]) => ({ name, value }))
+  const out: DotenvVariable[] = []
+  for (const [name, value] of variables) out.push({ name, value })
+  return out
 }
 
 function findClose(body: string, quote: string) {

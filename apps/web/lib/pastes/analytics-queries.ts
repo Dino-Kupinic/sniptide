@@ -159,14 +159,11 @@ export async function topPastes(rows: SQL) {
     views: number
     uniques: number
   }>(sql`
-    SELECT p.slug, p.title, coalesce(f.language, 'text') AS language,
+    SELECT p.slug, p.title, coalesce(p.first_language, 'text') AS language,
       sum(r.views)::int AS views, sum(r.uniques)::int AS uniques
     FROM (${rows}) r
     JOIN paste p ON p.id = r.paste_id
-    LEFT JOIN LATERAL (
-      SELECT language FROM paste_file WHERE paste_id = p.id ORDER BY position, id LIMIT 1
-    ) f ON true
-    GROUP BY p.id, f.language
+    GROUP BY p.id
     HAVING sum(r.views) > 0
     ORDER BY sum(r.views) DESC, p.slug
     LIMIT ${TOP_PASTES}`)
@@ -181,11 +178,9 @@ export async function topPastes(rows: SQL) {
 
 export async function languages(rows: SQL) {
   const found = await getDb().execute<{ language: string; views: number }>(sql`
-    SELECT coalesce(f.language, 'text') AS language, sum(r.views)::int AS views
+    SELECT coalesce(p.first_language, 'text') AS language, sum(r.views)::int AS views
     FROM (${rows}) r
-    LEFT JOIN LATERAL (
-      SELECT language FROM paste_file WHERE paste_id = r.paste_id ORDER BY position, id LIMIT 1
-    ) f ON true
+    JOIN paste p ON p.id = r.paste_id
     GROUP BY 1
     HAVING sum(r.views) > 0
     ORDER BY 2 DESC, 1

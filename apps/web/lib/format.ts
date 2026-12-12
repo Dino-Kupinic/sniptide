@@ -13,8 +13,26 @@ const expiredLabels: Record<Locale, string> = {
   ja: "期限切れ",
 }
 
+const numberFormats = new Map<string, Intl.NumberFormat>()
+const oneDecimalFormats = new Map<string, Intl.NumberFormat>()
+const relativeAutoFormats = new Map<string, Intl.RelativeTimeFormat>()
+const relativeAlwaysFormats = new Map<string, Intl.RelativeTimeFormat>()
+const shortDateFormats = new Map<string, Intl.DateTimeFormat>()
+const monthYearFormats = new Map<string, Intl.DateTimeFormat>()
+const dateTimeFormats = new Map<string, Intl.DateTimeFormat>()
+
+function cached<V>(map: Map<string, V>, key: string, create: () => V): V {
+  let value = map.get(key)
+  if (!value) {
+    if (map.size >= 64) map.clear()
+    value = create()
+    map.set(key, value)
+  }
+  return value
+}
+
 export function formatNumber(value: number, locale: string = "en") {
-  return new Intl.NumberFormat(locale).format(value)
+  return cached(numberFormats, locale, () => new Intl.NumberFormat(locale)).format(value)
 }
 
 function plural(count: number, unit: string) {
@@ -25,7 +43,11 @@ function plural(count: number, unit: string) {
 export function timeAgo(time: number, now = Date.now(), locale: string = "en") {
   if (locale !== "en") {
     const elapsed = Math.max(0, now - time)
-    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
+    const relative = cached(
+      relativeAutoFormats,
+      locale,
+      () => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }),
+    )
     if (elapsed < MINUTE) return relative.format(0, "second")
     if (elapsed < HOUR) return relative.format(-Math.floor(elapsed / MINUTE), "minute")
     if (elapsed < DAY) return relative.format(-Math.floor(elapsed / HOUR), "hour")
@@ -48,7 +70,11 @@ export function timeUntil(time: number, now = Date.now(), locale: Locale = "en")
   if (locale !== "en") {
     const remaining = time - now
     if (remaining <= 0) return expiredLabels[locale]
-    const relative = new Intl.RelativeTimeFormat(locale, { numeric: "always" })
+    const relative = cached(
+      relativeAlwaysFormats,
+      locale,
+      () => new Intl.RelativeTimeFormat(locale, { numeric: "always" }),
+    )
     if (remaining < HOUR)
       return relative.format(Math.max(1, Math.round(remaining / MINUTE)), "minute")
     if (remaining < DAY) return relative.format(Math.round(remaining / HOUR), "hour")
@@ -64,20 +90,30 @@ export function timeUntil(time: number, now = Date.now(), locale: Locale = "en")
 }
 
 export function formatDate(time: number, locale: string = "en") {
-  return new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(time)
+  return cached(
+    shortDateFormats,
+    locale,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      }),
+  ).format(time)
 }
 
 // "November 2026", for when an account joined.
 export function formatMonthYear(time: number, locale: string = "en") {
-  return new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(time)
+  return cached(
+    monthYearFormats,
+    locale,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+  ).format(time)
 }
 
 export function formatDateTime(
@@ -85,23 +121,36 @@ export function formatDateTime(
   locale: string = "en",
   options: Pick<Intl.DateTimeFormatOptions, "timeZone" | "timeZoneName"> = {},
 ) {
-  return new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "UTC",
-    ...options,
-  }).format(time)
+  const tz = options.timeZone ?? "UTC"
+  const tzn = options.timeZoneName ?? ""
+  const key = `${locale}|${tz}|${tzn}`
+  return cached(
+    dateTimeFormats,
+    key,
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: "UTC",
+        ...options,
+      }),
+  ).format(time)
 }
 
 export function formatBytes(bytes: number, locale: string = "en") {
-  const number = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })
   if (bytes < 1024) return `${formatNumber(bytes, locale)} B`
+  const number = cached(
+    oneDecimalFormats,
+    locale,
+    () =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+  )
   if (bytes < 1024 * 1024) return `${number.format(bytes / 1024)} KB`
   return `${number.format(bytes / 1024 / 1024)} MB`
 }
@@ -111,27 +160,59 @@ export function formatLimit(bytes: number) {
   return formatBytes(bytes).replace(".0 ", " ")
 }
 
+const HAS_BUFFER = typeof Buffer !== "undefined" && typeof Buffer.byteLength === "function"
+
 export function byteLength(text: string) {
-  return new TextEncoder().encode(text).length
+  if (HAS_BUFFER) return Buffer.byteLength(text, "utf8")
+  let bytes = 0
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    if (code < 0x80) {
+      bytes += 1
+    } else if (code < 0x800) {
+      bytes += 2
+    } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4
+        i++
+      } else {
+        bytes += 3
+      }
+    } else {
+      bytes += 3
+    }
+  }
+  return bytes
 }
 
 // "JD" for "Jane Doe" or "jane.doe", "JA" for "jane": first and last word, else the first two
 // letters.
 const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" })
+const WORD_SPLIT_RE = /[\s._-]+/
+const SUFFIX_RE = /^(jr|sr|ii|iii|iv|v)$/i
+
+function firstGrapheme(word: string): string {
+  for (const { segment } of graphemes.segment(word)) return segment
+  return ""
+}
+
+function firstTwoGraphemes(word: string): string {
+  let out = ""
+  let count = 0
+  for (const { segment } of graphemes.segment(word)) {
+    out += segment
+    if (++count === 2) break
+  }
+  return out
+}
 
 export function initials(name: string) {
-  const words = name
-    .trim()
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-  if (words.length > 1 && /^(jr|sr|ii|iii|iv|v)$/i.test(words.at(-1) ?? "")) words.pop()
+  const words = name.trim().split(WORD_SPLIT_RE).filter(Boolean)
+  if (words.length > 1 && SUFFIX_RE.test(words.at(-1) ?? "")) words.pop()
   const first = words[0] ?? ""
   const last = words.length > 1 ? words.at(-1) : undefined
-  const firstLetters = [...graphemes.segment(first)].map(({ segment }) => segment)
-  const lastLetter = last ? [...graphemes.segment(last)][0]?.segment : undefined
-  const letters = lastLetter
-    ? `${firstLetters[0] ?? ""}${lastLetter}`
-    : firstLetters.slice(0, 2).join("")
+  const letters = last ? `${firstGrapheme(first)}${firstGrapheme(last)}` : firstTwoGraphemes(first)
   return letters.toUpperCase() || "?"
 }
 

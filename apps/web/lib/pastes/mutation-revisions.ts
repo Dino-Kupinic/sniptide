@@ -3,12 +3,13 @@ import "server-only"
 import type { Database } from "@workspace/db"
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
 import { pasteFile, pasteRevision, pasteShare, paste as pasteTable } from "@workspace/db/schema"
-import { and, desc, eq, isNull, lt, lte, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, lt, lte, or, sql } from "drizzle-orm"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { queueScreening } from "@/lib/moderation/queue"
 import { enforceBudget, lockAccount, PasteBudgetError } from "./budget"
 import { isLargeEdit } from "./edit-size"
 import type { InsertedFile } from "./insert"
+import { replacePasteFiles } from "./replace-files"
 import { pruneSnapshots, snapshotOf } from "./snapshot"
 
 export const REVISION_WINDOW_MS = 10 * 60_000
@@ -34,17 +35,6 @@ export function isRecordExpired(record: PasteRecord) {
 
 export function filesByteLength(files: Array<{ content: string }>) {
   return files.reduce((sum, file) => sum + Buffer.byteLength(file.content, "utf8"), 0)
-}
-
-export async function replacePasteFiles(
-  tx: PasteTransaction,
-  pasteId: string,
-  files: InsertedFile[],
-) {
-  await tx
-    .delete(pasteFile)
-    .where(and(allowedParent(pasteFile.pasteId), eq(pasteFile.pasteId, pasteId)))
-  await tx.insert(pasteFile).values(files.map((file, position) => ({ pasteId, position, ...file })))
 }
 
 async function lockContentRecord(tx: PasteTransaction, actor: PasteActor, key: PasteKey) {
@@ -189,7 +179,11 @@ export async function restorePasteRevision(
   const { snapshot, revisionNumber } = loaded
   const bytes = filesByteLength(snapshot.files)
   try {
-    await enforceBudget(tx, record.ownerId, bytes, record.id)
+    await enforceBudget(tx, record.ownerId, bytes, {
+      id: record.id,
+      accountLocked: true,
+      existingBytes: record.bytes,
+    })
   } catch (error) {
     if (error instanceof PasteBudgetError) return { ok: false, error: error.message }
     throw error
@@ -197,16 +191,24 @@ export async function restorePasteRevision(
   const version = record.version + 1
   const stamp = new Date(Math.max(Date.now(), record.updatedAt.getTime() + 1))
   purgeEdgeCache([record.slug])
-  await tx
-    .update(pasteTable)
-    .set({
-      title: snapshot.title,
-      description: snapshot.description,
-      bytes,
-      updatedAt: stamp,
-      version: sql`${pasteTable.version} + 1`,
-    })
-    .where(and(allowedPaste(), eq(pasteTable.id, record.id)))
+  const [, before] = await Promise.all([
+    tx
+      .update(pasteTable)
+      .set({
+        title: snapshot.title,
+        description: snapshot.description,
+        bytes,
+        firstLanguage: snapshot.files[0]?.language ?? null,
+        updatedAt: stamp,
+        version: sql`${pasteTable.version} + 1`,
+      })
+      .where(and(allowedPaste(), eq(pasteTable.id, record.id))),
+    tx
+      .select()
+      .from(pasteFile)
+      .where(and(allowedParent(pasteFile.pasteId), eq(pasteFile.pasteId, record.id)))
+      .orderBy(asc(pasteFile.position), asc(pasteFile.id)),
+  ])
   await replacePasteFiles(
     tx,
     record.id,
@@ -217,14 +219,19 @@ export async function restorePasteRevision(
       startLine: file.startLine ?? null,
       endLine: file.endLine ?? null,
     })),
+    before,
   )
-  await tx.insert(pasteRevision).values({
-    pasteId: record.id,
-    message: `Restored revision ${revisionNumber}`,
-    snapshot,
-    createdAt: stamp,
-  })
-  await pruneSnapshots(tx, record.id)
-  await queueScreening(tx, record.id)
+  await Promise.all([
+    tx
+      .insert(pasteRevision)
+      .values({
+        pasteId: record.id,
+        message: `Restored revision ${revisionNumber}`,
+        snapshot,
+        createdAt: stamp,
+      })
+      .then(() => pruneSnapshots(tx, record.id)),
+    queueScreening(tx, record.id),
+  ])
   return { ok: true, slug: record.slug, version }
 }

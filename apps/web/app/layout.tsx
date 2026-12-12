@@ -9,6 +9,7 @@ import { Toaster } from "@sniptide/ui/components/toast"
 import { cn } from "@sniptide/ui/lib/utils"
 import { Analytics } from "@/components/analytics"
 import { ThemeProvider } from "@/components/theme-provider"
+import { getConfig } from "@/lib/config"
 import { pickMessages } from "@/lib/i18n/messages"
 
 const fontHeading = Archivo({
@@ -67,7 +68,7 @@ export default async function RootLayout({
           <ThemeProvider>{children}</ThemeProvider>
         </NextIntlClientProvider>
         <Toaster dismissLabel={t("dismiss")} />
-        <Analytics />
+        <Analytics enabled={Boolean(getConfig().analytics)} />
       </body>
     </html>
   )

@@ -56,11 +56,16 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "/*": ["**/sharp/**", "**/@img/**"],
   },
+  // Keep Shiki and its 242 grammar modules external on the server so Turbopack does not
+  // duplicate them into server/chunks and server/chunks/ssr (~40 MiB smaller standalone output).
+  serverExternalPackages: ["@shikijs/langs", "shiki"],
   // Next's tracer cannot infer these runtime asset reads, so include them in the standalone build.
   outputFileTracingIncludes: {
     // The support assistant answers from the docs pages (lib/support/docs.ts).
     "/api/support/chat": ["../docs/content/docs/**/*.mdx"],
     "/[slug]/preview": ["./assets/fonts/**/*", "../../packages/ui/src/fonts/PaperMono-Regular.ttf"],
+    // Country flags for /analytics are read on demand from flag-icons instead of bundled into static CSS.
+    "/analytics": ["./node_modules/flag-icons/flags/4x3/*.svg"],
   },
   // Keeps the dev badge clear of the sidebar's account menu.
   devIndicators: { position: "bottom-right" },
