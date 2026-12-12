@@ -149,7 +149,7 @@
       "reason": "Du erhältst diese E-Mail an {email}, weil du ein Sniptide-Konto hast. Du kannst diese Erinnerungen in deinen Benachrichtigungseinstellungen ausschalten.",
       "settings": "Benachrichtigungseinstellungen",
       "unsubscribe": "Diese Erinnerungen abbestellen",
-      "reply": "Wenn dir etwas im Weg stand, antworte einfach auf diese E-Mail. Die Person, die Sniptide entwickelt, liest jede Antwort.",
+      "reply": "Wenn dir etwas im Weg stand, antworte einfach auf diese E-Mail. Das Sniptide-Team liest jede Antwort.",
       "views": {
         "subject": "{pastes, plural, one {Deine Paste hat} other {Deine Pastes haben}} {views, plural, one {1 Aufruf} other {# Aufrufe}}",
         "preview": "Unter Analysen siehst du, wann und von wo.",
@@ -160,7 +160,7 @@
         "subject": "Was wolltest du teilen?",
         "preview": "Ein, zwei Zeilen als Antwort reichen.",
         "body": "Du hast letzte Woche ein Sniptide-Konto angelegt. Wir würden gern wissen, was du an dem Tag teilen wolltest, zum Beispiel eine Konfiguration, ein Fehlerprotokoll oder ein Snippet für jemanden im Team.",
-        "next": "Antworte mit ein, zwei Zeilen auf diese E-Mail. Die Person, die Sniptide entwickelt, liest jede Antwort.",
+        "next": "Antworte mit ein, zwei Zeilen auf diese E-Mail. Das Sniptide-Team liest jede Antwort.",
         "action": "Paste erstellen"
       },
       "dormant": {

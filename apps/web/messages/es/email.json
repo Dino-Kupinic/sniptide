@@ -149,7 +149,7 @@
       "reason": "Recibes este correo en {email} porque tienes una cuenta de Sniptide. Puedes desactivar estos recordatorios en tus ajustes de notificaciones.",
       "settings": "Ajustes de notificaciones",
       "unsubscribe": "Dejar de recibir estos recordatorios",
-      "reply": "Si algo te lo puso difícil, responde a este correo. La persona que desarrolla Sniptide lee todas las respuestas.",
+      "reply": "Si algo te lo puso difícil, responde a este correo. El equipo de Sniptide lee todas las respuestas.",
       "views": {
         "subject": "{pastes, plural, one {Tu paste tiene} other {Tus pastes tienen}} {views, plural, one {1 visita} other {# visitas}}",
         "preview": "Mira cuándo y desde dónde en Analíticas.",
@@ -160,7 +160,7 @@
         "subject": "¿Qué querías compartir?",
         "preview": "Con una o dos líneas de respuesta basta.",
         "body": "Creaste una cuenta de Sniptide la semana pasada. Nos gustaría saber qué querías compartir ese día, como una configuración, un registro de errores o un fragmento para alguien de tu equipo.",
-        "next": "Responde a este correo con una o dos líneas. La persona que desarrolla Sniptide lee todas las respuestas.",
+        "next": "Responde a este correo con una o dos líneas. El equipo de Sniptide lee todas las respuestas.",
         "action": "Crear un paste"
       },
       "dormant": {

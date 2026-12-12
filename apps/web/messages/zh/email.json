@@ -149,7 +149,7 @@
       "reason": "你收到这封发往 {email} 的邮件，是因为你有一个 Sniptide 账号。你可以在通知设置中关闭这些提醒。",
       "settings": "通知设置",
       "unsubscribe": "停止接收这些提醒",
-      "reply": "如果使用中遇到了问题，直接回复这封邮件即可。Sniptide 的开发者会阅读每一条回复。",
+      "reply": "如果使用中遇到了问题，直接回复这封邮件即可。Sniptide 团队会阅读每一条回复。",
       "views": {
         "subject": "你的 {pastes, plural, other {# 个粘贴}}已有 {views, plural, other {# 次浏览}}",
         "preview": "在分析中查看打开的时间和来源。",
@@ -160,7 +160,7 @@
         "subject": "你当时想分享什么？",
         "preview": "回复一两行就够了。",
         "body": "你上周创建了 Sniptide 账号。我们想知道你那天想分享什么，比如一份配置、一段错误日志，或给队友的一段代码片段。",
-        "next": "用一两行回复这封邮件即可。Sniptide 的开发者会阅读每一条回复。",
+        "next": "用一两行回复这封邮件即可。Sniptide 团队会阅读每一条回复。",
         "action": "创建粘贴"
       },
       "dormant": {

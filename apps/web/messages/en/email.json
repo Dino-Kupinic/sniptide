@@ -149,7 +149,7 @@
       "reason": "You get this email at {email} because you have a Sniptide account. You can turn off these reminders in your notification settings.",
       "settings": "Notification settings",
       "unsubscribe": "Stop these reminders",
-      "reply": "If something got in your way, reply to this email. The person who builds Sniptide reads every reply.",
+      "reply": "If something got in your way, reply to this email. The Sniptide team reads every reply.",
       "views": {
         "subject": "{pastes, plural, one {Your paste has} other {Your pastes have}} {views, plural, one {1 view} other {# views}}",
         "preview": "See when and from where in Analytics.",
@@ -160,7 +160,7 @@
         "subject": "What did you want to share?",
         "preview": "A line or two back is plenty.",
         "body": "You made a Sniptide account last week. We'd like to know what you wanted to share that day, such as a config, an error log or a snippet for a teammate.",
-        "next": "Reply to this email with a line or two. The person who builds Sniptide reads every reply.",
+        "next": "Reply to this email with a line or two. The Sniptide team reads every reply.",
         "action": "Create a paste"
       },
       "dormant": {
