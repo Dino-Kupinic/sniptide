@@ -82,6 +82,21 @@ const definitions = {
         return totals.retried || totals.failed ? "failed" : "completed"
       }),
   },
+  // Win-back reminders to accounts that went quiet (lib/winback). On by default on the cloud
+  // edition, otherwise only with WINBACK_EMAIL=true.
+  winback: {
+    intervalMs: HOUR,
+    enabled: () => {
+      const config = getConfig()
+      return Boolean(config.smtp && config.appUrl && config.winback.enabled && !config.demoMode)
+    },
+    run: () =>
+      runMaintenanceWork(async (): Promise<JobOutcome> => {
+        const { deliverWinbackEmails } = await import("@/lib/winback/deliver")
+        const totals = await deliverWinbackEmails()
+        return totals.failed ? "failed" : "completed"
+      }),
+  },
 }
 
 export type JobName = keyof typeof definitions

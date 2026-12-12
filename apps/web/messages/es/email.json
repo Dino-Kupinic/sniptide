@@ -34,7 +34,7 @@
     },
     "notification": {
       "privacy": "Para que tus fragmentos sigan siendo privados, este correo no incluye sus títulos, enlaces ni contenido.",
-      "reason": "Recibes este correo en {email} porque activaste los correos de {event} en tus ajustes de notificaciones.",
+      "reason": "Recibes este correo en {email} porque los correos de {event} están activados en tus ajustes de notificaciones.",
       "settings": "Ajustes de notificaciones",
       "unsubscribe": "Dejar de recibir estos correos",
       "shared": {
@@ -144,6 +144,46 @@
         }
       },
       "reason": "Enviamos este correo a {email} porque creaste una cuenta de Sniptide. Es el único correo de bienvenida que enviamos."
+    },
+    "winback": {
+      "reason": "Recibes este correo en {email} porque tienes una cuenta de Sniptide. Puedes desactivar estos recordatorios en tus ajustes de notificaciones.",
+      "settings": "Ajustes de notificaciones",
+      "unsubscribe": "Dejar de recibir estos recordatorios",
+      "reply": "Si algo te lo puso difícil, responde a este correo. La persona que desarrolla Sniptide lee todas las respuestas.",
+      "last": "Este es el último recordatorio que te enviaremos.",
+      "views": {
+        "subject": "Otras personas abrieron {pastes, plural, one {tu paste} other {tus pastes}} {views, plural, one {una vez} other {# veces}}",
+        "preview": "Mira cuándo y desde dónde en Analíticas.",
+        "body": "Desde que te registraste, otras personas abrieron {pastes, plural, one {tu paste} other {tus pastes}} <b>{views, plural, one {una vez} other {# veces}}</b>. Tus propias visitas y los bots no cuentan.",
+        "next": "Analíticas muestra las visitas de cada paste por día, con los sitios, países y dispositivos de donde vinieron.",
+        "action": "Abrir Analíticas"
+      },
+      "question": {
+        "subject": "¿Qué querías compartir?",
+        "preview": "Con una o dos líneas de respuesta basta.",
+        "body": "Creaste una cuenta de Sniptide la semana pasada. Nos gustaría saber qué querías compartir ese día, como una configuración, un registro de errores o un fragmento para alguien de tu equipo.",
+        "next": "Responde a este correo con una o dos líneas. La persona que desarrolla Sniptide lee todas las respuestas.",
+        "action": "Crear un paste"
+      },
+      "dormant": {
+        "subject": "{pastes, plural, one {Tu paste sigue} other {Tus # pastes siguen}} en línea",
+        "preview": "Sus enlaces siguen funcionando cuando los necesites.",
+        "body": "Hace un mes que no usas Sniptide. {pastes, plural, one {Tu paste sigue} other {Tus pastes siguen}} en línea y {pastes, plural, one {tiene} other {tienen}} <b>{views, plural, =0 {ninguna visita todavía} one {1 visita} other {# visitas}}</b> hasta ahora.",
+        "action": "Abrir tus pastes"
+      },
+      "expiring": {
+        "subject": "Uno de tus pastes caduca el {date}",
+        "preview": "Cambia su caducidad antes para que el enlace siga funcionando.",
+        "body": "Hace un mes que no usas Sniptide. Uno de tus pastes caduca el <b>{date}</b> y su enlace dejará de funcionar después.",
+        "next": "Para conservarlo, abre el paste y cambia cuándo caduca.",
+        "action": "Revisar tus pastes"
+      },
+      "empty": {
+        "subject": "Tu cuenta de Sniptide sigue aquí",
+        "preview": "Pega código o texto y comparte el enlace cuando lo necesites.",
+        "body": "Hace un mes que no usas Sniptide. Tus pastes anteriores han caducado y tu cuenta está lista para la próxima vez que necesites compartir código o texto.",
+        "action": "Crear un paste"
+      }
     }
   }
 }

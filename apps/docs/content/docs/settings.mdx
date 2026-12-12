@@ -43,8 +43,9 @@ sign-in page or in the account menu. The choice is saved for this browser. Share
 own language selector. Paste contents, file names and programming language names stay as they
 are.
 
-Emails from Sniptide use your language too. Notification emails use the language you last chose
-while signed in, or the one you were using when you turned on an email.
+Emails from Sniptide use your language too. Notification emails and reminders use the language you
+last chose while signed in, or the one you were using when you turned on an email, and English
+before either happens.
 
 ## Manage sign-in and devices
 
@@ -84,10 +85,23 @@ reachable over MCP. You can still change each paste. See
 | **Expiring soon** | Your paste will expire within a day. |
 | **View milestones** | Your paste reaches a view milestone. |
 
-In-app notifications are on and email is off by default. To turn on email, the instance must send
-email and you must verify your address: select **Send verification email** in this section. You
-can request three verification emails an hour. Each notification email has a link that stops
-emails for that event only.
+In-app notifications and email are both on by default. Emails go out only when the instance sends
+email and your address is verified: select **Send verification email** in this section. You can
+request three verification emails an hour. Each notification email has a link that stops emails
+for that event only.
+
+**Reminders** sends up to three emails when your account goes quiet after its first day, on
+instances that send them, such as sniptide.com:
+
+| When | What it says |
+| --- | --- |
+| Day 2 | How often other people opened your pastes, if they did. |
+| Day 7 | Asks what you wanted to share, on instances where replies reach a person. |
+| After 30 days without activity | Your pastes that are still online, one that expires within a week, or that they expired. This is the last reminder. |
+
+Signing in or creating a paste after your first day stops the first two. Reminders name no paste,
+only how many there are and how often they were opened. Turn them off with the **Reminders**
+switch or the link in any reminder.
 
 On instances that send product updates, such as sniptide.com, switches below the table turn on
 emails about Sniptide: **Product updates** for release notes and news, **Surveys and feedback** for

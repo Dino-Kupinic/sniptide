@@ -277,3 +277,97 @@ export function welcomeEmail(input: Common & { appUrl: string; docsUrl: string }
     },
   }
 }
+
+// The win-back emails (lib/winback). Like notification emails, they name no paste: a count of
+// pastes and views, or an expiry date, is the most they say.
+export type WinbackMessage =
+  | { step: "views"; pastes: number; views: number }
+  | { step: "question" }
+  | { step: "dormant"; variant: "default"; pastes: number; views: number }
+  | { step: "dormant"; variant: "expiring"; expiresAt: Date }
+  | { step: "dormant"; variant: "empty" }
+
+export function winbackEmail(
+  input: Common & {
+    message: WinbackMessage
+    appUrl: string
+    settingsUrl: string
+    unsubscribeUrl: string
+    // Whether replies reach a person (WINBACK_REPLY_TO). The question step asks for one.
+    replies: boolean
+  },
+): EmailContent {
+  const locale = input.locale ?? defaultLocale
+  const t = translator(locale)
+  const app = (path: string) => new URL(path, input.appUrl).href
+  const { message } = input
+  const reply = input.replies ? [[t("winback.reply")]] : []
+  const last = [t("winback.last")]
+  const content = (() => {
+    switch (message.step) {
+      case "views": {
+        const values = { pastes: message.pastes, views: message.views }
+        return {
+          subject: t("winback.views.subject", values),
+          preview: t("winback.views.preview"),
+          body: [paragraph(t, "winback.views.body", values), [t("winback.views.next")], ...reply],
+          action: { label: t("winback.views.action"), href: app("/analytics") },
+        }
+      }
+      case "question":
+        return {
+          subject: t("winback.question.subject"),
+          preview: t("winback.question.preview"),
+          body: [[t("winback.question.body")], [t("winback.question.next")]],
+          action: { label: t("winback.question.action"), href: app("/new") },
+        }
+      case "dormant": {
+        if (message.variant === "expiring") {
+          const date = new Intl.DateTimeFormat(locale, {
+            dateStyle: "long",
+            timeZone: "UTC",
+          }).format(message.expiresAt)
+          return {
+            subject: t("winback.expiring.subject", { date }),
+            preview: t("winback.expiring.preview"),
+            body: [
+              paragraph(t, "winback.expiring.body", { date }),
+              [t("winback.expiring.next")],
+              last,
+              ...reply,
+            ],
+            action: { label: t("winback.expiring.action"), href: app("/pastes") },
+          }
+        }
+        if (message.variant === "empty")
+          return {
+            subject: t("winback.empty.subject"),
+            preview: t("winback.empty.preview"),
+            body: [[t("winback.empty.body")], last, ...reply],
+            action: { label: t("winback.empty.action"), href: app("/new") },
+          }
+        const values = { pastes: message.pastes, views: message.views }
+        return {
+          subject: t("winback.dormant.subject", values),
+          preview: t("winback.dormant.preview"),
+          body: [paragraph(t, "winback.dormant.body", values), last, ...reply],
+          action: { label: t("winback.dormant.action"), href: app("/pastes") },
+        }
+      }
+    }
+  })()
+  return {
+    ...shared(t, { ...input, locale }),
+    buttonFallback: undefined,
+    ...content,
+    heading: content.subject,
+    footer: {
+      reason: t("winback.reason", { email: input.to }),
+      links: [
+        { label: t("winback.settings"), href: input.settingsUrl },
+        { label: t("winback.unsubscribe"), href: input.unsubscribeUrl },
+      ],
+      sender: senderLine(input.operator, locale),
+    },
+  }
+}

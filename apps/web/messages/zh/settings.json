@@ -161,9 +161,9 @@
     "signInAgainToDelete": "为了安全，请先退出并重新登录，然后再删除账户。",
     "backToSettings": "返回设置",
     "notifications": "通知",
-    "notificationsDescription": "选择如何获知你的粘贴上的动态。邮件默认关闭。",
+    "notificationsDescription": "选择如何获知你的粘贴上的动态。你可以在这里或通过邮件中的链接关闭任何邮件。",
     "notificationEmailUnavailable": "此服务器未配置邮件发送。应用内通知仍然可用。",
-    "notificationEmailUnverified": "开启邮件通知前，请先验证你的邮箱地址。",
+    "notificationEmailUnverified": "验证你的邮箱地址后即可收到邮件通知。",
     "sendVerificationEmail": "发送验证邮件",
     "verificationEmailSent": "验证邮件已发送。打开收件箱中的链接，然后重新加载此设置页。",
     "couldnTSendVerificationEmail": "无法发送验证邮件。请重试。",
@@ -242,6 +242,10 @@
       "releaseNotes": "发行说明",
       "allReleases": "所有版本",
       "checkFailed": "无法检查是否有新版本。"
+    },
+    "reminders": {
+      "label": "提醒",
+      "description": "一段时间未使用 Sniptide 时最多发送三封邮件，例如你的粘贴被打开了多少次。"
     }
   }
 }

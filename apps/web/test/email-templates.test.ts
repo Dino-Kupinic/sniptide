@@ -7,6 +7,7 @@ import {
   senderLine,
   verifyEmail,
   welcomeEmail,
+  winbackEmail,
 } from "@/lib/email/content"
 import { requestLocale } from "@/lib/email/locale"
 import { emailText, renderEmail } from "@/lib/email/render"
@@ -32,6 +33,30 @@ function build(locale: (typeof locales)[number]): Record<string, EmailContent> {
           ...common,
           kind,
           url: `${appUrl}/shared`,
+          settingsUrl: `${appUrl}/settings?tab=notifications`,
+          unsubscribeUrl: `${appUrl}/api/notifications/unsubscribe?token=t`,
+        }),
+      ]),
+    ),
+    ...Object.fromEntries(
+      (
+        [
+          ["winbackViews", { step: "views", pastes: 2, views: 14 }],
+          ["winbackQuestion", { step: "question" }],
+          ["winbackDormant", { step: "dormant", variant: "default", pastes: 3, views: 0 }],
+          [
+            "winbackExpiring",
+            { step: "dormant", variant: "expiring", expiresAt: new Date("2026-12-15T09:00:00Z") },
+          ],
+          ["winbackEmpty", { step: "dormant", variant: "empty" }],
+        ] as const
+      ).map(([name, message]) => [
+        name,
+        winbackEmail({
+          ...common,
+          appUrl,
+          message,
+          replies: true,
           settingsUrl: `${appUrl}/settings?tab=notifications`,
           unsubscribeUrl: `${appUrl}/api/notifications/unsubscribe?token=t`,
         }),
@@ -205,5 +230,26 @@ describe("transactional emails", () => {
     expect(senderLine(undefined)).toBeUndefined()
     expect(senderLine({ name: "Example GmbH" }, "de")).toBe("Gesendet von Example GmbH.")
     expect(emailText(emails.reset as EmailContent)).not.toContain("Sent by")
+  })
+})
+
+describe("win-back emails", () => {
+  test("subjects count pastes and views and the expiry date follows the locale", () => {
+    expect(emails.winbackViews?.subject).toBe("People opened your pastes 14 times")
+    expect(emails.winbackDormant?.subject).toBe("Your 3 pastes are still online")
+    expect(emails.winbackExpiring?.subject).toBe("One of your pastes expires on December 15, 2026")
+    expect(build("de").winbackExpiring?.subject).toBe(
+      "Eine deiner Pastes läuft am 15. Dezember 2026 ab",
+    )
+  })
+  test("the last email says so, and every one links its settings and unsubscribe page", () => {
+    for (const name of ["winbackDormant", "winbackExpiring", "winbackEmpty"])
+      expect(emailText(emails[name] as EmailContent)).toContain(
+        "This is the last reminder we'll send.",
+      )
+    for (const name of ["winbackViews", "winbackQuestion"])
+      expect(emailText(emails[name] as EmailContent)).not.toContain("last reminder")
+    for (const name of Object.keys(emails).filter((key) => key.startsWith("winback")))
+      expect(emailText(emails[name] as EmailContent)).toContain("Stop these reminders:")
   })
 })
