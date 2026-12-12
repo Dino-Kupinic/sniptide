@@ -1,5 +1,5 @@
 import { cn } from "@sniptide/ui/lib/utils"
-import type { ComponentProps, CSSProperties } from "react"
+import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import type { HighlightedLines, HighlightedToken, HighlightRole } from "@/lib/highlight/types"
 
 // Colours come from the --syntax-* variables, which switch with the theme.
@@ -46,29 +46,8 @@ const VALID_ROLE_CODES: Record<number, string> = {
   105: "i",
 }
 
-const HTML_ESCAPE_RE = /[&<>]/
-
-function escapeHtml(text: string): string {
-  if (!HTML_ESCAPE_RE.test(text)) return text
-  let out = ""
-  let last = 0
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i)
-    let rep: string | undefined
-    if (code === 38) rep = "&amp;"
-    else if (code === 60) rep = "&lt;"
-    else if (code === 62) rep = "&gt;"
-    if (rep) {
-      if (i > last) out += text.slice(last, i)
-      out += rep
-      last = i + 1
-    }
-  }
-  return last < text.length ? out + text.slice(last) : out
-}
-
 interface RenderedLines {
-  html: string
+  nodes: ReactNode[]
   lineCount: number
 }
 
@@ -100,17 +79,30 @@ export function encodeHighlightRuns(lines: HighlightedLines): string {
   return encoded
 }
 
+function pushText(children: ReactNode[], text: string) {
+  if (!text) return
+  const last = children.length - 1
+  if (last >= 0 && typeof children[last] === "string") {
+    children[last] = `${children[last]}${text}`
+  } else {
+    children.push(text)
+  }
+}
+
 function renderPlainLines(content: string, mobileMaxLines?: number): RenderedLines {
   const customCollapse = mobileMaxLines !== undefined && mobileMaxLines !== 6
   const trimmed = content.endsWith("\n") ? content.slice(0, -1) : content
   const rawLines = trimmed.split("\n")
-  const parts: string[] = []
+  const nodes: ReactNode[] = new Array(rawLines.length)
   for (let i = 0; i < rawLines.length; i++) {
     const line = rawLines[i] ?? ""
-    const liOpen = customCollapse && i >= mobileMaxLines ? '<li class="max-lg:hidden">' : "<li>"
-    parts.push(`${liOpen}<code>${line ? escapeHtml(line) : " "}</code></li>`)
+    nodes[i] = (
+      <li key={i} className={customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined}>
+        <code>{line || " "}</code>
+      </li>
+    )
   }
-  return { html: parts.join(""), lineCount: rawLines.length }
+  return { nodes, lineCount: rawLines.length }
 }
 
 function renderFromRuns(content: string, runs: string, mobileMaxLines?: number): RenderedLines {
@@ -124,18 +116,23 @@ function renderFromRuns(content: string, runs: string, mobileMaxLines?: number):
   const runLines = runs.split("\n")
   if (runLines.length !== rawLines.length) return renderPlainLines(content, mobileMaxLines)
 
-  const parts: string[] = []
+  const nodes: ReactNode[] = new Array(rawLines.length)
   for (let i = 0; i < rawLines.length; i++) {
     const line = rawLines[i] ?? ""
-    const liOpen = customCollapse && i >= mobileMaxLines ? '<li class="max-lg:hidden">' : "<li>"
+    const liClass = customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined
     if (line.length === 0) {
-      parts.push(`${liOpen}<code> </code></li>`)
+      nodes[i] = (
+        <li key={i} className={liClass}>
+          <code> </code>
+        </li>
+      )
       continue
     }
     const spec = runLines[i] ?? ""
     let pos = 0
     let j = 0
-    let body = ""
+    let spanKey = 0
+    const children: ReactNode[] = []
     while (j < spec.length && pos < line.length) {
       const code = spec.charCodeAt(j++)
       let len = 0
@@ -149,12 +146,24 @@ function renderFromRuns(content: string, runs: string, mobileMaxLines?: number):
       const slice = line.slice(pos, pos + len)
       pos += len
       const cls = VALID_ROLE_CODES[code]
-      body += cls ? `<i class="${cls}">${escapeHtml(slice)}</i>` : escapeHtml(slice)
+      if (cls) {
+        children.push(
+          <i key={spanKey++} className={cls}>
+            {slice}
+          </i>,
+        )
+      } else {
+        pushText(children, slice)
+      }
     }
-    if (pos < line.length) body += escapeHtml(line.slice(pos))
-    parts.push(`${liOpen}<code>${body}</code></li>`)
+    if (pos < line.length) pushText(children, line.slice(pos))
+    nodes[i] = (
+      <li key={i} className={liClass}>
+        <code>{children.length === 1 ? children[0] : children}</code>
+      </li>
+    )
   }
-  const rendered: RenderedLines = { html: parts.join(""), lineCount: rawLines.length }
+  const rendered: RenderedLines = { nodes, lineCount: rawLines.length }
   if (!customCollapse) {
     if (runRenderCache.size >= MAX_RUN_RENDER_CACHE) {
       const oldest = runRenderCache.keys().next().value
@@ -165,7 +174,7 @@ function renderFromRuns(content: string, runs: string, mobileMaxLines?: number):
   return rendered
 }
 
-function renderCodeLinesHtml(
+function renderCodeLines(
   content: string,
   highlighted?: HighlightedLines,
   mobileMaxLines?: number,
@@ -177,25 +186,38 @@ function renderCodeLinesHtml(
       const cached = renderedLinesCache.get(highlighted)
       if (cached) return cached
     }
-    const parts: string[] = []
+    const nodes: ReactNode[] = new Array(highlighted.length)
     for (let i = 0; i < highlighted.length; i++) {
       const line = highlighted[i] ?? []
-      const liOpen = customCollapse && i >= mobileMaxLines ? '<li class="max-lg:hidden">' : "<li>"
+      const liClass = customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined
       if (line.length === 0) {
-        parts.push(`${liOpen}<code> </code></li>`)
+        nodes[i] = (
+          <li key={i} className={liClass}>
+            <code> </code>
+          </li>
+        )
         continue
       }
-      let body = ""
+      let spanKey = 0
+      const children: ReactNode[] = []
       for (const token of line) {
         if (typeof token === "string") {
-          body += escapeHtml(token)
+          pushText(children, token)
         } else {
-          body += `<i class="${roleCode[token[1]]}">${escapeHtml(token[0])}</i>`
+          children.push(
+            <i key={spanKey++} className={roleCode[token[1]]}>
+              {token[0]}
+            </i>,
+          )
         }
       }
-      parts.push(`${liOpen}<code>${body}</code></li>`)
+      nodes[i] = (
+        <li key={i} className={liClass}>
+          <code>{children.length === 1 ? children[0] : children}</code>
+        </li>
+      )
     }
-    const result = { html: parts.join(""), lineCount: highlighted.length }
+    const result = { nodes, lineCount: highlighted.length }
     if (!customCollapse) renderedLinesCache.set(highlighted, result)
     return result
   }
@@ -236,7 +258,7 @@ export function CodeBlock({
   mobileMaxLines?: number
   lineNumbers?: boolean
 } & Omit<ComponentProps<"div">, "children">) {
-  const { html, lineCount } = renderCodeLinesHtml(content, highlighted, mobileMaxLines, runs)
+  const { nodes, lineCount } = renderCodeLines(content, highlighted, mobileMaxLines, runs)
   const gutterStyle = { "--cb-g": `${String(lineCount).length}ch` } as CSSProperties
 
   return (
@@ -253,8 +275,9 @@ export function CodeBlock({
           !lineNumbers && "cb-nonum",
           mobileMaxLines === 6 && "cb-fold",
         )}
-        dangerouslySetInnerHTML={{ __html: html }}
-      />
+      >
+        {nodes}
+      </ol>
     </div>
   )
 }
