@@ -52,6 +52,16 @@ new accounts. No production auth bypass or test endpoint is added.
 - Unlock a password-protected snippet and check that a fresh session is locked again.
 - Reveal a one-time snippet and check that subsequent reads return 404.
 - Create and read a snippet using the mobile editor.
+- Keep long code lines on one scrolling row until Wrap lines is on.
+- Select pastes, move them to trash, undo, and restore one from Trash.
+- Create a collection and move a paste into it from the selection bar.
+- Apply paste defaults from Settings to the editor and the phone Settings screen.
+- Reach Library, Trash and a paste from the phone tab bar without horizontal scrolling.
+
+Browser tests check that screens are wired to the app's rules. The rules themselves, such as editor
+indentation, brace pairs or expiry, are tested case by case in `test/`, so a browser test covers
+the path a person takes and leaves the edge cases to those tests. Assert on what a reader sees or
+on measured layout rather than on class names.
 
 Reports, JUnit output, the Markdown summary, failure traces, and server logs live in `.e2e/`
 and are ignored by Git. CI runs the suite against a production build and its own PostgreSQL 17
