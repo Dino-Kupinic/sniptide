@@ -150,12 +150,10 @@
       "settings": "Benachrichtigungseinstellungen",
       "unsubscribe": "Diese Erinnerungen abbestellen",
       "reply": "Wenn dir etwas im Weg stand, antworte einfach auf diese E-Mail. Die Person, die Sniptide entwickelt, liest jede Antwort.",
-      "last": "Das ist die letzte Erinnerung, die wir dir schicken.",
       "views": {
-        "subject": "Deine {pastes, plural, one {Paste wurde} other {Pastes wurden}} {views, plural, one {einmal} other {# Mal}} geöffnet",
+        "subject": "{pastes, plural, one {Deine Paste hat} other {Deine Pastes haben}} {views, plural, one {1 Aufruf} other {# Aufrufe}}",
         "preview": "Unter Analysen siehst du, wann und von wo.",
-        "body": "Seit deiner Anmeldung haben andere deine {pastes, plural, one {Paste} other {Pastes}} <b>{views, plural, one {einmal} other {# Mal}}</b> geöffnet. Deine eigenen Aufrufe und Bots zählen nicht mit.",
-        "next": "Analysen zeigt die Aufrufe jeder Paste pro Tag, mit den Websites, Ländern und Geräten, von denen sie kamen.",
+        "body": "Seit deiner Anmeldung {pastes, plural, one {wurde deine Paste} other {wurden deine Pastes}} <b>{views, plural, one {einmal} other {# Mal}}</b> geöffnet. Unter Analysen siehst du, wann und woher die Aufrufe kamen.",
         "action": "Analysen öffnen"
       },
       "question": {
@@ -166,22 +164,22 @@
         "action": "Paste erstellen"
       },
       "dormant": {
-        "subject": "{pastes, plural, one {Deine Paste ist} other {Deine # Pastes sind}} noch online",
+        "subject": "Brauchst du deine Pastes noch?",
         "preview": "Die Links funktionieren weiterhin, wann immer du sie brauchst.",
-        "body": "Du hast Sniptide seit einem Monat nicht mehr genutzt. {pastes, plural, one {Deine Paste ist} other {Deine Pastes sind}} noch online und {pastes, plural, one {hat} other {haben}} bisher <b>{views, plural, =0 {noch keine Aufrufe} one {1 Aufruf} other {# Aufrufe}}</b>.",
+        "body": "{pastes, plural, one {Deine Paste ist} other {Deine # Pastes sind}} noch online, mit bisher <b>{views, plural, =0 {noch keinen Aufrufen} one {1 Aufruf} other {# Aufrufen}}</b>.",
         "action": "Deine Pastes öffnen"
       },
       "expiring": {
-        "subject": "Eine deiner Pastes läuft am {date} ab",
+        "subject": "Deine Paste läuft am {date} ab",
         "preview": "Ändere vorher das Ablaufdatum, damit der Link weiter funktioniert.",
-        "body": "Du hast Sniptide seit einem Monat nicht mehr genutzt. Eine deiner Pastes läuft am <b>{date}</b> ab, danach funktioniert ihr Link nicht mehr.",
+        "body": "Eine deiner Pastes läuft am <b>{date}</b> ab, danach funktioniert ihr Link nicht mehr.",
         "next": "Um sie zu behalten, öffne die Paste und ändere, wann sie abläuft.",
         "action": "Deine Pastes ansehen"
       },
       "empty": {
-        "subject": "Dein Sniptide-Konto ist noch da",
+        "subject": "Deine Pastes sind abgelaufen",
         "preview": "Füge Code oder Text ein und teile den Link, wann immer du ihn brauchst.",
-        "body": "Du hast Sniptide seit einem Monat nicht mehr genutzt. Deine früheren Pastes sind abgelaufen, und dein Konto ist bereit, wenn du das nächste Mal Code oder Text teilen willst.",
+        "body": "Deine früheren Pastes sind abgelaufen. Dein Konto ist weiter da, wenn du das nächste Mal Code oder Text teilen willst.",
         "action": "Paste erstellen"
       }
     }

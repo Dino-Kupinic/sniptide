@@ -607,7 +607,7 @@ describeDb("notification channel delivery", () => {
     expect(await deliverWinbackEmails(at(4))).toEqual({ sent: 0, failed: 0 })
     const first = sink.messages[0] ?? ""
     for (const expected of [
-      "Subject: People opened your paste 12 times",
+      "Subject: Your paste has 12 views",
       "Reply-To: founder@example.com",
       "http://localhost:3000/analytics",
       "List-Unsubscribe:",
@@ -623,7 +623,7 @@ describeDb("notification channel delivery", () => {
     expect(sink.messages[1]).toContain("Subject: What did you want to share?")
     expect(await deliverWinbackEmails(at(20))).toEqual({ sent: 0, failed: 0 })
     expect(await deliverWinbackEmails(at(31))).toEqual({ sent: 1, failed: 0 })
-    expect(sink.messages[2]).toContain("Subject: Your paste is still online")
+    expect(sink.messages[2]).toContain("Subject: Still need your pastes?")
     expect(await deliverWinbackEmails(at(90))).toEqual({ sent: 0, failed: 0 })
     expect(
       (await getDb().select().from(winbackEmail)).map((row) => [row.step, row.variant]).sort(),
@@ -650,7 +650,7 @@ describeDb("notification channel delivery", () => {
       failed: 0,
     })
     expect(sink.messages[0]).toContain("To: owner@example.com")
-    expect(sink.messages[0]).toContain("Subject: Your 2 pastes are still online")
+    expect(sink.messages[0]).toContain("Subject: Still need your pastes?")
     expect(sink.messages[0]).not.toContain("Reply-To:")
     expect(sink.messages).toHaveLength(1)
   })
@@ -670,7 +670,7 @@ describeDb("notification channel delivery", () => {
       })
       .where(eq(paste.id, id))
     expect(await deliverWinbackEmails(now)).toEqual({ sent: 1, failed: 0 })
-    expect(sink.messages[0]).toContain("Subject: One of your pastes expires on December 15, 2026")
+    expect(sink.messages[0]).toContain("Subject: Your paste expires on December 15, 2026")
   })
   test("a failed win-back send is retried on the next run", async () => {
     process.env.WINBACK_EMAIL = "true"
@@ -683,7 +683,7 @@ describeDb("notification channel delivery", () => {
     expect(await getDb().select().from(winbackEmail)).toEqual([])
     sink.setMode("accept")
     expect(await deliverWinbackEmails()).toEqual({ sent: 1, failed: 0 })
-    expect(sink.messages.at(-1)).toContain("Subject: Your Sniptide account is still here")
+    expect(sink.messages.at(-1)).toContain("Subject: Your pastes have expired")
   })
   test("the reminder unsubscribe link turns off win-back emails only", async () => {
     const token = createUnsubscribeToken("owner", "owner@example.com", "reminders")

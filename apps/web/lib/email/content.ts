@@ -239,17 +239,20 @@ const WELCOME_FEATURES = {
   },
 } as const
 
-// Sent once, when a new account starts its first session. It points to the editor, then shows
-// every main feature with a link to its documentation, which is where most people go next.
-export function welcomeEmail(input: Common & { appUrl: string; docsUrl: string }): EmailContent {
-  const locale = input.locale ?? defaultLocale
-  const t = translator(locale)
-  const common = { ...input, locale }
-  const app = (path: string) => new URL(path, input.appUrl).href
-  const docs = (path: string) => new URL(path, input.docsUrl.replace(/\/?$/, "/")).href
-  const groups = Object.entries(WELCOME_FEATURES).map(([group, features]) => ({
+type FeatureGroupName = keyof typeof WELCOME_FEATURES
+
+// One group of the welcome email's features, each linked to its page of the documentation.
+function featureGroup(
+  t: Translator,
+  group: FeatureGroupName,
+  appUrl: string,
+  docsUrl: string,
+): FeatureGroup {
+  const app = (path: string) => new URL(path, appUrl).href
+  const docs = (path: string) => new URL(path, docsUrl.replace(/\/?$/, "/")).href
+  return {
     heading: t(`welcome.features.${group}.heading` as Parameters<Translator>[0]),
-    features: Object.entries(features).map(([name, page]) => {
+    features: Object.entries(WELCOME_FEATURES[group]).map(([name, page]) => {
       const key = `welcome.features.${group}.${name}`
       return {
         label: t(`${key}.label` as Parameters<Translator>[0]),
@@ -261,7 +264,19 @@ export function welcomeEmail(input: Common & { appUrl: string; docsUrl: string }
         },
       }
     }),
-  }))
+  }
+}
+
+// Sent once, when a new account starts its first session. It points to the editor, then shows
+// every main feature with a link to its documentation, which is where most people go next.
+export function welcomeEmail(input: Common & { appUrl: string; docsUrl: string }): EmailContent {
+  const locale = input.locale ?? defaultLocale
+  const t = translator(locale)
+  const common = { ...input, locale }
+  const app = (path: string) => new URL(path, input.appUrl).href
+  const groups = (Object.keys(WELCOME_FEATURES) as FeatureGroupName[]).map((group) =>
+    featureGroup(t, group, input.appUrl, input.docsUrl),
+  )
   return {
     ...shared(t, common),
     buttonFallback: undefined,
@@ -287,10 +302,17 @@ export type WinbackMessage =
   | { step: "dormant"; variant: "expiring"; expiresAt: Date }
   | { step: "dormant"; variant: "empty" }
 
+const WINBACK_FEATURES = {
+  views: "share",
+  question: "organize",
+  dormant: "build",
+} as const satisfies Record<WinbackMessage["step"], FeatureGroupName>
+
 export function winbackEmail(
   input: Common & {
     message: WinbackMessage
     appUrl: string
+    docsUrl: string
     settingsUrl: string
     unsubscribeUrl: string
     // Whether replies reach a person (WINBACK_REPLY_TO). The question step asks for one.
@@ -302,7 +324,6 @@ export function winbackEmail(
   const app = (path: string) => new URL(path, input.appUrl).href
   const { message } = input
   const reply = input.replies ? [[t("winback.reply")]] : []
-  const last = [t("winback.last")]
   const content = (() => {
     switch (message.step) {
       case "views": {
@@ -310,7 +331,7 @@ export function winbackEmail(
         return {
           subject: t("winback.views.subject", values),
           preview: t("winback.views.preview"),
-          body: [paragraph(t, "winback.views.body", values), [t("winback.views.next")], ...reply],
+          body: [paragraph(t, "winback.views.body", values), ...reply],
           action: { label: t("winback.views.action"), href: app("/analytics") },
         }
       }
@@ -333,7 +354,6 @@ export function winbackEmail(
             body: [
               paragraph(t, "winback.expiring.body", { date }),
               [t("winback.expiring.next")],
-              last,
               ...reply,
             ],
             action: { label: t("winback.expiring.action"), href: app("/pastes") },
@@ -343,24 +363,28 @@ export function winbackEmail(
           return {
             subject: t("winback.empty.subject"),
             preview: t("winback.empty.preview"),
-            body: [[t("winback.empty.body")], last, ...reply],
+            body: [[t("winback.empty.body")], ...reply],
             action: { label: t("winback.empty.action"), href: app("/new") },
           }
         const values = { pastes: message.pastes, views: message.views }
         return {
           subject: t("winback.dormant.subject", values),
           preview: t("winback.dormant.preview"),
-          body: [paragraph(t, "winback.dormant.body", values), last, ...reply],
+          body: [paragraph(t, "winback.dormant.body", values), ...reply],
           action: { label: t("winback.dormant.action"), href: app("/pastes") },
         }
       }
     }
   })()
+  // Each step shows one group of features the person likely hasn't tried: sharing options after
+  // their pastes got views, organizing after a week, and agents and the CLI once they went quiet.
+  const group = featureGroup(t, WINBACK_FEATURES[message.step], input.appUrl, input.docsUrl)
   return {
     ...shared(t, { ...input, locale }),
     buttonFallback: undefined,
     ...content,
     heading: content.subject,
+    features: { heading: group.heading, groups: [{ ...group, heading: "" }] },
     footer: {
       reason: t("winback.reason", { email: input.to }),
       links: [

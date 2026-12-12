@@ -88,7 +88,7 @@ function candidate(row: Row): WinbackCandidate {
 // Sends the steps that are due, at most WINBACK_EMAIL_BATCH emails per run, so the first run on an
 // instance with many quiet accounts spreads its emails over several hours.
 export async function deliverWinbackEmails(now = new Date()) {
-  const { smtp, appUrl, legal, winback, demoMode } = getConfig()
+  const { smtp, appUrl, legal, winback, demoMode, resourceLinks } = getConfig()
   const totals = { sent: 0, failed: 0 }
   if (!smtp || !appUrl || !winback.enabled || demoMode) return totals
   const limit = envInteger("WINBACK_EMAIL_BATCH", 50, 1, 1000)
@@ -125,6 +125,7 @@ export async function deliverWinbackEmails(now = new Date()) {
               to: row.email,
               message,
               appUrl,
+              docsUrl: resourceLinks.documentation,
               settingsUrl: new URL("/settings?tab=notifications", appUrl).href,
               unsubscribeUrl: unsubscribe.href,
               replies,

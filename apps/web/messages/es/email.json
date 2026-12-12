@@ -150,12 +150,10 @@
       "settings": "Ajustes de notificaciones",
       "unsubscribe": "Dejar de recibir estos recordatorios",
       "reply": "Si algo te lo puso difícil, responde a este correo. La persona que desarrolla Sniptide lee todas las respuestas.",
-      "last": "Este es el último recordatorio que te enviaremos.",
       "views": {
-        "subject": "Otras personas abrieron {pastes, plural, one {tu paste} other {tus pastes}} {views, plural, one {una vez} other {# veces}}",
+        "subject": "{pastes, plural, one {Tu paste tiene} other {Tus pastes tienen}} {views, plural, one {1 visita} other {# visitas}}",
         "preview": "Mira cuándo y desde dónde en Analíticas.",
-        "body": "Desde que te registraste, otras personas abrieron {pastes, plural, one {tu paste} other {tus pastes}} <b>{views, plural, one {una vez} other {# veces}}</b>. Tus propias visitas y los bots no cuentan.",
-        "next": "Analíticas muestra las visitas de cada paste por día, con los sitios, países y dispositivos de donde vinieron.",
+        "body": "Desde que te registraste, {pastes, plural, one {tu paste se abrió} other {tus pastes se abrieron}} <b>{views, plural, one {una vez} other {# veces}}</b>. Analíticas muestra cuándo y desde dónde llegaron las visitas.",
         "action": "Abrir Analíticas"
       },
       "question": {
@@ -166,22 +164,22 @@
         "action": "Crear un paste"
       },
       "dormant": {
-        "subject": "{pastes, plural, one {Tu paste sigue} other {Tus # pastes siguen}} en línea",
+        "subject": "¿Todavía necesitas tus pastes?",
         "preview": "Sus enlaces siguen funcionando cuando los necesites.",
-        "body": "Hace un mes que no usas Sniptide. {pastes, plural, one {Tu paste sigue} other {Tus pastes siguen}} en línea y {pastes, plural, one {tiene} other {tienen}} <b>{views, plural, =0 {ninguna visita todavía} one {1 visita} other {# visitas}}</b> hasta ahora.",
+        "body": "{pastes, plural, one {Tu paste sigue} other {Tus # pastes siguen}} en línea, con <b>{views, plural, =0 {ninguna visita todavía} one {1 visita} other {# visitas}}</b> hasta ahora.",
         "action": "Abrir tus pastes"
       },
       "expiring": {
-        "subject": "Uno de tus pastes caduca el {date}",
+        "subject": "Tu paste caduca el {date}",
         "preview": "Cambia su caducidad antes para que el enlace siga funcionando.",
-        "body": "Hace un mes que no usas Sniptide. Uno de tus pastes caduca el <b>{date}</b> y su enlace dejará de funcionar después.",
+        "body": "Uno de tus pastes caduca el <b>{date}</b> y su enlace dejará de funcionar después.",
         "next": "Para conservarlo, abre el paste y cambia cuándo caduca.",
         "action": "Revisar tus pastes"
       },
       "empty": {
-        "subject": "Tu cuenta de Sniptide sigue aquí",
+        "subject": "Tus pastes han caducado",
         "preview": "Pega código o texto y comparte el enlace cuando lo necesites.",
-        "body": "Hace un mes que no usas Sniptide. Tus pastes anteriores han caducado y tu cuenta está lista para la próxima vez que necesites compartir código o texto.",
+        "body": "Tus pastes anteriores han caducado. Tu cuenta sigue aquí para la próxima vez que necesites compartir código o texto.",
         "action": "Crear un paste"
       }
     }

@@ -11,6 +11,7 @@ WinbackViews.PreviewProps = {
   to: "dana@example.com",
   // The logo loads from a running app (bun dev).
   appUrl: "http://localhost:3000",
+  docsUrl: "https://docs.sniptide.com",
   message: { step: "views", pastes: 2, views: 14 },
   replies: true,
   settingsUrl: "https://sniptide.com/settings?tab=notifications",

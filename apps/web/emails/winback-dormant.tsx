@@ -11,6 +11,7 @@ WinbackDormant.PreviewProps = {
   to: "dana@example.com",
   // The logo loads from a running app (bun dev).
   appUrl: "http://localhost:3000",
+  docsUrl: "https://docs.sniptide.com",
   message: { step: "dormant", variant: "default", pastes: 3, views: 41 },
   replies: true,
   settingsUrl: "https://sniptide.com/settings?tab=notifications",

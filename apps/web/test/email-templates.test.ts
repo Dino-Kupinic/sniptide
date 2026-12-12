@@ -55,6 +55,7 @@ function build(locale: (typeof locales)[number]): Record<string, EmailContent> {
         winbackEmail({
           ...common,
           appUrl,
+          docsUrl: "https://docs.example.com",
           message,
           replies: true,
           settingsUrl: `${appUrl}/settings?tab=notifications`,
@@ -235,21 +236,26 @@ describe("transactional emails", () => {
 
 describe("win-back emails", () => {
   test("subjects count pastes and views and the expiry date follows the locale", () => {
-    expect(emails.winbackViews?.subject).toBe("People opened your pastes 14 times")
-    expect(emails.winbackDormant?.subject).toBe("Your 3 pastes are still online")
-    expect(emails.winbackExpiring?.subject).toBe("One of your pastes expires on December 15, 2026")
-    expect(build("de").winbackExpiring?.subject).toBe(
-      "Eine deiner Pastes läuft am 15. Dezember 2026 ab",
-    )
+    expect(emails.winbackViews?.subject).toBe("Your pastes have 14 views")
+    expect(emails.winbackDormant?.subject).toBe("Still need your pastes?")
+    expect(emails.winbackExpiring?.subject).toBe("Your paste expires on December 15, 2026")
+    expect(build("de").winbackExpiring?.subject).toBe("Deine Paste läuft am 15. Dezember 2026 ab")
   })
-  test("the last email says so, and every one links its settings and unsubscribe page", () => {
-    for (const name of ["winbackDormant", "winbackExpiring", "winbackEmpty"])
-      expect(emailText(emails[name] as EmailContent)).toContain(
-        "This is the last reminder we'll send.",
-      )
-    for (const name of ["winbackViews", "winbackQuestion"])
-      expect(emailText(emails[name] as EmailContent)).not.toContain("last reminder")
-    for (const name of Object.keys(emails).filter((key) => key.startsWith("winback")))
-      expect(emailText(emails[name] as EmailContent)).toContain("Stop these reminders:")
+  test("each step shows one group of features and links its settings and unsubscribe page", () => {
+    const groups = {
+      winbackViews: "Share safely",
+      winbackQuestion: "Organize your snippets",
+      winbackDormant: "Work with agents and code",
+      winbackExpiring: "Work with agents and code",
+      winbackEmpty: "Work with agents and code",
+    }
+    for (const [name, heading] of Object.entries(groups)) {
+      const content = emails[name] as EmailContent
+      expect(content.features?.heading).toBe(heading)
+      expect(content.features?.groups).toHaveLength(1)
+      expect(content.features?.groups[0]?.features).toHaveLength(3)
+      expect(emailText(content)).toContain("Stop these reminders:")
+      expect(emailText(content)).toContain("https://docs.example.com/")
+    }
   })
 })
