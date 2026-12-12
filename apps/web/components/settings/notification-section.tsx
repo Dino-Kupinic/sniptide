@@ -11,6 +11,7 @@ import {
   sendNotificationVerificationEmail,
   updateNotificationPreference,
   updateProductEmails,
+  updateReminderEmails,
 } from "@/lib/settings-actions"
 import { SaveStatus, SettingsSection } from "./section"
 
@@ -19,17 +20,36 @@ export function NotificationSection({
   emailAvailable,
   emailVerified,
   productEmails,
+  reminders: initialReminders,
 }: {
   initial: NotificationPreferences
   emailAvailable: boolean
   emailVerified: boolean
   productEmails: { kinds: EmailTopic[]; enabled: EmailTopic[] }
+  // Whether the account gets win-back reminders, or undefined when this server doesn't send them.
+  reminders?: boolean
 }) {
   const t = useTranslations("Settings")
   const [preferences, setPreferences] = React.useState(initial)
   const [pending, setPending] = React.useState(false)
   const [status, setStatus] = React.useState<{ ok: boolean; message: string } | null>(null)
   const [topics, setTopics] = React.useState(productEmails.enabled)
+  const [reminders, setReminders] = React.useState(initialReminders)
+
+  async function changeReminders(enabled: boolean) {
+    const previous = reminders
+    setReminders(enabled)
+    setPending(true)
+    setStatus(null)
+    const result = await updateReminderEmails(enabled).catch(() => null)
+    if (!result?.ok) setReminders(previous)
+    setStatus(
+      result?.ok
+        ? { ok: true, message: t("saved") }
+        : { ok: false, message: result?.error ?? t("couldnTSaveTryAgain") },
+    )
+    setPending(false)
+  }
 
   async function changeTopic(topic: EmailTopic, enabled: boolean) {
     const previous = topics
@@ -142,6 +162,32 @@ export function NotificationSection({
           </div>
         ))}
       </div>
+      {reminders !== undefined ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_60px] items-center gap-2 rounded-lg border border-border px-3 py-4 sm:grid-cols-[minmax(0,1fr)_90px] sm:px-4">
+          <div className="flex flex-col gap-1">
+            <span id="reminder-emails-label" className="text-sm font-medium">
+              {t("reminders.label")}
+            </span>
+            <span
+              id="reminder-emails-description"
+              className="text-[13px] leading-[18px] text-muted-foreground"
+            >
+              {t("reminders.description")}
+            </span>
+          </div>
+          <div className="flex justify-center">
+            <Switch
+              aria-labelledby="reminder-emails-label"
+              aria-describedby={
+                emailVerified ? "reminder-emails-description" : "notification-email-unverified"
+              }
+              checked={reminders}
+              disabled={pending || (!emailVerified && !reminders)}
+              onCheckedChange={(enabled) => void changeReminders(enabled)}
+            />
+          </div>
+        </div>
+      ) : null}
       {productEmails.kinds.length ? (
         <div className="flex flex-col gap-2">
           <div className="divide-y divide-border rounded-lg border border-border">

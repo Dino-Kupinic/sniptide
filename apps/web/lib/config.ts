@@ -144,6 +144,8 @@ const schema = z.object({
   HOME_URL: z.url({ message: "must be a full URL like https://example.com/home." }).optional(),
   DEMO_MODE: flag.default(false),
   WELCOME_EMAIL: flag.default(true),
+  WINBACK_EMAIL: flag.optional(),
+  WINBACK_REPLY_TO: z.string().email().optional(),
   RESEND_API_KEY: z.string().optional(),
   RESEND_SEGMENT_ID: z.string().optional(),
   RESEND_TOPIC_UPDATES: z.string().optional(),
@@ -368,6 +370,13 @@ function parseConfig(env: Record<string, string | undefined>) {
     demoMode: value.DEMO_MODE,
     // Whether new accounts get the welcome email. It also needs SMTP.
     welcomeEmail: value.WELCOME_EMAIL,
+    // The win-back emails to accounts that went quiet (lib/winback). On by default on the cloud
+    // edition only, so a self-hosted instance never starts emailing its users after an upgrade.
+    // Replies go to WINBACK_REPLY_TO when it is set.
+    winback: {
+      enabled: value.WINBACK_EMAIL ?? value.SNIPTIDE_EDITION === "cloud",
+      replyTo: value.WINBACK_REPLY_TO,
+    },
     // Product update emails through Resend Broadcasts. Off unless both are set, so a self-hosted
     // instance never offers them or talks to Resend.
     broadcasts:
