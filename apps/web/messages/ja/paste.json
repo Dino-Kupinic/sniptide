@@ -49,6 +49,7 @@
     "removedFromStarred": "お気に入りから削除しました",
     "couldnTUpdateTheStarTry": "お気に入りを更新できませんでした。もう一度お試しください。",
     "copyLink": "リンクをコピー",
+    "openInNewTab": "新しいタブで開く",
     "linkCopied": "リンクをコピーしました",
     "share": "共有",
     "couldnTRemoveItFromYour": "リストから削除できませんでした。もう一度お試しください。",
@@ -256,6 +257,14 @@
     "typeThePasswordAgain": "Paste を作成するには、パスワードをもう一度入力してください。",
     "signInForCustomLink": "カスタムリンクを選ぶにはサインインしてください。",
     "signInForCollection": "ペーストをコレクションに整理するにはサインインしてください。",
-    "signInToUse": "サインインで利用可能"
+    "signInToUse": "サインインで利用可能",
+    "reachTitle": "開ける人",
+    "reachPrivate": "自分と招待した人だけ",
+    "reachUnlisted": "リンクを知っている全員",
+    "reachPublic": "全員（プロフィールに表示）",
+    "reachPeople": "{count, plural, =0 {まだ誰も招待していません} other {#人を招待済み}}",
+    "reachEmbedOn": "他のサイトに埋め込めます",
+    "reachEmbedOff": "埋め込みできません",
+    "reachViews": "{unique, number}人が{views, number}回閲覧"
   }
 }

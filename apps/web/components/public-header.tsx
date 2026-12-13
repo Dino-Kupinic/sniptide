@@ -3,6 +3,7 @@ import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import { cn } from "@sniptide/ui/lib/utils"
 import { PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
+import type * as React from "react"
 import { LanguageMenu } from "@/components/language-switcher"
 import { getAppOrigin } from "@/lib/site"
 
@@ -11,11 +12,14 @@ import { getAppOrigin } from "@/lib/site"
 export function PublicHeader({
   signedIn,
   languageMenu = true,
+  actions,
   className,
 }: {
   signedIn: boolean
   // The paste page offers the language below the code card instead.
   languageMenu?: boolean
+  // Ahead of Create a paste, such as Edit for the owner of the paste on screen.
+  actions?: React.ReactNode
   className?: string
 }) {
   const t = useTranslations("Auth")
@@ -38,6 +42,7 @@ export function PublicHeader({
         {languageMenu ? (
           <LanguageMenu side="bottom" size="default" compact className="max-sm:w-8 max-sm:px-0" />
         ) : null}
+        {actions}
         <a
           href={`${appOrigin}/new`}
           aria-label={t("createPaste")}

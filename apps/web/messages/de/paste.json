@@ -49,6 +49,7 @@
     "removedFromStarred": "Aus Favoriten entfernt",
     "couldnTUpdateTheStarTry": "Favorit konnte nicht aktualisiert werden. Versuche es erneut.",
     "copyLink": "Link kopieren",
+    "openInNewTab": "In neuem Tab öffnen",
     "linkCopied": "Link kopiert",
     "share": "Teilen",
     "couldnTRemoveItFromYour": "Konnte nicht aus deiner Liste entfernt werden. Versuche es erneut.",
@@ -256,6 +257,14 @@
     "typeThePasswordAgain": "Gib das Passwort erneut ein, um den Paste zu erstellen.",
     "signInForCustomLink": "Melde dich an, um einen eigenen Link zu wählen.",
     "signInForCollection": "Melde dich an, um Pastes in einer Sammlung abzulegen.",
-    "signInToUse": "Nur mit Anmeldung"
+    "signInToUse": "Nur mit Anmeldung",
+    "reachTitle": "Wer sie öffnen kann",
+    "reachPrivate": "Nur du und die Personen, die du einlädst",
+    "reachUnlisted": "Alle mit dem Link",
+    "reachPublic": "Alle, und sie steht in deinem Profil",
+    "reachPeople": "{count, plural, =0 {Noch niemand eingeladen} one {# Person eingeladen} other {# Personen eingeladen}}",
+    "reachEmbedOn": "Kann auf anderen Websites eingebettet werden",
+    "reachEmbedOff": "Kann nicht eingebettet werden",
+    "reachViews": "{views, plural, one {# Aufruf} other {# Aufrufe}} von {unique, plural, one {# Person} other {# Personen}}"
   }
 }

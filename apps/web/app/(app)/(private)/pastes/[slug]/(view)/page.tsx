@@ -149,6 +149,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             ? embedCode(url, paste.title, lineCount(first.content), files.length)
             : undefined
         }
+        views={{ total: paste.views, unique: paste.uniqueViews }}
       />
     ) : null
   const sharingState = {
@@ -289,6 +290,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
                 {t("duplicate")}
               </Button>
             )}
+            {shareDialog("button")}
             {canEdit ? (
               <Button
                 variant="outline"
@@ -300,7 +302,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
                 {t("edit")}
               </Button>
             ) : null}
-            {shareDialog("button")}
             <CopyLinkButton
               url={url}
               encryptionKeyId={encryptionKeyId}
