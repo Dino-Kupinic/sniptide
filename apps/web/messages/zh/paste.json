@@ -257,6 +257,14 @@
     "typeThePasswordAgain": "请再次输入密码以创建 Paste。",
     "signInForCustomLink": "登录后即可选择自定义链接。",
     "signInForCollection": "登录后即可将粘贴归入集合。",
-    "signInToUse": "登录后可用"
+    "signInToUse": "登录后可用",
+    "reachTitle": "谁可以打开",
+    "reachPrivate": "只有你和你邀请的人",
+    "reachUnlisted": "任何拥有链接的人",
+    "reachPublic": "任何人，并显示在你的个人主页上",
+    "reachPeople": "{count, plural, =0 {还没有邀请任何人} other {已邀请 # 人}}",
+    "reachEmbedOn": "可以嵌入其他网站",
+    "reachEmbedOff": "无法嵌入",
+    "reachViews": "{unique, number} 人查看了 {views, number} 次"
   }
 }

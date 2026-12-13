@@ -257,6 +257,14 @@
     "typeThePasswordAgain": "Type the password again to create the paste.",
     "signInForCustomLink": "Sign in to choose a custom link.",
     "signInForCollection": "Sign in to file pastes in a collection.",
-    "signInToUse": "Sign in to use"
+    "signInToUse": "Sign in to use",
+    "reachTitle": "Who can open it",
+    "reachPrivate": "Only you and the people you invite",
+    "reachUnlisted": "Anyone with the link",
+    "reachPublic": "Anyone, and it's listed on your profile",
+    "reachPeople": "{count, plural, =0 {No one invited yet} one {# person invited} other {# people invited}}",
+    "reachEmbedOn": "Can be embedded on other sites",
+    "reachEmbedOff": "Can't be embedded",
+    "reachViews": "{views, plural, one {# view} other {# views}} from {unique, plural, one {# person} other {# people}}"
   }
 }
