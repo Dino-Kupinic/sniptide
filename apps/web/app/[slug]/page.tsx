@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { NextIntlClientProvider, useTranslations } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
 import type * as React from "react"
-import type { ComponentProps } from "react"
+import { type ComponentProps, Suspense } from "react"
 import { LifeField } from "@/components/auth/life-field"
 import { LanguageMenu } from "@/components/language-switcher"
 import { FileViewer } from "@/components/paste/file-viewer"
@@ -20,7 +20,11 @@ import { PublicHeader } from "@/components/public-header"
 import { getConfig } from "@/lib/config"
 import { EDGE_CACHE_HEADER } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
-import { type HighlightedRunFile, highlightFilesRuns } from "@/lib/highlight/highlight"
+import {
+  type HighlightedRunFile,
+  highlightFilesRuns,
+  highlightFilesRunsCached,
+} from "@/lib/highlight/highlight"
 import { markShareResponseCacheable } from "@/lib/http-fast-path-shared"
 import { pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { isHumanVisit } from "@/lib/pastes/hit"
@@ -149,8 +153,15 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
       </NextIntlClientProvider>
     )
   }
-  const highlightedFiles = await highlightFilesRuns(paste.files)
-  if (cacheable) {
+  const viewerProps = {
+    slug,
+    rawAllowed: paste.allowRaw,
+    ...sharedViewerProps(true),
+  }
+  const cachedFiles = highlightFilesRunsCached(paste.files)
+  // Only cache single-pass responses where highlighting is already in RAM; cold unhighlighted
+  // pastes stream immediately through Suspense (warming the run cache for subsequent views).
+  if (cacheable && cachedFiles) {
     markShareResponseCacheable({
       slug,
       pasteId: cacheable.pasteId,
@@ -160,12 +171,6 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
     })
   }
 
-  const viewerProps = {
-    slug,
-    rawAllowed: paste.allowRaw,
-    ...sharedViewerProps(true),
-  }
-
   return (
     <NextIntlClientProvider locale={locale} messages={pickKeys(messages, SHARE_CLIENT_KEYS)}>
       <Shell signedIn={signedIn}>
@@ -173,12 +178,28 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
         <SharedPasteView
           slug={slug}
           paste={paste}
-          viewer={renderServerViewer(viewerProps, highlightedFiles)}
+          viewer={
+            cachedFiles ? (
+              renderServerViewer(viewerProps, cachedFiles)
+            ) : (
+              <Suspense fallback={renderServerViewer(viewerProps, paste.files)}>
+                <HighlightedFileViewer {...viewerProps} files={paste.files} />
+              </Suspense>
+            )
+          }
           after={signUp}
         />
       </Shell>
     </NextIntlClientProvider>
   )
+}
+
+async function HighlightedFileViewer({
+  files,
+  ...props
+}: Omit<ComponentProps<typeof FileViewer>, "files"> & { files: HighlightedRunFile[] }) {
+  const highlightedFiles = await highlightFilesRuns(files)
+  return renderServerViewer(props, highlightedFiles)
 }
 
 function renderServerViewer(

@@ -3,6 +3,7 @@ import "server-only"
 import { type IncomingMessage, Server, type ServerResponse } from "node:http"
 import { gunzipSync } from "node:zlib"
 import { sql } from "drizzle-orm"
+import { PEER_ADDRESS_HEADER } from "@/lib/client-ip"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { CDN_CACHE_HEADER, cdnCacheHeaders, edgeCacheTtl } from "@/lib/edge-cache"
@@ -10,6 +11,7 @@ import { hasFeature } from "@/lib/edition"
 import { handleApiFastPath } from "@/lib/http-fast-path-api"
 import {
   etagMatches,
+  isProductionCacheEnabled,
   markShareResponseCacheable,
   type ShareCaptureSlot,
   shareCaptureStorage,
@@ -19,6 +21,7 @@ import { defaultLocale, localeCookie, resolveLocale } from "@/lib/i18n/config"
 import { recordPasteEvent } from "@/lib/pastes/events"
 import { isHumanVisit } from "@/lib/pastes/hit"
 import {
+  type CachedHtmlEntry,
   type EncodedPayload,
   ensureRawEncoded,
   getCachedHtmlResponse,
@@ -35,6 +38,17 @@ import { retryAfterSecondsFromHeaders, retryAfterSecondsMeteredSync } from "@/li
 // while cache hits skip React SSR, Next.js routing, and per-request compression.
 
 const MAX_CAPTURE_BYTES = 512 * 1024
+const MAX_SHARE_INFLIGHT_KEYS = 256
+const MAX_SHARE_WAITERS_PER_KEY = 256
+
+interface ShareWaiter {
+  request: IncomingMessage
+  response: ServerResponse
+  dispatch: () => boolean
+  embed: boolean
+  edgeCached: boolean
+  settled: boolean
+}
 
 const APP_PATH_RE =
   /^\/(?:abuse|api|\.well-known|_guest|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/
@@ -93,6 +107,12 @@ const globals = globalThis as typeof globalThis & {
   __sniptideServerReady?: boolean
   __sniptideServerReadyPromise?: Promise<void>
   __sniptideResolveServerReady?: () => void
+  __sniptideShareInFlight?: Map<string, ShareWaiter[]>
+}
+
+function shareInFlightMap() {
+  globals.__sniptideShareInFlight ??= new Map()
+  return globals.__sniptideShareInFlight
 }
 
 function waitForServerReady(): Promise<void> {
@@ -182,6 +202,9 @@ const VISITOR_HEADER_NAMES = [
   "next-router-prefetch",
   "x-moz",
   "x-purpose",
+  PEER_ADDRESS_HEADER,
+  "x-sniptide-client-ip",
+  "x-sniptide-proxy-secret",
   "cf-connecting-ip",
   "x-real-ip",
   "x-forwarded-for",
@@ -343,7 +366,7 @@ function serveRawHit(
   if (!cached) return false
 
   const webHeaders = toVisitorHeaders(request.headers)
-  if (force || process.env.NODE_ENV !== "test") {
+  if (isProductionCacheEnabled(force)) {
     const retryAfter = retryAfterSecondsMeteredSync(webHeaders, "raw")
     writeRawResponse(request, response, cached, requestedFile, webHeaders, retryAfter)
     return true
@@ -371,6 +394,46 @@ function captureResponseHeaders(response: ServerResponse): Record<string, string
     out[lower] = Array.isArray(val) ? val.join(", ") : String(val)
   }
   return out
+}
+
+function writeCachedHtmlResponse(
+  request: IncomingMessage,
+  response: ServerResponse,
+  cached: CachedHtmlEntry,
+  embed: boolean,
+  edgeCached: boolean,
+): boolean {
+  if (response.destroyed || response.writableEnded) return true
+  if (!embed && !edgeCached && cached.pasteId && request.headers["user-agent"]) {
+    const webHeaders = toVisitorHeaders(request.headers)
+    if (isHumanVisit(webHeaders)) {
+      enqueueBufferedVisit(cached.pasteId, utcDay(Date.now()))
+      void recordPasteEvent(cached.pasteId, "view", webHeaders)
+    }
+  }
+
+  if (etagMatches(headerString(request.headers["if-none-match"]), cached.etag)) {
+    response.writeHead(304, cached.notModifiedHeaders)
+    response.end()
+    return true
+  }
+
+  const pref = pickEncoding(headerString(request.headers["accept-encoding"]))
+  let body: Buffer
+  let headers: Record<string, string>
+  if (pref === "br" && cached.brBuf && cached.brHeaders) {
+    body = cached.brBuf
+    headers = cached.brHeaders
+  } else if ((pref === "gzip" || pref === "br") && cached.gzipBuf && cached.gzipHeaders) {
+    body = cached.gzipBuf
+    headers = cached.gzipHeaders
+  } else {
+    body = cached.rawBuf
+    headers = cached.rawHeaders
+  }
+  response.writeHead(200, headers)
+  response.end(request.method === "HEAD" ? undefined : body)
+  return true
 }
 
 function handleShareRequest(
@@ -407,41 +470,52 @@ function handleShareRequest(
 
   const cached = getCachedHtmlResponse(slug, variant, force ? { force: true } : undefined)
   if (cached) {
-    if (!embed && !edgeCached && cached.pasteId && request.headers["user-agent"]) {
-      const webHeaders = toVisitorHeaders(request.headers)
-      if (isHumanVisit(webHeaders)) {
-        enqueueBufferedVisit(cached.pasteId, utcDay(Date.now()))
-        void recordPasteEvent(cached.pasteId, "view", webHeaders)
-      }
-    }
+    return writeCachedHtmlResponse(request, response, cached, embed, edgeCached)
+  }
 
-    if (etagMatches(headerString(request.headers["if-none-match"]), cached.etag)) {
-      response.writeHead(304, cached.notModifiedHeaders)
-      response.end()
-      return true
-    }
-
-    const pref = pickEncoding(headerString(request.headers["accept-encoding"]))
-    let body: Buffer
-    let headers: Record<string, string>
-    if (pref === "br" && cached.brBuf && cached.brHeaders) {
-      body = cached.brBuf
-      headers = cached.brHeaders
-    } else if ((pref === "gzip" || pref === "br") && cached.gzipBuf && cached.gzipHeaders) {
-      body = cached.gzipBuf
-      headers = cached.gzipHeaders
-    } else {
-      body = cached.rawBuf
-      headers = cached.rawHeaders
-    }
-    response.writeHead(200, headers)
-    response.end(request.method === "HEAD" ? undefined : body)
+  // Coalesce concurrent misses for the same (slug, variant) behind one leader render so a 5s TTL
+  // expiry under load does not trigger a stampede of duplicate SSR renders.
+  const inFlight = shareInFlightMap()
+  const flightKey = `${slug}\0${variant}`
+  const existingWaiters = inFlight.get(flightKey)
+  if (existingWaiters && existingWaiters.length < MAX_SHARE_WAITERS_PER_KEY) {
+    const waiter: ShareWaiter = { request, response, dispatch, embed, edgeCached, settled: false }
+    response.once("close", () => {
+      waiter.settled = true
+    })
+    existingWaiters.push(waiter)
     return true
   }
 
-  // Cache miss on GET: wrap response streaming so verified cacheable share pages populate the
-  // pre-compressed HTML cache once rendered by Next.js.
+  // Only GET starts a leader capture; uncoalesced HEAD misses fall through directly.
   if (request.method !== "GET") return dispatch()
+
+  const waiters: ShareWaiter[] | null = inFlight.size < MAX_SHARE_INFLIGHT_KEYS ? [] : null
+  if (waiters) inFlight.set(flightKey, waiters)
+  let released = false
+  const releaseWaiters = (stored: CachedHtmlEntry | null) => {
+    if (released) return
+    released = true
+    if (!waiters) return
+    inFlight.delete(flightKey)
+    for (const waiter of waiters) {
+      if (waiter.settled || waiter.response.destroyed || waiter.response.writableEnded) continue
+      waiter.settled = true
+      if (stored) {
+        writeCachedHtmlResponse(
+          waiter.request,
+          waiter.response,
+          stored,
+          waiter.embed,
+          waiter.edgeCached,
+        )
+      } else {
+        waiter.dispatch()
+      }
+    }
+  }
+  response.once("close", () => releaseWaiters(null))
+  response.once("error", () => releaseWaiters(null))
 
   const slot: ShareCaptureSlot = { meta: null }
   const chunks: Buffer[] = []
@@ -478,6 +552,7 @@ function handleShareRequest(
   } as ServerResponse["write"]
 
   response.end = function (this: ServerResponse, ...args: Parameters<ServerResponse["end"]>) {
+    let stored: CachedHtmlEntry | null = null
     if (slot.meta && this.statusCode === 200 && !overflow) {
       if (typeof args[0] !== "function") {
         recordChunk(args[0], typeof args[1] === "string" ? (args[1] as BufferEncoding) : undefined)
@@ -496,7 +571,7 @@ function handleShareRequest(
           const ce = String(this.getHeader("content-encoding") ?? "").toLowerCase()
           const rawBuf = ce === "gzip" ? gunzipSync(combined) : ce === "" ? combined : null
           if (rawBuf && rawBuf.byteLength <= MAX_CAPTURE_BYTES) {
-            setCachedHtmlResponse(
+            stored = setCachedHtmlResponse(
               slot.meta.slug,
               variant,
               {
@@ -514,10 +589,17 @@ function handleShareRequest(
         }
       }
     }
-    return Reflect.apply(origEnd, this, args)
+    const result = Reflect.apply(origEnd, this, args)
+    releaseWaiters(stored)
+    return result
   } as ServerResponse["end"]
 
-  return shareCaptureStorage().run(slot, dispatch)
+  try {
+    return shareCaptureStorage().run(slot, dispatch)
+  } catch (error) {
+    releaseWaiters(null)
+    throw error
+  }
 }
 
 export function handleFastPathRequest(

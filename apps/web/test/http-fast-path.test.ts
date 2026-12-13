@@ -8,6 +8,7 @@ import { brotliDecompressSync, gunzipSync } from "node:zlib"
 import { resetMeter } from "@/lib/api/meter"
 import { clearOwnerApiCache, invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { clearTokenAuthCache, hashToken, tokenRequestLimit } from "@/lib/api/tokens"
+import { PEER_ADDRESS_HEADER, recordPeerAddresses } from "@/lib/client-ip"
 import {
   etagMatches,
   handleFastPathRequest,
@@ -21,6 +22,7 @@ import {
   invalidatePasteReadCache,
   setCachedRaw,
 } from "@/lib/pastes/read-cache"
+import { resetRateLimitCache } from "@/lib/rate-limit"
 
 function mockRequest(
   url: string,
@@ -89,6 +91,7 @@ beforeEach(() => {
   clearTokenAuthCache()
   clearStaticAssetCache()
   resetMeter()
+  resetRateLimitCache()
 })
 
 afterEach(() => {
@@ -97,6 +100,7 @@ afterEach(() => {
   clearTokenAuthCache()
   clearStaticAssetCache()
   resetMeter()
+  resetRateLimitCache()
 })
 
 describe("http fast-path helpers", () => {
@@ -589,5 +593,232 @@ describe("http fast-path token API read cache", () => {
     expect(dispatches).toBe(3)
     expect(throttled.statusCode).toBe(429)
     expect(Number(throttled.getHeader("retry-after"))).toBeGreaterThan(0)
+  })
+
+  test("coalesces concurrent API cache misses behind one leader render while metering each follower", () => {
+    const tokenA = "snpt_dddddddddddddddddddddddd"
+    const tokenExhausted = "snpt_eeeeeeeeeeeeeeeeeeeeeeee"
+    seedWarmToken(tokenA, "tok-sf-a", "user-sf", 0)
+    seedWarmToken(tokenExhausted, "tok-sf-b", "user-sf", 3600)
+
+    const payload = JSON.stringify({
+      ok: true,
+      pastes: Array.from({ length: 12 }, (_, i) => ({ id: `sf-${i}`, title: "singleflight" })),
+    })
+    let dispatches = 0
+    let finishLeader: (() => void) | null = null
+
+    const leaderReq = mockRequest("/api/v1/pastes?limit=10", {
+      headers: { authorization: `Bearer ${tokenA}`, "accept-encoding": "br, gzip" },
+    })
+    const leaderRes = new MockResponse()
+    handleFastPathRequest(
+      leaderReq,
+      leaderRes as unknown as ServerResponse,
+      () => {
+        dispatches++
+        markApiResponseCacheable({ ownerId: "user-sf", earliestExpiresAt: null, readPasteIds: [] })
+        leaderRes.setHeader("content-type", "application/json")
+        finishLeader = () => leaderRes.end(payload)
+        return true
+      },
+      { force: true },
+    )
+    expect(dispatches).toBe(1)
+
+    const followers = Array.from({ length: 5 }, (_, idx) => {
+      const req = mockRequest("/api/v1/pastes?limit=10", {
+        headers: {
+          authorization: `Bearer ${idx === 4 ? tokenExhausted : tokenA}`,
+          "accept-encoding": idx % 2 === 0 ? "br" : "gzip",
+        },
+      })
+      const res = new MockResponse()
+      handleFastPathRequest(
+        req,
+        res as unknown as ServerResponse,
+        () => {
+          dispatches++
+          return true
+        },
+        { force: true },
+      )
+      return res
+    })
+    expect(dispatches).toBe(1)
+
+    ;(finishLeader as (() => void) | null)?.()
+    expect(dispatches).toBe(1)
+    for (let i = 0; i < 4; i++) {
+      const res = followers[i]
+      expect(res?.statusCode).toBe(200)
+      const body =
+        i % 2 === 0
+          ? brotliDecompressSync(res?.bodyBuffer() ?? Buffer.alloc(0)).toString("utf8")
+          : gunzipSync(res?.bodyBuffer() ?? Buffer.alloc(0)).toString("utf8")
+      expect(body).toBe(payload)
+    }
+    expect(followers[4]?.statusCode).toBe(429)
+  })
+})
+
+describe("http fast-path visitor IP preservation and share single-flight", () => {
+  test("preserves x-sniptide-peer-address (CLIENT_IP_SOURCE=direct) and x-sniptide-client-ip/secret on raw cache hits", () => {
+    recordPeerAddresses()
+    const origSource = process.env.CLIENT_IP_SOURCE
+    const origSecret = process.env.SHARE_PROXY_SECRET
+    try {
+      process.env.CLIENT_IP_SOURCE = "direct"
+      delete process.env.SHARE_PROXY_SECRET
+
+      setCachedRaw(
+        "ipraw",
+        null,
+        {
+          id: "00000000-0000-0000-0000-000000000010",
+          file: { name: "a.txt", language: "text", content: "hello world" },
+          pasteExpiresAt: null,
+        },
+        { force: true },
+      )
+
+      const hitRaw = (headers: Record<string, string>) => {
+        const req = mockRequest("/ipraw/raw", { headers })
+        const res = new MockResponse()
+        handleFastPathRequest(req, res as unknown as ServerResponse, () => false, { force: true })
+        return res.statusCode
+      }
+
+      // Direct mode: peer A hits 120/min limit on request 121; peer B keeps its own bucket.
+      for (let i = 0; i < 120; i++) {
+        expect(hitRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.10" })).toBe(200)
+      }
+      expect(hitRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.10" })).toBe(429)
+      expect(hitRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.11" })).toBe(200)
+
+      // Proxied mode (SHARE_PROXY_SECRET): two proxied visitors behind the same peer IP get
+      // independent 120/min buckets instead of sharing one bucket.
+      resetRateLimitCache()
+      process.env.SHARE_PROXY_SECRET = "proxy-secret-value"
+      const proxyA = {
+        [PEER_ADDRESS_HEADER]: "10.0.0.5",
+        "x-sniptide-proxy-secret": "proxy-secret-value",
+        "x-sniptide-client-ip": "198.51.100.20",
+      }
+      const proxyB = {
+        [PEER_ADDRESS_HEADER]: "10.0.0.5",
+        "x-sniptide-proxy-secret": "proxy-secret-value",
+        "x-sniptide-client-ip": "198.51.100.21",
+      }
+      for (let i = 0; i < 120; i++) {
+        expect(hitRaw(proxyA)).toBe(200)
+      }
+      expect(hitRaw(proxyA)).toBe(429)
+      expect(hitRaw(proxyB)).toBe(200)
+    } finally {
+      if (origSource === undefined) delete process.env.CLIENT_IP_SOURCE
+      else process.env.CLIENT_IP_SOURCE = origSource
+      if (origSecret === undefined) delete process.env.SHARE_PROXY_SECRET
+      else process.env.SHARE_PROXY_SECRET = origSecret
+    }
+  })
+
+  test("coalesces concurrent share HTML misses behind one leader and releases waiters on uncacheable responses", () => {
+    const html = `<!doctype html><html><body>${"const sf = 1;\n".repeat(40)}</body></html>`
+    let dispatches = 0
+    let finishLeader: (() => void) | null = null
+
+    const leaderReq = mockRequest("/coalesce1", { headers: { "accept-encoding": "br" } })
+    const leaderRes = new MockResponse()
+    handleFastPathRequest(
+      leaderReq,
+      leaderRes as unknown as ServerResponse,
+      () => {
+        dispatches++
+        markShareResponseCacheable({
+          slug: "coalesce1",
+          pasteId: "00000000-0000-0000-0000-000000000011",
+          pasteExpiresAt: null,
+          locale: "en",
+          edgeCached: false,
+        })
+        leaderRes.setHeader("content-type", "text/html; charset=utf-8")
+        finishLeader = () => leaderRes.end(html)
+        return true
+      },
+      { force: true },
+    )
+    expect(dispatches).toBe(1)
+
+    const followers = [
+      {
+        req: mockRequest("/coalesce1", { headers: { "accept-encoding": "br" } }),
+        res: new MockResponse(),
+      },
+      {
+        req: mockRequest("/coalesce1", { headers: { "accept-encoding": "gzip" } }),
+        res: new MockResponse(),
+      },
+      {
+        req: mockRequest("/coalesce1", { method: "HEAD", headers: { "accept-encoding": "br" } }),
+        res: new MockResponse(),
+      },
+    ]
+    for (const f of followers) {
+      handleFastPathRequest(
+        f.req,
+        f.res as unknown as ServerResponse,
+        () => {
+          dispatches++
+          return true
+        },
+        { force: true },
+      )
+    }
+    expect(dispatches).toBe(1)
+
+    ;(finishLeader as (() => void) | null)?.()
+    expect(dispatches).toBe(1)
+    expect(
+      brotliDecompressSync(followers[0]?.res.bodyBuffer() ?? Buffer.alloc(0)).toString("utf8"),
+    ).toBe(html)
+    expect(gunzipSync(followers[1]?.res.bodyBuffer() ?? Buffer.alloc(0)).toString("utf8")).toBe(
+      html,
+    )
+    expect(followers[2]?.res.statusCode).toBe(200)
+    expect(followers[2]?.res.bodyBuffer().byteLength).toBe(0)
+
+    // Uncacheable leader (e.g. cold Suspense stream or password gate) releases waiting followers
+    // to dispatch normally so no caller ever stalls.
+    let uncachedDispatches = 0
+    let finishUncached: (() => void) | null = null
+    const uLeaderReq = mockRequest("/locked1")
+    const uLeaderRes = new MockResponse()
+    handleFastPathRequest(
+      uLeaderReq,
+      uLeaderRes as unknown as ServerResponse,
+      () => {
+        uncachedDispatches++
+        uLeaderRes.setHeader("content-type", "text/html")
+        finishUncached = () => uLeaderRes.end("<html>locked</html>")
+        return true
+      },
+      { force: true },
+    )
+    const uFollowerRes = new MockResponse()
+    handleFastPathRequest(
+      mockRequest("/locked1"),
+      uFollowerRes as unknown as ServerResponse,
+      () => {
+        uncachedDispatches++
+        uFollowerRes.end("<html>locked-follower</html>")
+        return true
+      },
+      { force: true },
+    )
+    expect(uncachedDispatches).toBe(1)
+    ;(finishUncached as (() => void) | null)?.()
+    expect(uncachedDispatches).toBe(2)
+    expect(uFollowerRes.bodyBuffer().toString("utf8")).toBe("<html>locked-follower</html>")
   })
 })

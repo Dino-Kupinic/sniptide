@@ -5,11 +5,21 @@ import { apiToken, oauthClient, user } from "@workspace/db/schema"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { z } from "zod"
 import { getDb } from "@/lib/db"
-import { type AgentClient, agentClientFromName } from "@/lib/onboarding"
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
+import { announceAuthRevoke } from "@/lib/live/changes"
+import { agentClientFromName } from "@/lib/onboarding"
 import type { Hit, Limit } from "@/lib/rate-limit"
 import { DAY, HOUR_SECONDS } from "@/lib/time"
 import { meterRequest, meterTokenUse } from "./meter"
 import { SCOPES, type Scope } from "./scopes"
+import {
+  clearTokenAuthCache,
+  invalidateTokenAuthCache,
+  type TokenOwner,
+  tokenAuthCache,
+} from "./token-cache"
+
+export { clearTokenAuthCache, invalidateTokenAuthCache, type TokenOwner }
 
 // Personal API tokens (packages/db/src/schema/tokens.ts). A token acts for the account that made
 // it, limited to its scopes: `read` lists and pulls pastes and env groups, `write` creates them.
@@ -30,44 +40,6 @@ const TOKEN_AUTH_TTL_MS = 5_000
 const TOKEN_AUTH_MAX_ENTRIES = 4_096
 const BEARER_RE = /^Bearer ([A-Za-z0-9_-]{16,128})$/
 
-interface CachedTokenAuth {
-  owner: TokenOwner
-  tokenExpiresAt: number | null
-  cachedUntil: number
-  lastMarkedUsedAt: number
-}
-
-const tokenAuthGlobals = globalThis as typeof globalThis & {
-  __sniptideTokenAuthCache?: Map<string, CachedTokenAuth>
-}
-
-function tokenAuthCache() {
-  tokenAuthGlobals.__sniptideTokenAuthCache ??= new Map()
-  return tokenAuthGlobals.__sniptideTokenAuthCache
-}
-
-export function invalidateTokenAuthCache(target: {
-  tokenId?: string
-  ownerId?: string
-  hash?: string
-}) {
-  const cache = tokenAuthCache()
-  if (target.hash) cache.delete(target.hash)
-  if (!target.tokenId && !target.ownerId) return
-  for (const [hash, entry] of cache) {
-    if (
-      (target.tokenId && entry.owner.tokenId === target.tokenId) ||
-      (target.ownerId && entry.owner.userId === target.ownerId)
-    ) {
-      cache.delete(hash)
-    }
-  }
-}
-
-export function clearTokenAuthCache() {
-  tokenAuthCache().clear()
-}
-
 export interface TokenSummary {
   id: string
   name: string
@@ -78,14 +50,6 @@ export interface TokenSummary {
   expiresAt: number | null
   // Held by an app the owner connected through OAuth (lib/oauth) rather than made in Settings.
   connectedApp: boolean
-}
-
-export interface TokenOwner {
-  tokenId: string
-  userId: string
-  scopes: Scope[]
-  // The agent client behind an OAuth connection, or null for a personal token.
-  agent?: AgentClient | null
 }
 
 const tokenInputSchema = z.object({
@@ -176,7 +140,7 @@ export async function revokeToken(owner: string, id: string) {
     .delete(apiToken)
     .where(and(eq(apiToken.ownerId, owner), eq(apiToken.id, id)))
     .returning({ id: apiToken.id })
-  if (rows.length > 0) invalidateTokenAuthCache({ tokenId: id })
+  if (rows.length > 0) void announceAuthRevoke(`t:${id}:${owner}`)
   return rows.length > 0
 }
 
@@ -264,7 +228,7 @@ export function authenticateCachedSync(
   authHeader: string | undefined,
   options?: { now?: number; force?: boolean },
 ): TokenOwner | null {
-  if (!options?.force && process.env.NODE_ENV === "test") return null
+  if (!isProductionCacheEnabled(options?.force)) return null
   const hash = extractBearerHash(authHeader)
   return hash ? readCachedTokenAuth(hash, options?.now ?? Date.now()) : null
 }
@@ -286,7 +250,7 @@ export async function authenticate(
 ): Promise<TokenOwner | null> {
   const hash = extractBearerHash(request.headers.get("authorization"))
   if (!hash) return null
-  const useCache = options?.useCache ?? process.env.NODE_ENV !== "test"
+  const useCache = options?.useCache ?? isProductionCacheEnabled()
   const now = Date.now()
   const cached = useCache ? readCachedTokenAuth(hash, now) : null
   if (cached) return cached

@@ -2,6 +2,7 @@ import "server-only"
 
 import { createHash } from "node:crypto"
 import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib"
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 
 const TTL_MS = 5_000
 const MAX_HTML_SLUGS = 256
@@ -46,7 +47,7 @@ function htmlMap() {
 }
 
 function enabled(force?: boolean) {
-  return force || process.env.NODE_ENV !== "test"
+  return isProductionCacheEnabled(force)
 }
 
 function cacheDeadline(now: number, pasteExpiresAt: number | null, ttlMs = TTL_MS): number | null {
@@ -189,19 +190,19 @@ export function setCachedHtmlResponse(
     existingGzip?: Buffer | null
   },
   options?: { now?: number; ttlMs?: number; force?: boolean },
-) {
-  if (!enabled(options?.force)) return
-  if (input.rawBuf.byteLength > MAX_HTML_ENTRY_BYTES) return
+): CachedHtmlEntry | null {
+  if (!enabled(options?.force)) return null
+  if (input.rawBuf.byteLength > MAX_HTML_ENTRY_BYTES) return null
   const now = options?.now ?? Date.now()
   const cacheUntil = cacheDeadline(now, input.pasteExpiresAt, options?.ttlMs)
-  if (cacheUntil === null) return
+  if (cacheUntil === null) return null
 
   const encoded = encodePayload(input.rawBuf, "h", input.existingGzip)
   const residentBytes =
     encoded.rawBuf.byteLength +
     (encoded.gzipBuf?.byteLength ?? 0) +
     (encoded.brBuf?.byteLength ?? 0)
-  if (residentBytes > MAX_HTML_TOTAL_BYTES) return
+  if (residentBytes > MAX_HTML_TOTAL_BYTES) return null
 
   const map = htmlMap()
   const bucket = map.get(slug) ?? { variants: new Map(), bytes: 0 }
@@ -227,4 +228,5 @@ export function setCachedHtmlResponse(
   globals.__sniptideHtmlCacheBytes = (globals.__sniptideHtmlCacheBytes ?? 0) + residentBytes
   map.delete(slug)
   map.set(slug, bucket)
+  return entry
 }

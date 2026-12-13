@@ -240,6 +240,7 @@ export async function suspendAccount(db: Database, input: unknown, hostActor: st
       })
     }
     await tx.delete(session).where(eq(session.userId, current.id))
+    await tx.execute(sql`SELECT pg_notify('sniptide_auth_revoke', ${`u:${current.id}`})`)
     return { userId: current.id, suspended: true }
   })
 }

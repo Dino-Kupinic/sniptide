@@ -48,6 +48,74 @@ export async function setUpClientIp() {
   startTelemetry()
   clientIpConfig()
   recordPeerAddresses()
+  installShutdownFlush()
+}
+
+const shutdownGlobals = globalThis as typeof globalThis & {
+  __sniptideShutdownHookInstalled?: boolean
+  __sniptideShutdownFlushPromise?: Promise<void>
+}
+
+// Flushes all in-process buffered telemetry/counters (paste events, buffered fast-path visits,
+// token API usage/rate limits, and public rate-limit counters) before process termination so a
+// graceful stop/restart does not drop up to 1 second of buffered writes.
+export async function flushBufferedOnShutdown(timeoutMs = 3_000): Promise<void> {
+  const work = (async () => {
+    const [
+      { flushPasteEvents },
+      { drainVisits },
+      { flushMeter },
+      { flushRateLimitCache },
+      { runMaintenanceWork },
+    ] = await Promise.all([
+      import("@/lib/pastes/events"),
+      import("@/lib/pastes/visits"),
+      import("@/lib/api/meter"),
+      import("@/lib/rate-limit"),
+      import("@/lib/request-admission"),
+    ])
+    await Promise.allSettled([
+      flushPasteEvents(),
+      runMaintenanceWork(() => drainVisits()),
+      flushMeter(),
+      flushRateLimitCache(),
+    ])
+  })()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      work,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+        timer.unref()
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+function installShutdownFlush() {
+  if (process.env.NODE_ENV !== "production") return
+  if (shutdownGlobals.__sniptideShutdownHookInstalled) return
+  shutdownGlobals.__sniptideShutdownHookInstalled = true
+
+  for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    const existing = process.listeners(signal)
+    process.removeAllListeners(signal)
+    process.on(signal, () => {
+      shutdownGlobals.__sniptideShutdownFlushPromise ??= flushBufferedOnShutdown()
+      void shutdownGlobals.__sniptideShutdownFlushPromise.finally(() => {
+        if (existing.length > 0) {
+          for (const listener of existing) {
+            Reflect.apply(listener, process, [signal])
+          }
+        } else {
+          process.exit(signal === "SIGINT" ? 130 : 143)
+        }
+      })
+    })
+  }
 }
 
 export async function startBackgroundJobs() {
@@ -61,8 +129,11 @@ export async function startBackgroundJobs() {
   const bootTimer = setTimeout(() => {
     void (async () => {
       try {
-        const { configureActivityTracking } = await import("@/lib/instance-activity")
-        await configureActivityTracking()
+        const [{ configureActivityTracking }, { startAuthRevocationListener }] = await Promise.all([
+          import("@/lib/instance-activity"),
+          import("@/lib/live/changes"),
+        ])
+        await Promise.allSettled([configureActivityTracking(), startAuthRevocationListener()])
         await runMaintenanceWork(async () => {
           await scheduleVisitDrain(async () => await runMaintenanceWork(() => drainVisits()))
           const { scheduleMaintenanceJobs } = await import("@/lib/jobs")

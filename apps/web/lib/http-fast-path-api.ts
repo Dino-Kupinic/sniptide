@@ -3,15 +3,38 @@ import "server-only"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { gunzipSync } from "node:zlib"
 import { meterReads, meterRequestSync } from "@/lib/api/meter"
-import { getCachedApiResponse, setCachedApiResponse } from "@/lib/api/read-cache"
-import { authenticateCachedSync } from "@/lib/api/tokens"
+import {
+  type CachedApiEntry,
+  getCachedApiResponse,
+  setCachedApiResponse,
+} from "@/lib/api/read-cache"
+import { authenticateCachedSync, type TokenOwner } from "@/lib/api/tokens"
 import { getConfig } from "@/lib/config"
 import { type ApiCaptureSlot, apiCaptureStorage } from "@/lib/http-fast-path-shared"
 import { type ActivitySurface, recordAccountRead } from "@/lib/instance-activity"
 import { quotaHeaders } from "@/lib/rate-limit"
 
 const MAX_API_CAPTURE_BYTES = 512 * 1024
+const MAX_API_INFLIGHT_KEYS = 256
+const MAX_API_WAITERS_PER_KEY = 256
 const API_CACHEABLE_RE = /^\/api\/v1\/(?:pastes(?:\/[^/]+)?|collections(?:\/[^/]+\/pastes)?)$/
+
+interface ApiWaiter {
+  request: IncomingMessage
+  response: ServerResponse
+  dispatch: () => boolean
+  owner: TokenOwner
+  settled: boolean
+}
+
+const globals = globalThis as typeof globalThis & {
+  __sniptideApiInFlight?: Map<string, ApiWaiter[]>
+}
+
+function apiInFlightMap() {
+  globals.__sniptideApiInFlight ??= new Map()
+  return globals.__sniptideApiInFlight
+}
 
 const API_BASE_HEADERS: Record<string, string> = {
   "content-type": "application/json",
@@ -61,18 +84,14 @@ function applyRateHeaders(
   }
 }
 
-function tryServeCachedApiHit(
+function writeCachedApiResponse(
   request: IncomingMessage,
   response: ServerResponse,
-  authHeader: string,
-  cacheKey: string,
+  owner: TokenOwner,
+  cached: CachedApiEntry,
   helpers: FastPathHelpers,
-  force?: boolean,
 ): boolean {
-  const owner = authenticateCachedSync(authHeader, force ? { force: true } : undefined)
-  if (!owner?.scopes.includes("read")) return false
-  const cached = getCachedApiResponse(owner.userId, cacheKey, force ? { force: true } : undefined)
-  if (!cached) return false
+  if (response.destroyed || response.writableEnded) return true
   const hit = meterRequestSync(owner)
   if (!hit) return false
 
@@ -136,10 +155,55 @@ export function handleApiFastPath(
   if (!authHeader?.startsWith("Bearer snpt_")) return dispatch()
 
   const cacheKey = apiCacheKey(request, rawUrl, helpers)
-  if (tryServeCachedApiHit(request, response, authHeader, cacheKey, helpers, force)) return true
+  const warmOwner = authenticateCachedSync(authHeader, force ? { force: true } : undefined)
+  const owner = warmOwner?.scopes.includes("read") ? warmOwner : null
+  if (owner) {
+    const cached = getCachedApiResponse(owner.userId, cacheKey, force ? { force: true } : undefined)
+    if (cached && writeCachedApiResponse(request, response, owner, cached, helpers)) return true
+  }
+
+  // Coalesce concurrent misses for an already-authenticated owner on the same URL behind one
+  // leader render; each follower still runs its own token rate-limit check when released.
+  const inFlight = apiInFlightMap()
+  const flightKey = owner ? `${owner.userId}\0${cacheKey}` : null
+  if (owner && flightKey) {
+    const existingWaiters = inFlight.get(flightKey)
+    if (existingWaiters && existingWaiters.length < MAX_API_WAITERS_PER_KEY) {
+      const waiter: ApiWaiter = { request, response, dispatch, owner, settled: false }
+      response.once("close", () => {
+        waiter.settled = true
+      })
+      existingWaiters.push(waiter)
+      return true
+    }
+  }
 
   // Cache miss on GET: capture verified 200 JSON responses to populate the owner read cache.
   if (request.method !== "GET") return dispatch()
+
+  const waiters: ApiWaiter[] | null = flightKey && inFlight.size < MAX_API_INFLIGHT_KEYS ? [] : null
+  if (waiters && flightKey) inFlight.set(flightKey, waiters)
+  let released = false
+  const releaseWaiters = (stored: CachedApiEntry | null) => {
+    if (released) return
+    released = true
+    if (!waiters || !flightKey) return
+    inFlight.delete(flightKey)
+    for (const waiter of waiters) {
+      if (waiter.settled || waiter.response.destroyed || waiter.response.writableEnded) continue
+      waiter.settled = true
+      if (
+        stored &&
+        stored.ownerId === waiter.owner.userId &&
+        writeCachedApiResponse(waiter.request, waiter.response, waiter.owner, stored, helpers)
+      ) {
+        continue
+      }
+      waiter.dispatch()
+    }
+  }
+  response.once("close", () => releaseWaiters(null))
+  response.once("error", () => releaseWaiters(null))
 
   const slot: ApiCaptureSlot = { meta: null }
   const chunks: Buffer[] = []
@@ -176,6 +240,7 @@ export function handleApiFastPath(
   } as ServerResponse["write"]
 
   response.end = function (this: ServerResponse, ...args: Parameters<ServerResponse["end"]>) {
+    let stored: CachedApiEntry | null = null
     if (slot.meta && this.statusCode === 200 && !overflow) {
       if (typeof args[0] !== "function") {
         recordChunk(args[0], typeof args[1] === "string" ? (args[1] as BufferEncoding) : undefined)
@@ -189,7 +254,7 @@ export function handleApiFastPath(
           const ce = String(this.getHeader("content-encoding") ?? "").toLowerCase()
           const rawBuf = ce === "gzip" ? gunzipSync(combined) : ce === "" ? combined : null
           if (rawBuf && rawBuf.byteLength <= MAX_API_CAPTURE_BYTES) {
-            setCachedApiResponse(
+            stored = setCachedApiResponse(
               slot.meta.ownerId,
               cacheKey,
               {
@@ -206,8 +271,15 @@ export function handleApiFastPath(
         }
       }
     }
-    return Reflect.apply(origEnd, this, args)
+    const result = Reflect.apply(origEnd, this, args)
+    releaseWaiters(stored)
+    return result
   } as ServerResponse["end"]
 
-  return apiCaptureStorage().run(slot, dispatch)
+  try {
+    return apiCaptureStorage().run(slot, dispatch)
+  } catch (error) {
+    releaseWaiters(null)
+    throw error
+  }
 }

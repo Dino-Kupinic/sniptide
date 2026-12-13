@@ -22,6 +22,31 @@ function previewHeaders(etag: string): Headers {
   return headers
 }
 
+const MAX_PREVIEW_INFLIGHT = 64
+const previewInFlight = new Map<string, Promise<{ png: Uint8Array; etag: string } | null>>()
+
+async function renderAndCachePreview(
+  slug: string,
+): Promise<{ png: Uint8Array; etag: string } | null> {
+  const existing = previewInFlight.get(slug)
+  if (existing) return existing
+  const work = (async () => {
+    const preview = await readPublicPreview(slug)
+    if (!preview) return null
+    const image = await pastePreviewImage(preview)
+    const png = new Uint8Array(await image.arrayBuffer())
+    const etag = `W/"p-${createHash("sha256").update(png).digest("base64url").slice(0, 16)}"`
+    setCachedPreview(slug, png, etag)
+    return { png, etag }
+  })()
+  if (previewInFlight.size < MAX_PREVIEW_INFLIGHT) previewInFlight.set(slug, work)
+  try {
+    return await work
+  } finally {
+    previewInFlight.delete(slug)
+  }
+}
+
 export async function GET(request: Request, { params }: RouteContext<"/[slug]/preview">) {
   const retryAfter = await retryAfterSeconds(request, "preview")
   if (retryAfter) {
@@ -45,17 +70,14 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/pr
     return new Response(Buffer.from(cached.png), { status: 200, headers })
   }
 
-  const preview = await readPublicPreview(slug)
-  if (!preview) return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } })
   // The image ignores sessions and cookies, so a CDN may keep it for every visitor. Writes to the
-  // paste purge it (lib/edge-cache-purge.ts).
-  const image = await pastePreviewImage(preview)
-  const png = new Uint8Array(await image.arrayBuffer())
-  const etag = `W/"p-${createHash("sha256").update(png).digest("base64url").slice(0, 16)}"`
-  setCachedPreview(slug, png, etag)
-  const headers = previewHeaders(etag)
-  if (etagMatches(request.headers.get("if-none-match") ?? undefined, etag)) {
+  // paste purge it (lib/edge-cache-purge.ts). Concurrent misses coalesce into one render per slug.
+  const rendered = await renderAndCachePreview(slug)
+  if (!rendered)
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } })
+  const headers = previewHeaders(rendered.etag)
+  if (etagMatches(request.headers.get("if-none-match") ?? undefined, rendered.etag)) {
     return new Response(null, { status: 304, headers })
   }
-  return new Response(png, { status: 200, headers })
+  return new Response(Buffer.from(rendered.png), { status: 200, headers })
 }

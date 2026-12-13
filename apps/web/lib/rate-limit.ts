@@ -5,6 +5,7 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import { rateLimit } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
 import { getDb } from "@/lib/db"
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { runMaintenanceWork } from "@/lib/request-admission"
 import type { Seconds } from "@/lib/time"
 
@@ -146,7 +147,7 @@ function scheduleRateFlush() {
   rateMeter.timer.unref()
 }
 
-async function flushRateLimitCache() {
+export async function flushRateLimitCache() {
   while (rateMeter.flushing) await rateMeter.flushing
   const now = Date.now()
   for (const [key, window] of rateMeter.windows) {
@@ -244,7 +245,8 @@ export async function hitMetered(
   limit: Limit,
   options?: { now?: number; force?: boolean },
 ): Promise<Hit> {
-  if (!options?.force && process.env.NODE_ENV === "test")
+  if (!isProductionCacheEnabled(options?.force)) {
     return settle([{ limit, ...(await hitOne(limit)) }])
+  }
   return hitMeteredSync(limit, options?.now ?? Date.now())
 }

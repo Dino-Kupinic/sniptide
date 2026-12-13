@@ -41,8 +41,13 @@ interface RunEntry {
   bytes: number
   expires: number
 }
+interface MarkdownCodeEntry {
+  code: Record<string, HighlightedLines>
+  expires: number
+}
 const runEntries = new Map<string, RunEntry>()
 const runInFlight = new Map<string, Promise<string | undefined>>()
+const markdownCodeEntries = new Map<string, MarkdownCodeEntry>()
 let residentRunBytes = 0
 const rendererVersion = "syntax-v1"
 // Code this size or larger keeps its result in the database, where a restart or another instance
@@ -411,6 +416,81 @@ export type HighlightedRunFile<F extends PasteFile = PasteFile> = F & {
   markdownCode?: Record<string, HighlightedLines>
 }
 
+function markdownCacheKey(content: string): string {
+  return `${rendererVersion}:md:${createHash("sha256").update(content).digest("hex")}`
+}
+
+function getCachedMarkdownCode(
+  content: string,
+  now: number,
+): Record<string, HighlightedLines> | undefined {
+  const key = markdownCacheKey(content)
+  const cached = markdownCodeEntries.get(key)
+  if (!cached || cached.expires <= now) {
+    if (cached) markdownCodeEntries.delete(key)
+    return undefined
+  }
+  markdownCodeEntries.delete(key)
+  markdownCodeEntries.set(key, cached)
+  return cached.code
+}
+
+async function highlightMarkdownCached(
+  content: string,
+): Promise<Record<string, HighlightedLines> | undefined> {
+  const now = Date.now()
+  const existing = getCachedMarkdownCode(content, now)
+  if (existing !== undefined) return existing
+  const code = await highlightMarkdown(content).catch(() => undefined)
+  if (!code) return undefined
+  const key = markdownCacheKey(content)
+  if (markdownCodeEntries.size >= 256) {
+    const oldest = markdownCodeEntries.keys().next().value
+    if (oldest !== undefined) markdownCodeEntries.delete(oldest)
+  }
+  markdownCodeEntries.set(key, { code, expires: Date.now() + 600_000 })
+  return code
+}
+
+// Synchronous fast-path for compact syntax runs: returns highlighted files immediately when every
+// file is plain text, above highlight limits, or already present in the in-process run cache (and
+// any Markdown file's fenced code blocks are cached). Lets warm share pages skip Suspense streaming
+// while cold unhighlighted pastes still stream immediately.
+export function highlightFilesRunsCached<F extends PasteFile>(
+  files: F[],
+): HighlightedRunFile<F>[] | null {
+  const now = Date.now()
+  const out: HighlightedRunFile<F>[] = []
+  for (const file of files) {
+    let markdownCode: Record<string, HighlightedLines> | undefined
+    if (isMarkdownLanguage(file.language) && Buffer.byteLength(file.content, "utf8") <= maxBytes) {
+      markdownCode = getCachedMarkdownCode(file.content, now)
+      if (markdownCode === undefined) return null
+    }
+    const prepared = prepareFile(file)
+    let runs: string | undefined
+    if (prepared) {
+      const cached = runEntries.get(prepared.key)
+      if (!cached || cached.expires <= now) return null
+      runEntries.delete(prepared.key)
+      runEntries.set(prepared.key, cached)
+      recordMetric("highlight:hit", 0)
+      runs = cached.runs
+    }
+    const hasMarkdownCode = markdownCode && Object.keys(markdownCode).length > 0
+    if (runs === undefined && !hasMarkdownCode) {
+      out.push(file)
+    } else {
+      out.push({
+        ...file,
+        ...(runs !== undefined ? { runs } : {}),
+        ...(hasMarkdownCode ? { markdownCode } : {}),
+      })
+    }
+  }
+  return out
+}
+
 // Compact-runs counterpart of `highlightFiles` for code viewers: avoids allocating
 // HighlightedLines tuple trees on highlight_cache hits and stores 10x smaller strings in RAM.
 export async function highlightFilesRuns<F extends PasteFile>(
@@ -422,7 +502,7 @@ export async function highlightFilesRuns<F extends PasteFile>(
         const [runs, markdownCode] = await Promise.all([
           tokenizeFileRuns(file),
           isMarkdownLanguage(file.language) && Buffer.byteLength(file.content, "utf8") <= maxBytes
-            ? highlightMarkdown(file.content).catch(() => undefined)
+            ? highlightMarkdownCached(file.content)
             : Promise.resolve(undefined),
         ])
         const hasMarkdownCode = markdownCode && Object.keys(markdownCode).length > 0

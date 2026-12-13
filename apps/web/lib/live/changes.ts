@@ -2,6 +2,7 @@ import "server-only"
 
 import { revalidatePath } from "next/cache"
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
+import { invalidateTokenAuthCache } from "@/lib/api/token-cache"
 import { getDb } from "@/lib/db"
 import { runBestEffortWork } from "@/lib/request-admission"
 
@@ -12,16 +13,68 @@ import { runBestEffortWork } from "@/lib/request-admission"
 // Only the fact that something changed travels; tabs fetch the data again through the router.
 
 const CHANNEL = "sniptide_changes"
+const AUTH_REVOKE_CHANNEL = "sniptide_auth_revoke"
 
 type Listener = () => void
 
 const globalLive = globalThis as typeof globalThis & {
-  __sniptideLive?: { listeners: Map<string, Set<Listener>>; listening?: Promise<unknown> }
+  __sniptideLive?: {
+    listeners: Map<string, Set<Listener>>
+    listening?: Promise<unknown>
+    authListening?: Promise<unknown>
+  }
 }
 
 function registry() {
   globalLive.__sniptideLive ??= { listeners: new Map() }
   return globalLive.__sniptideLive
+}
+
+// Applies an auth revocation or account suspension payload received locally or over Postgres
+// NOTIFY (`u:<userId>` or `t:<tokenId>[:<userId>]`), clearing both token auth and API read caches.
+function applyAuthRevocationPayload(payload: string) {
+  if (payload.startsWith("u:")) {
+    const userId = payload.slice(2)
+    if (!userId) return
+    invalidateTokenAuthCache({ ownerId: userId })
+    invalidateOwnerApiCache(userId)
+    return
+  }
+  if (payload.startsWith("t:")) {
+    const rest = payload.slice(2)
+    const sep = rest.indexOf(":")
+    const tokenId = sep === -1 ? rest : rest.slice(0, sep)
+    const ownerId = sep === -1 ? "" : rest.slice(sep + 1)
+    if (tokenId) invalidateTokenAuthCache({ tokenId })
+    if (ownerId) invalidateOwnerApiCache(ownerId)
+  }
+}
+
+// Evicts cached credentials and owner API entries in this process immediately and notifies
+// other instances over Postgres LISTEN/NOTIFY so revocations and suspensions propagate without
+// waiting for the 5-second cache TTL.
+export async function announceAuthRevoke(payload: string) {
+  applyAuthRevocationPayload(payload)
+  return runBestEffortWork(async () => {
+    try {
+      await getDb().$client.notify(AUTH_REVOKE_CHANNEL, payload)
+    } catch (error) {
+      console.warn("[live] could not announce auth revocation", error)
+    }
+  })
+}
+
+export async function startAuthRevocationListener() {
+  const live = registry()
+  live.authListening ??= getDb()
+    .$client.listen(AUTH_REVOKE_CHANNEL, (payload) => {
+      applyAuthRevocationPayload(payload)
+    })
+    .catch((error) => {
+      live.authListening = undefined
+      throw error
+    })
+  await live.authListening
 }
 
 // Announces that `userId`'s pastes or collections changed. Best effort: a write never fails

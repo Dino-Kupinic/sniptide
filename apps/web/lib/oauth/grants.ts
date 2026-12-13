@@ -4,8 +4,9 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
 import { apiToken, oauthCode, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { SCOPES, type Scope } from "@/lib/api/scopes"
-import { hashToken, invalidateTokenAuthCache, MAX_TOKENS, TOKEN_PREFIX } from "@/lib/api/tokens"
+import { hashToken, MAX_TOKENS, TOKEN_PREFIX } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
+import { announceAuthRevoke } from "@/lib/live/changes"
 import { DAY } from "@/lib/time"
 import { getClient, matchRedirectUri, type OAuthClient } from "./clients"
 import { ACCESS_TOKEN_SECONDS, appOrigin, CODE_SECONDS, REFRESH_TOKEN_DAYS } from "./metadata"
@@ -235,9 +236,9 @@ export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
     const revoked = await getDb()
       .delete(apiToken)
       .where(and(eq(apiToken.previousRefreshHash, hash), eq(apiToken.clientId, clientId)))
-      .returning({ id: apiToken.id })
+      .returning({ id: apiToken.id, ownerId: apiToken.ownerId })
     if (revoked.length) {
-      for (const item of revoked) invalidateTokenAuthCache({ tokenId: item.id })
+      for (const item of revoked) void announceAuthRevoke(`t:${item.id}:${item.ownerId}`)
       throw new GrantError(
         "invalid_grant",
         "The refresh token was already used, so the grant was revoked. Authorize again.",
@@ -268,7 +269,7 @@ export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
     .where(and(eq(apiToken.id, row.id), eq(apiToken.refreshHash, hash)))
     .returning({ id: apiToken.id })
   if (!updated.length) throw new GrantError("invalid_grant", "The refresh token was already used.")
-  invalidateTokenAuthCache({ tokenId: row.id })
+  void announceAuthRevoke(`t:${row.id}:${row.ownerId}`)
   return credentials.response
 }
 
@@ -280,6 +281,6 @@ export async function revoke(token: string) {
   const deleted = await getDb()
     .delete(apiToken)
     .where(and(eq(column, hash), sql`${apiToken.clientId} is not null`))
-    .returning({ id: apiToken.id })
-  for (const item of deleted) invalidateTokenAuthCache({ tokenId: item.id })
+    .returning({ id: apiToken.id, ownerId: apiToken.ownerId })
+  for (const item of deleted) void announceAuthRevoke(`t:${item.id}:${item.ownerId}`)
 }

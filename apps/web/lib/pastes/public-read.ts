@@ -7,6 +7,7 @@ import { headers as requestHeaders } from "next/headers"
 import { cache } from "react"
 import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { recordPasteEvent } from "./events"
 import { isHumanVisit } from "./hit"
 import { isLive, liveWhere, openToAnyone } from "./lifecycle"
@@ -99,19 +100,31 @@ function isRawForbidden(
   return Boolean(row.encryptionKeyId) || (!owned && (row.burnAfterRead || !row.allowRaw))
 }
 
+const rawInFlight = new Map<string, ReturnType<typeof queryRawRow>>()
+
+function queryRawCoalesced(slug: string, name: string | null, viewer: string | null) {
+  if (viewer !== null || !isProductionCacheEnabled()) return queryRawRow(slug, name, viewer)
+  const key = `${slug}\0${name ?? ""}`
+  const existing = rawInFlight.get(key)
+  if (existing !== undefined) return existing
+  const work = queryRawRow(slug, name, null).finally(() => rawInFlight.delete(key))
+  if (rawInFlight.size < 256) rawInFlight.set(key, work)
+  return work
+}
+
 export async function readRawFile(
   slug: string,
   name: string | null,
   incomingHeaders?: Headers,
 ): Promise<RawRead> {
-  const directHeaders = process.env.NODE_ENV === "test" ? undefined : incomingHeaders
+  const directHeaders = isProductionCacheEnabled() ? incomingHeaders : undefined
   const viewer = await resolveRawViewer(directHeaders)
   const cached = viewer === null ? getCachedRaw(slug, name) : null
   if (cached) {
     await queueRawEvent(cached.id, directHeaders)
     return { status: "ok", file: cached.file, cacheable: true, expiresAt: cached.pasteExpiresAt }
   }
-  const row = await queryRawRow(slug, name, viewer)
+  const row = await queryRawCoalesced(slug, name, viewer)
   if (!row || !isLive(row)) return { status: "missing" }
   const verdict = await canOpenSnapshot(row, viewer, false)
   if (verdict !== "ok") return { status: verdict }

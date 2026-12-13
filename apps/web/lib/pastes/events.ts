@@ -7,6 +7,7 @@ import { headers as requestHeaders } from "next/headers"
 import { clientAddress } from "@/lib/client-ip"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { runBestEffortWork, runMaintenanceWork } from "@/lib/request-admission"
 import { DAY, MINUTE } from "@/lib/time"
 import { countryOf, deviceOf, isAutomated, isHumanVisit, referrerHost } from "./hit"
@@ -210,7 +211,7 @@ async function persistPasteEvent(entry: {
   country: string | null
   device: "desktop" | "mobile" | "cli"
 }) {
-  if (entry.kind !== "copy" && process.env.NODE_ENV !== "test") {
+  if (entry.kind !== "copy" && isProductionCacheEnabled()) {
     if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
       eventBuffer.pending.push({
         paste_id: entry.pasteId,

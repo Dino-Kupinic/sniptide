@@ -27,6 +27,15 @@ export interface ApiCaptureSlot {
 const globals = globalThis as typeof globalThis & {
   __sniptideShareCapture?: AsyncLocalStorage<ShareCaptureSlot>
   __sniptideApiCapture?: AsyncLocalStorage<ApiCaptureSlot>
+  __sniptideForceProdCaches?: boolean
+}
+
+export function isProductionCacheEnabled(force?: boolean): boolean {
+  return Boolean(force || globals.__sniptideForceProdCaches || process.env.NODE_ENV !== "test")
+}
+
+export function setProductionCachesForTest(enabled: boolean) {
+  globals.__sniptideForceProdCaches = enabled
 }
 
 export function shareCaptureStorage() {

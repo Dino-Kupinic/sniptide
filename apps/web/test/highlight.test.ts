@@ -7,6 +7,7 @@ import {
   highlightFiles,
   highlightFilesCached,
   highlightFilesRuns,
+  highlightFilesRunsCached,
   packedToRunString,
   packRuns,
 } from "@/lib/highlight/highlight"
@@ -98,6 +99,27 @@ describe("highlightFiles", () => {
     expect(
       highlightFilesCached([{ name: "doc.md", language: "markdown", content: "# hi" }]),
     ).toBeNull()
+  })
+
+  test("highlightFilesRunsCached returns null on cold files so share pages stream, then hits synchronously", async () => {
+    const codeFile = {
+      name: "stream-check.ts",
+      language: "typescript",
+      content: "export const streamCheck = 987654",
+    }
+    const mdFile = {
+      name: "readme.md",
+      language: "markdown",
+      content: "# Stream check\n\n```ts\nconst ok = true\n```",
+    }
+    expect(highlightFilesRunsCached([codeFile])).toBeNull()
+    expect(highlightFilesRunsCached([mdFile])).toBeNull()
+
+    const highlightedCode = await highlightFilesRuns([codeFile])
+    expect(highlightFilesRunsCached([codeFile])).toEqual(highlightedCode)
+
+    const highlightedMd = await highlightFilesRuns([mdFile])
+    expect(highlightFilesRunsCached([mdFile])).toEqual(highlightedMd)
   })
 
   test("packedToRunString matches encodeHighlightRuns and rejects damaged runs", async () => {

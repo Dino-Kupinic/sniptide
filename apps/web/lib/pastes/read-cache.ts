@@ -1,9 +1,11 @@
 import "server-only"
 
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { clearHtmlCache, type EncodedPayload, encodePayload, removeHtmlSlug } from "./html-cache"
 import type { PasteFile, Visibility } from "./types"
 
 export {
+  type CachedHtmlEntry,
   type EncodedPayload,
   getCachedHtmlResponse,
   setCachedHtmlResponse,
@@ -99,7 +101,7 @@ function snapshotMap() {
 }
 
 function enabled(force?: boolean) {
-  return force || process.env.NODE_ENV !== "test"
+  return isProductionCacheEnabled(force)
 }
 
 function cacheDeadline(now: number, pasteExpiresAt: number | null, ttlMs = TTL_MS): number | null {

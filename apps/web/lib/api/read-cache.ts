@@ -1,5 +1,6 @@
 import "server-only"
 
+import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { type EncodedPayload, encodePayload } from "@/lib/pastes/html-cache"
 
 const API_TTL_MS = 5_000
@@ -32,7 +33,7 @@ function apiCache() {
 }
 
 function enabled(force?: boolean) {
-  return force || process.env.NODE_ENV !== "test"
+  return isProductionCacheEnabled(force)
 }
 
 function subtractBytes(amount: number) {
@@ -124,20 +125,20 @@ export function setCachedApiResponse(
     readPasteIds: string[]
   },
   options?: { now?: number; ttlMs?: number; force?: boolean },
-) {
-  if (!enabled(options?.force) || input.rawBuf.byteLength > MAX_API_ENTRY_BYTES) return
+): CachedApiEntry | null {
+  if (!enabled(options?.force) || input.rawBuf.byteLength > MAX_API_ENTRY_BYTES) return null
   const now = options?.now ?? Date.now()
   const ttl = options?.ttlMs ?? API_TTL_MS
   const cacheUntil =
     input.earliestExpiresAt === null ? now + ttl : Math.min(now + ttl, input.earliestExpiresAt)
-  if (cacheUntil <= now) return
+  if (cacheUntil <= now) return null
 
   const encoded = encodePayload(input.rawBuf, "a", input.existingGzip)
   const residentBytes =
     encoded.rawBuf.byteLength +
     (encoded.gzipBuf?.byteLength ?? 0) +
     (encoded.brBuf?.byteLength ?? 0)
-  if (residentBytes > MAX_API_TOTAL_BYTES) return
+  if (residentBytes > MAX_API_TOTAL_BYTES) return null
 
   const map = apiCache()
   const bucket = map.get(ownerId) ?? { entries: new Map(), bytes: 0 }
@@ -145,15 +146,17 @@ export function setCachedApiResponse(
   trimOwnerBucket(bucket)
   evictForBudget(map, ownerId, residentBytes)
 
-  bucket.entries.set(cacheKey, {
+  const entry: CachedApiEntry = {
     ownerId,
     readPasteIds: input.readPasteIds,
     cacheUntil,
     residentBytes,
     ...encoded,
-  })
+  }
+  bucket.entries.set(cacheKey, entry)
   bucket.bytes += residentBytes
   globals.__sniptideApiReadCacheBytes = (globals.__sniptideApiReadCacheBytes ?? 0) + residentBytes
   map.delete(ownerId)
   map.set(ownerId, bucket)
+  return entry
 }
