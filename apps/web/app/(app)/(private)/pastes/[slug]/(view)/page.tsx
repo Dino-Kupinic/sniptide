@@ -148,6 +148,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             ? embedCode(url, paste.title, lineCount(first.content), files.length)
             : undefined
         }
+        views={{ total: paste.views, unique: paste.uniqueViews }}
       />
     ) : null
   const sharingState = {

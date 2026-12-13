@@ -1,6 +1,6 @@
 "use client"
 
-import { Button } from "@sniptide/ui/components/button"
+import { Button, buttonVariants } from "@sniptide/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,8 +10,10 @@ import {
 } from "@sniptide/ui/components/dropdown-menu"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { toast } from "@sniptide/ui/components/toast"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@sniptide/ui/components/tooltip"
 import { cn } from "@sniptide/ui/lib/utils"
 import {
+  ArrowUpRightIcon,
   CopyIcon,
   DownloadIcon,
   EllipsisIcon,
@@ -99,17 +101,41 @@ export function CopyLinkButton({
   const url = useKeyedUrl(bareUrl, encryptionKeyId)
   const { state, props } = useCopyLink(url, () => track("share_link_copied", { from: "paste" }))
 
+  // A split button: the left part copies the link, the right part opens it in a new tab. The two
+  // halves share one fill and a hairline divider, and each presses on its own.
   return (
-    <Button
-      type="button"
-      size="lg"
-      className={className}
-      {...props}
-      disabled={expired}
-      title={expired ? t("expiredSharingHelp") : undefined}
-    >
-      <LinkCopyContent state={state} label={t("copyLink")} icon={<LinkIcon />} />
-    </Button>
+    <div className={cn("flex", className)}>
+      <Button
+        type="button"
+        size="lg"
+        className="rounded-r-none"
+        {...props}
+        disabled={expired}
+        title={expired ? t("expiredSharingHelp") : undefined}
+      >
+        <LinkCopyContent state={state} label={t("copyLink")} icon={<LinkIcon />} />
+      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          // A plain link styled as the button's right half, so it keeps the link role.
+          render={
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener"
+              aria-label={t("openInNewTab")}
+              className={buttonVariants({
+                size: "icon-lg",
+                className: "rounded-l-none border-l-primary-foreground/25",
+              })}
+            />
+          }
+        >
+          <ArrowUpRightIcon />
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{t("openInNewTab")}</TooltipContent>
+      </Tooltip>
+    </div>
   )
 }
 
