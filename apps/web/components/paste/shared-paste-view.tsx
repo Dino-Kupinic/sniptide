@@ -144,7 +144,6 @@ export function SharedPasteView({
           <ShareActions
             slug={gone || paste.encrypted ? undefined : slug}
             rawHref={rawHref}
-            content={first.content}
             compact
           />
         </div>

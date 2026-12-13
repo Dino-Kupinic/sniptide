@@ -35,10 +35,8 @@ export const pasteSchema = z
       )
       .refine(
         (files) =>
-          files.reduce(
-            (size, file) => size + new TextEncoder().encode(file.content).byteLength,
-            0,
-          ) <= maxPasteBytes(),
+          files.reduce((size, file) => size + Buffer.byteLength(file.content, "utf8"), 0) <=
+          maxPasteBytes(),
         { error: () => `Pastes are limited to ${formatLimit(maxPasteBytes())}.` },
       ),
     visibility: z.enum(VISIBILITIES),

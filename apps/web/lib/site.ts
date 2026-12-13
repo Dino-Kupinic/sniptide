@@ -3,6 +3,29 @@ import "server-only"
 import { headers } from "next/headers"
 import { getConfig } from "@/lib/config"
 
+let cachedShareRaw = ""
+let cachedShareOrigin: { origin: string; host: string } | null = null
+let cachedAppPair = ""
+let cachedAppOrigin = ""
+
+export function getSiteOriginFromHeaders(requestHeaders: Headers) {
+  const { shareUrl } = getConfig()
+  if (shareUrl) {
+    if (shareUrl !== cachedShareRaw || !cachedShareOrigin) {
+      const url = new URL(shareUrl)
+      cachedShareRaw = shareUrl
+      cachedShareOrigin = { origin: url.origin, host: url.host }
+    }
+    return cachedShareOrigin
+  }
+  const host =
+    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000"
+  const protocol =
+    requestHeaders.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https")
+  return { origin: `${protocol}://${host}`, host }
+}
+
 // Origin that share links use. SHARE_URL pins it when share links live on a different domain than
 // the app (sniptide.com/k7Qe2x while the dashboard runs on app.sniptide.com). Without it, it's the
 // origin of the current request: localhost:3000/k7Qe2x in dev, the instance's own domain when
@@ -10,8 +33,12 @@ import { getConfig } from "@/lib/config"
 export async function getSiteOrigin() {
   const { shareUrl } = getConfig()
   if (shareUrl) {
-    const url = new URL(shareUrl)
-    return { origin: url.origin, host: url.host }
+    if (shareUrl !== cachedShareRaw || !cachedShareOrigin) {
+      const url = new URL(shareUrl)
+      cachedShareRaw = shareUrl
+      cachedShareOrigin = { origin: url.origin, host: url.host }
+    }
+    return cachedShareOrigin
   }
 
   return getRequestOrigin()
@@ -23,7 +50,8 @@ export async function getRequestOrigin() {
   const host =
     requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000"
   const protocol =
-    requestHeaders.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")
+    requestHeaders.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https")
 
   return { origin: `${protocol}://${host}`, host }
 }
@@ -36,7 +64,10 @@ export async function getRequestOrigin() {
 export function getAppOrigin() {
   const { shareUrl, appUrl } = getConfig()
   if (!shareUrl || !appUrl) return ""
-
+  const pair = `${shareUrl}\0${appUrl}`
+  if (pair === cachedAppPair) return cachedAppOrigin
   const app = new URL(appUrl)
-  return app.host === new URL(shareUrl).host ? "" : app.origin
+  cachedAppPair = pair
+  cachedAppOrigin = app.host === new URL(shareUrl).host ? "" : app.origin
+  return cachedAppOrigin
 }

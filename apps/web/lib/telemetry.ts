@@ -32,6 +32,11 @@ function createState() {
 state.__sniptideTelemetry ??= createState()
 const telemetry = state.__sniptideTelemetry
 const boundaries = [10, 50, 100, 250, 500, 1000, 3000, 10000]
+const cachedSlowQueryMs =
+  process.env.NODE_ENV === "production" ? envInteger("SLOW_QUERY_MS", 500, 1, 60000) : null
+function slowQueryThresholdMs() {
+  return cachedSlowQueryMs ?? envInteger("SLOW_QUERY_MS", 500, 1, 60000)
+}
 export function recordMetric(name: string, ms: number, failed = false) {
   let value = telemetry.metrics.get(name)
   if (!value) {
@@ -46,12 +51,18 @@ export function recordMetric(name: string, ms: number, failed = false) {
     telemetry.metrics.set(name, value)
   }
   value.count++
-  value.errors += Number(failed)
+  if (failed) value.errors++
   value.sumMs += ms
-  value.maxMs = Math.max(value.maxMs, ms)
-  const bucket = boundaries.findIndex((limit) => ms <= limit)
-  value.buckets[bucket < 0 ? boundaries.length : bucket] =
-    (value.buckets[bucket < 0 ? boundaries.length : bucket] ?? 0) + 1
+  if (ms > value.maxMs) value.maxMs = ms
+  let bucket = boundaries.length
+  for (let i = 0; i < boundaries.length; i++) {
+    const limit = boundaries[i]
+    if (limit !== undefined && ms <= limit) {
+      bucket = i
+      break
+    }
+  }
+  value.buckets[bucket] = (value.buckets[bucket] ?? 0) + 1
 }
 export async function observe<T>(
   name: string,
@@ -74,7 +85,7 @@ export async function observe<T>(
         request.queries++
         request.queryMs += durationMs
       }
-      if (durationMs > envInteger("SLOW_QUERY_MS", 500, 1, 60000))
+      if (durationMs > slowQueryThresholdMs())
         console.warn(JSON.stringify({ event: "slow_query", operation: name, durationMs, failed }))
     }
   }
@@ -107,14 +118,35 @@ const API_ROUTES = new Set([
   "/api/v1/pastes",
   "/api/v1/usage",
 ])
+const API_V1_PASTE_RE = /^\/api\/v1\/pastes\/[^/]+$/
+const API_V1_COLLECTION_PASTES_RE = /^\/api\/v1\/collections\/[^/]+\/pastes$/
+const API_V1_ENV_GROUP_RE = /^\/api\/v1\/env\/[^/]+$/
+const SECRET_SHARE_RE = /^\/secret-share(?:\/|$)/
+const SECRETS_RE = /^\/secrets(?:\/|$)/
+const PASTE_PATH_RE = /^\/pastes\/[^/]+/
+const COLLECTION_PATH_RE = /^\/collections\/[^/]+/
+const STATIC_APP_ROUTES = new Set([
+  "/",
+  "/dashboard",
+  "/pastes",
+  "/starred",
+  "/shared",
+  "/trash",
+  "/collections",
+  "/new",
+  "/settings",
+  "/sign-in",
+  "/sign-up",
+  "/welcome",
+])
+
 // The token API and MCP carry agent traffic, so each of their routes gets its own name. An
 // unknown path under /api shares one name, which keeps a scanner from filling the metric table.
 function apiRoute(pathname: string) {
   if (API_ROUTES.has(pathname)) return pathname
-  if (/^\/api\/v1\/pastes\/[^/]+$/.test(pathname)) return "/api/v1/pastes/[id]"
-  if (/^\/api\/v1\/collections\/[^/]+\/pastes$/.test(pathname))
-    return "/api/v1/collections/[slug]/pastes"
-  if (/^\/api\/v1\/env\/[^/]+$/.test(pathname)) return "/api/v1/env/[group]"
+  if (API_V1_PASTE_RE.test(pathname)) return "/api/v1/pastes/[id]"
+  if (API_V1_COLLECTION_PASTES_RE.test(pathname)) return "/api/v1/collections/[slug]/pastes"
+  if (API_V1_ENV_GROUP_RE.test(pathname)) return "/api/v1/env/[group]"
   if (pathname.startsWith("/api/analytics/")) return "/api/analytics/[...path]"
   if (pathname.startsWith("/api/agent-share/")) return "/api/agent-share/[...path]"
   return "/api/*"
@@ -122,36 +154,20 @@ function apiRoute(pathname: string) {
 // The name a request is logged and measured under: its route with slugs, ids and the query
 // string removed.
 export function routeName(path = "/") {
-  const pathname = path.split("?")[0] ?? "/"
-  if (/^\/secret-share(?:\/|$)/.test(pathname))
+  const q = path.indexOf("?")
+  const pathname = q === -1 ? path : path.slice(0, q)
+  if (SECRET_SHARE_RE.test(pathname))
     return pathname.endsWith("/reveal") ? "/secret-share/[token]/reveal" : "/secret-share/[token]"
-  if (/^\/secrets(?:\/|$)/.test(pathname))
-    return pathname === "/secrets" ? "/secrets" : "/secrets/[id]"
-  if (/^\/pastes\/[^/]+/.test(pathname))
+  if (SECRETS_RE.test(pathname)) return pathname === "/secrets" ? "/secrets" : "/secrets/[id]"
+  if (PASTE_PATH_RE.test(pathname))
     return pathname.endsWith("/edit") ? "/pastes/[slug]/edit" : "/pastes/[slug]"
-  if (/^\/collections\/[^/]+/.test(pathname)) return "/collections/[slug]"
+  if (COLLECTION_PATH_RE.test(pathname)) return "/collections/[slug]"
   if (pathname.startsWith("/api/auth/")) return "/api/auth/[...all]"
   if (pathname.startsWith("/api/jobs/")) return "/api/jobs/[name]"
   if (pathname.startsWith("/_next/")) return "/_next/*"
   if (pathname === "/api/health" || pathname === "/api/metrics") return pathname
   if (pathname.startsWith("/api/")) return apiRoute(pathname)
-  if (
-    [
-      "/",
-      "/dashboard",
-      "/pastes",
-      "/starred",
-      "/shared",
-      "/trash",
-      "/collections",
-      "/new",
-      "/settings",
-      "/sign-in",
-      "/sign-up",
-      "/welcome",
-    ].includes(pathname)
-  )
-    return pathname
+  if (STATIC_APP_ROUTES.has(pathname)) return pathname
   if (pathname.endsWith("/raw")) return "/[slug]/raw"
   if (pathname.endsWith("/unlock")) return "/[slug]/unlock"
   if (pathname.endsWith("/reveal")) return "/[slug]/reveal"
@@ -223,6 +239,25 @@ export function telemetrySnapshot() {
   }
 }
 
+const RAW_STREAM_METHODS = new Set(["readable", "writable", "cursor"])
+const RAW_EXEC_METHODS = new Set(["execute", "forEach", "handle"])
+const PROMISE_METHODS = new Set(["then", "catch", "finally"])
+const TERMINAL_EXEC_METHODS = new Set(["execute", "all", "get", "run"])
+
+function isQueryBuilderResult(result: object): boolean {
+  const r = result as Record<string, unknown>
+  return (
+    typeof r.then === "function" ||
+    typeof r.from === "function" ||
+    typeof r.where === "function" ||
+    typeof r.values === "function" ||
+    typeof r.set === "function" ||
+    typeof r.execute === "function" ||
+    typeof r.findMany === "function" ||
+    typeof r.findFirst === "function"
+  )
+}
+
 // Builders remain lazy. A transaction owns one permit through commit or rollback; its statements
 // use that permit. Individual executions retain theirs until the driver's real promise settles.
 export function instrumentDatabase<T extends object>(
@@ -283,20 +318,23 @@ export function instrumentDatabase<T extends object>(
       get(object, key) {
         const value = Reflect.get(object, key, object)
         if (key === "$client") return wrap(value, "raw", transactionOwned)
-        if (rawQuery && key === "cancel") return value.bind(object)
-        if (rawQuery && ["readable", "writable", "cursor"].includes(String(key)))
-          return () => {
-            throw new Error("Raw streams and cursors require a dedicated database connection.")
-          }
-        if (rawQuery && ["execute", "forEach", "handle"].includes(String(key)))
-          return (...args: unknown[]) => {
-            void runRaw(String(key), args).catch(() => {})
-            return proxy
-          }
+        const keyStr = typeof key === "string" ? key : ""
+        if (rawQuery) {
+          if (keyStr === "cancel") return value.bind(object)
+          if (RAW_STREAM_METHODS.has(keyStr))
+            return () => {
+              throw new Error("Raw streams and cursors require a dedicated database connection.")
+            }
+          if (RAW_EXEC_METHODS.has(keyStr))
+            return (...args: unknown[]) => {
+              void runRaw(keyStr, args).catch(() => {})
+              return proxy
+            }
+        }
         if (
           typeof value === "function" &&
-          typeof Reflect.get(object, "then") === "function" &&
-          ["then", "catch", "finally"].includes(String(key))
+          PROMISE_METHODS.has(keyStr) &&
+          typeof Reflect.get(object, "then") === "function"
         ) {
           return (...args: unknown[]) => {
             const running = rawQuery
@@ -309,16 +347,18 @@ export function instrumentDatabase<T extends object>(
             return Reflect.apply(Reflect.get(running, key), running, args)
           }
         }
-        // LISTEN retains its pre-existing dedicated connection. It is not a query lease.
-        if (operation === "raw" && ["listen", "end"].includes(String(key)))
-          return typeof value === "function" ? value.bind(object) : value
-        if (operation === "raw" && key === "reserve")
-          return () => {
-            throw new Error("Use database.transaction() instead of reserving a raw connection.")
-          }
-        if (operation === "raw" && key === "notify")
-          return (...args: unknown[]) =>
-            execute(() => Reflect.apply(value, object, args), "notify", transactionOwned)
+        if (operation === "raw") {
+          // LISTEN retains its pre-existing dedicated connection. It is not a query lease.
+          if (keyStr === "listen" || keyStr === "end")
+            return typeof value === "function" ? value.bind(object) : value
+          if (keyStr === "reserve")
+            return () => {
+              throw new Error("Use database.transaction() instead of reserving a raw connection.")
+            }
+          if (keyStr === "notify")
+            return (...args: unknown[]) =>
+              execute(() => Reflect.apply(value, object, args), "notify", transactionOwned)
+        }
         if (key === "query" && value && typeof value === "object")
           return wrap(value, "query", transactionOwned)
         if (typeof value !== "function" || typeof key !== "string") {
@@ -326,13 +366,10 @@ export function instrumentDatabase<T extends object>(
             return wrap(value, operation, transactionOwned)
           return value
         }
-        if (
-          ["execute", "all", "get", "run"].includes(key) &&
-          !(databaseObject && key === "execute")
-        )
+        if (TERMINAL_EXEC_METHODS.has(key) && !(databaseObject && key === "execute"))
           return (...args: unknown[]) =>
             execute(() => Reflect.apply(value, object, args), operation, transactionOwned)
-        if (operation === "raw" && ["begin", "savepoint"].includes(key))
+        if (operation === "raw" && (key === "begin" || key === "savepoint"))
           return (...args: unknown[]) => {
             const work = () => {
               admission.assertRequestActive()
@@ -365,13 +402,7 @@ export function instrumentDatabase<T extends object>(
           }
         return (...args: unknown[]) => {
           const result = Reflect.apply(value, object, args)
-          if (
-            result &&
-            typeof result === "object" &&
-            ["then", "from", "where", "values", "set", "execute", "findMany", "findFirst"].some(
-              (method) => typeof Reflect.get(result, method) === "function",
-            )
-          )
+          if (result && typeof result === "object" && isQueryBuilderResult(result))
             return wrap(result, operation === "execute" ? key : operation, transactionOwned)
           return result
         }

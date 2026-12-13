@@ -11,6 +11,7 @@ import {
   type ScreeningResult,
 } from "@workspace/db/schema"
 import { and, asc, eq, lte, sql } from "drizzle-orm"
+import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
@@ -236,6 +237,7 @@ async function quarantine(tx: Transaction, pasteId: string, caseReference: strin
     moderationVersion: current.moderationVersion + 1,
   })
   purgeEdgeCache([current.slug])
+  invalidateOwnerApiCache(current.ownerId)
   return true
 }
 

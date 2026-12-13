@@ -35,7 +35,7 @@ export function SidePanelProvider({ children }: { children: React.ReactNode }) {
   return <PanelContext.Provider value={value}>{children}</PanelContext.Provider>
 }
 
-export const panelToolClass =
+const panelToolClass =
   "rounded-lg inline-flex size-8 shrink-0 items-center justify-center text-foreground/75 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-pressed:bg-muted aria-pressed:text-foreground [&_svg]:size-4"
 
 // Lives in the code card's bar, after a divider. Desktop only, like the panel.

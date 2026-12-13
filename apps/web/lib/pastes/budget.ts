@@ -33,17 +33,33 @@ export async function lockAccount(tx: Transaction, owner: string) {
   await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("no key update")
 }
 
+export interface BudgetEditContext {
+  id: string
+  accountLocked?: boolean
+  existingBytes?: number
+}
+
+async function readExistingBytes(tx: Transaction, edit: BudgetEditContext | undefined) {
+  if (!edit) return 0
+  if (edit.existingBytes !== undefined) return edit.existingBytes
+  const [row] = await tx.select({ bytes: paste.bytes }).from(paste).where(eq(paste.id, edit.id))
+  return row?.bytes ?? 0
+}
+
 // Trash still occupies storage. Deletion can only reduce usage, and an over-budget account
 // may still shrink a paste.
 export async function enforceBudget(
   tx: Transaction,
   owner: string,
   bytes: number,
-  editingId?: string,
+  editing?: string | BudgetEditContext,
 ) {
-  await lockAccount(tx, owner)
+  const edit = typeof editing === "string" ? { id: editing } : editing
+  if (!edit?.accountLocked) await lockAccount(tx, owner)
   const limit = accountBudget()
   if (limit.bytes === null && limit.pastes === null) return
+  // Shrinking or same-size edits cannot violate either paste count or storage byte limits.
+  if (edit && edit.existingBytes !== undefined && bytes <= edit.existingBytes) return
   // The trigger-kept totals, which count trash too. They are read in a statement of their own,
   // after the lock: a statement that waited for the lock would still see the totals from before
   // the wait. Summing the account's pastes instead would read every one of them on each write.
@@ -52,11 +68,8 @@ export async function enforceBudget(
     .from(accountUsage)
     .where(eq(accountUsage.ownerId, owner))
   if (!usage) throw new Error("Account usage is missing.")
-  const [existing] = editingId
-    ? await tx.select({ bytes: paste.bytes }).from(paste).where(eq(paste.id, editingId))
-    : []
-  const delta = bytes - (existing?.bytes ?? 0)
-  if (!editingId && limit.pastes !== null && usage.pastes >= limit.pastes)
+  const delta = bytes - (await readExistingBytes(tx, edit))
+  if (!edit && limit.pastes !== null && usage.pastes >= limit.pastes)
     throw new PasteBudgetError(
       "You've reached your paste limit. Permanently delete some pastes to create another.",
     )

@@ -37,6 +37,7 @@ import {
 
 const LIST_LIMIT = 100
 const COLLECTION_PAGE_SIZE = 50
+const pasteColumns = getTableColumns(pasteTable)
 const EXPIRED_FILTERS = ["exclude", "include", "only"] as const
 type ExpiredFilter = (typeof EXPIRED_FILTERS)[number]
 type TimestampColumn = typeof pasteTable.updatedAt | typeof pasteTable.createdAt
@@ -140,8 +141,9 @@ export function parseListQuery(params: URLSearchParams) {
 export async function listCaptures(
   owner: string,
   query: z.infer<typeof listQuerySchema>,
+  headers?: Headers,
 ): Promise<{ pastes: ApiPasteSummary[]; nextCursor: string | null }> {
-  const origin = await shareOrigin()
+  const origin = await shareOrigin(headers)
   const db = getDb()
   const cursor = decodeCursor(query.cursor)
   const updatedAt = cursorColumn(pasteTable.updatedAt, cursor)
@@ -170,7 +172,7 @@ export async function listCaptures(
   }
   const records = await db
     .select({
-      ...getTableColumns(pasteTable),
+      ...pasteColumns,
       cursorAt: preciseTimestamp(pasteTable.updatedAt),
       languages: sql<string[]>`array(
         select f.language from ${pasteFile} f where f.paste_id = ${pasteTable}.id

@@ -1,9 +1,15 @@
 "use client"
 
-import { ApiReferenceReact } from "@scalar/api-reference-react"
 import "@scalar/api-reference-react/style.css"
+import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
+
+// Loaded client-side only so Scalar's multi-megabyte viewer stays out of server SSR chunks.
+const ApiReferenceReact = dynamic(
+  () => import("@scalar/api-reference-react").then((module) => module.ApiReferenceReact),
+  { ssr: false },
+)
 
 // Scalar's own styles, retuned to Sniptide's tokens so the reference follows the app's theme.
 // Square corners, the app's fonts and its blue.

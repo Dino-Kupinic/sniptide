@@ -11,9 +11,9 @@ import { isAnalyticsExcluded } from "@/lib/analytics-preference"
 
 // Starts PostHog when the server has a key. The key is read at runtime from the server rather
 // than baked into the build, so one image serves sniptide.com and self-hosted instances alike.
-export function Analytics() {
+export function Analytics({ enabled = true }: { enabled?: boolean } = {}) {
   React.useEffect(() => {
-    if (isAnalyticsExcluded()) {
+    if (!enabled || isAnalyticsExcluded()) {
       consumeAuthMarker()
       return
     }
@@ -54,7 +54,7 @@ export function Analytics() {
       if (timer !== undefined) clearTimeout(timer)
       if (idleHandle !== undefined) window.cancelIdleCallback?.(idleHandle)
     }
-  }, [])
+  }, [enabled])
 
   return null
 }

@@ -30,10 +30,7 @@ export function isAdmissionError(error: unknown): error is AdmissionError {
   return error instanceof AdmissionError
 }
 const unavailableBody = JSON.stringify(errorBody(503, "The server is busy. Try again shortly."))
-const admissionHeaders = {
-  "retry-after": "1",
-  "cache-control": "private, no-store",
-}
+const unavailableBodyBytes = Buffer.byteLength(unavailableBody)
 function budget(limit: number): Budget {
   return { limit, active: 0, peak: 0, admitted: 0, rejected: 0 }
 }
@@ -55,11 +52,15 @@ function enter(value: Budget) {
     value.active--
   }
 }
-function unavailable(response: ServerResponse) {
+function setRefusalHeaders(response: ServerResponse) {
   response.statusCode = 503
-  for (const [name, value] of Object.entries(admissionHeaders)) response.setHeader(name, value)
+  response.setHeader("retry-after", "1")
+  response.setHeader("cache-control", "private, no-store")
   response.setHeader("content-type", "application/json; charset=utf-8")
-  response.setHeader("content-length", Buffer.byteLength(unavailableBody))
+  response.setHeader("content-length", unavailableBodyBytes)
+}
+function unavailable(response: ServerResponse) {
+  setRefusalHeaders(response)
   response.end(unavailableBody)
 }
 
@@ -186,11 +187,13 @@ export function createRequestAdmission(
     }
   }
   function handle(request: IncomingMessage, response: ServerResponse, dispatch: () => boolean) {
-    const pathname = (request.url ?? "/").split("?")[0] ?? "/"
+    const rawUrl = request.url ?? "/"
+    const q = rawUrl.indexOf("?")
+    const pathname = q === -1 ? rawUrl : rawUrl.slice(0, q)
     const read = request.method === "GET" || request.method === "HEAD"
     if (read && staticAssets.has(pathname)) return dispatch()
     const httpLane =
-      read && ["/api/health", "/api/metrics"].includes(pathname)
+      read && (pathname === "/api/health" || pathname === "/api/metrics")
         ? "probe"
         : read && pathname === "/api/live"
           ? "live"
@@ -238,10 +241,7 @@ export function createRequestAdmission(
     const end = response.end
     const prepareRefusal = () => {
       for (const name of response.getHeaderNames()) response.removeHeader(name)
-      response.statusCode = 503
-      for (const [name, value] of Object.entries(admissionHeaders)) response.setHeader(name, value)
-      response.setHeader("content-type", "application/json; charset=utf-8")
-      response.setHeader("content-length", Buffer.byteLength(unavailableBody))
+      setRefusalHeaders(response)
     }
     response.writeHead = function (
       this: ServerResponse,

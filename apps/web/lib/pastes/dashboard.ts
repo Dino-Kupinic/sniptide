@@ -4,6 +4,7 @@ import { allowedPaste } from "@workspace/db/moderation"
 
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, asc, desc, eq, gt, isNull, lte, ne, type SQL, sql } from "drizzle-orm"
+import { union } from "drizzle-orm/pg-core"
 import { type AgentActivity, agentActivity } from "@/lib/agents"
 import { getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
@@ -45,26 +46,23 @@ export interface DashboardData {
 
 async function loadRecentRows(own: SQL | undefined, viewer: string, locale: Locale) {
   const db = getDb()
-  const tabs = await Promise.all(
-    [undefined, ...(["public", "unlisted", "private"] as const)].map((visibility) =>
-      db
-        .select()
-        .from(pasteTable)
-        .where(
-          and(
-            own,
-            visibility
-              ? and(eq(pasteTable.visibility, visibility), eq(pasteTable.burnAfterRead, false))
-              : undefined,
-          ),
-        )
-        .orderBy(desc(pasteTable.updatedAt), pasteTable.id)
-        .limit(WIDGET_ROWS),
-    ),
-  )
-  const records = [...new Map(tabs.flat().map((record) => [record.id, record])).values()].sort(
-    (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id),
-  )
+  const tabQuery = (visibility?: "public" | "unlisted" | "private") =>
+    db
+      .select()
+      .from(pasteTable)
+      .where(
+        and(
+          own,
+          visibility
+            ? and(eq(pasteTable.visibility, visibility), eq(pasteTable.burnAfterRead, false))
+            : undefined,
+        ),
+      )
+      .orderBy(desc(pasteTable.updatedAt), pasteTable.id)
+      .limit(WIDGET_ROWS)
+  const records = (
+    await union(tabQuery(), tabQuery("public"), tabQuery("unlisted"), tabQuery("private"))
+  ).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.id.localeCompare(b.id))
   return toRows(await summarizePastes(records, viewer), locale)
 }
 

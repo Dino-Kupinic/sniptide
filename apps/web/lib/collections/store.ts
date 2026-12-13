@@ -6,6 +6,7 @@ import { allowedPaste } from "@workspace/db/moderation"
 import { collection as collectionTable, paste as pasteTable, user } from "@workspace/db/schema"
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm"
 import { cache } from "react"
+import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import { lockAccount } from "@/lib/pastes/budget"
@@ -162,7 +163,10 @@ export async function createCollectionFor(
         .values({ ownerId: owner, slug, name, icon, hue })
         .onConflictDoNothing()
         .returning()
-      if (row) return { status: "ok", collection: toCollection({ ...row, pasteCount: 0 }) }
+      if (row) {
+        invalidateOwnerApiCache(owner)
+        return { status: "ok", collection: toCollection({ ...row, pasteCount: 0 }) }
+      }
     }
     return { status: "duplicate" }
   }
@@ -202,6 +206,7 @@ export async function renameCollection(
           isNull(pasteTable.deletedAt),
         ),
       )
+    invalidateOwnerApiCache(owner)
     return { status: "ok", collection: toCollection({ ...row, pasteCount: count?.value ?? 0 }) }
   })
 }
@@ -212,6 +217,7 @@ export async function setCollectionIcon(slug: string, icon: CollectionIcon, hue:
     .update(collectionTable)
     .set({ icon, hue })
     .where(and(eq(collectionTable.ownerId, owner), eq(collectionTable.slug, slug)))
+  invalidateOwnerApiCache(owner)
 }
 
 // What `deleteCollection` removed, enough for `restoreCollection` to put it all back.
@@ -246,6 +252,7 @@ export async function deleteCollection(slug: string): Promise<CollectionSnapshot
     await tx
       .delete(collectionTable)
       .where(and(eq(collectionTable.ownerId, owner), eq(collectionTable.slug, slug)))
+    invalidateOwnerApiCache(owner)
     const { icon, hue } = toCollection({ ...row, pasteCount: 0 })
     return {
       slug: row.slug,
@@ -298,6 +305,7 @@ export async function restoreCollection(snapshot: CollectionSnapshot): Promise<R
           ),
         )
     }
+    invalidateOwnerApiCache(owner)
     return { status: "ok" }
   })
 }

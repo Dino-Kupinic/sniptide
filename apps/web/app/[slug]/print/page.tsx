@@ -5,7 +5,7 @@ import { CodeBlock } from "@/components/paste/code-block"
 import { MarkdownBlock } from "@/components/paste/markdown-block"
 import { PrintToolbar } from "@/components/paste/print-toolbar"
 import { byteLength, formatBytes, formatDateTime, lineCount } from "@/lib/format"
-import { highlightFiles } from "@/lib/highlight/highlight"
+import { highlightFilesRuns } from "@/lib/highlight/highlight"
 import { pickMessages } from "@/lib/i18n/messages"
 import { isMarkdownLanguage } from "@/lib/markdown/language"
 import { getLanguage } from "@/lib/pastes/languages"
@@ -38,7 +38,7 @@ export default async function Page({ params }: PageProps<"/[slug]/print">) {
     getTranslations("Core"),
     getLocale(),
     getMessages(),
-    highlightFiles(read.paste.files),
+    highlightFilesRuns(read.paste.files),
     getSiteOrigin(),
   ])
   const { paste } = read
@@ -86,7 +86,7 @@ export default async function Page({ params }: PageProps<"/[slug]/print">) {
             ) : (
               <CodeBlock
                 content={file.content}
-                highlighted={file.lines}
+                runs={file.runs}
                 wrap
                 className="overflow-visible rounded-lg border border-border px-4 py-3"
               />

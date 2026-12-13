@@ -1,4 +1,4 @@
-import { Button } from "@sniptide/ui/components/button"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import Link from "next/link"
 
 // Buttons on the 404 pages. `external` renders a plain <a> for the public share 404, which can be
@@ -14,15 +14,17 @@ export function NotFoundButton({
   external?: boolean
   children: React.ReactNode
 }) {
+  const className = buttonVariants({ variant: outline ? "outline" : "default", size: "xl" })
+  if (external) {
+    return (
+      <a href={href} className={className}>
+        {children}
+      </a>
+    )
+  }
   return (
-    <Button
-      variant={outline ? "outline" : "default"}
-      size="xl"
-      // biome-ignore lint/a11y/useAnchorContent: Button renders the children into this anchor.
-      render={external ? <a href={href} /> : <Link href={href} />}
-      nativeButton={false}
-    >
+    <Link href={href} className={className}>
       {children}
-    </Button>
+    </Link>
   )
 }

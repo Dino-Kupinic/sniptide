@@ -13,6 +13,7 @@ import { sharePaste } from "@/lib/pastes/shares"
 import { readRawFile, readSharedPaste, revealSharedPaste } from "@/lib/pastes/store"
 import {
   drainVisits,
+  enqueueBufferedVisit,
   scheduleVisitDrain,
   visitQueuePressure,
   visitQueueSnapshot,
@@ -451,5 +452,35 @@ describeDb("durable ordinary visits", () => {
       expect(result.paste.title).toBe("new title")
       expect(result.paste.files[0]?.content).toBe("new content")
     }
+  })
+
+  test("buffered fast-path visits aggregate in memory, apply views and milestones, and restore on lock skip", async () => {
+    const row = await pasteRow("ordinary")
+    if (!row) throw new Error("missing paste")
+    const day = Math.floor(Date.now() / 86_400_000)
+    for (let i = 0; i < 12; i++) enqueueBufferedVisit(row.id, day)
+
+    // While another worker holds the advisory lock, drainVisits skips and preserves buffered counts.
+    const held = deferred()
+    const release = deferred()
+    const blocker = getDb().transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${0x5e1d_7a20})`)
+      held.resolve()
+      await release.promise
+    })
+    await held.promise
+    try {
+      expect(await drainVisits()).toBeNull()
+    } finally {
+      release.resolve()
+      await blocker
+    }
+
+    const drained = await drainVisits()
+    expect(drained).toEqual({ consumed: 12, pastes: 1 })
+    expect((await pasteRow("ordinary"))?.views).toBe(12)
+    expect(await viewDayTotal("ordinary")).toBe(12)
+    expect((await getDb().select().from(notification)).map((n) => n.kind)).toEqual(["views"])
+    expect(await pending()).toEqual([])
   })
 })

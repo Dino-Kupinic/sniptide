@@ -1,6 +1,7 @@
+import { existsSync, readdirSync } from "node:fs"
+import path from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { sql } from "drizzle-orm"
-import { readMigrationFiles } from "drizzle-orm/migrator"
 import { migrate } from "drizzle-orm/postgres-js/migrator"
 import { PostgresError } from "postgres"
 import type { Database } from "./index"
@@ -32,6 +33,17 @@ async function recordedMigrations(tx: Pick<Database, "transaction">) {
   }
 }
 
+// Lists known migration directory names without reading or hashing every SQL file on warm starts.
+function listMigrationNames(migrationsFolder: string): string[] {
+  return readdirSync(migrationsFolder, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && existsSync(path.join(migrationsFolder, entry.name, "migration.sql")),
+    )
+    .map((entry) => entry.name)
+    .sort()
+}
+
 // Applies every pending migration in ONE transaction, so an upgrade either completes or leaves the
 // database exactly as it was: a migration that fails rolls back the ones before it too. That only
 // holds for statements Postgres can roll back, which apps/web/test/migrations.test.ts enforces for
@@ -43,14 +55,15 @@ export async function migrateDb(db: Database, migrationsFolder: string): Promise
       await tx.execute(sql`SET LOCAL lock_timeout = '60s'`)
       await tx.execute(sql`SELECT pg_advisory_xact_lock(${MIGRATION_LOCK})`)
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`)
-      const known = readMigrationFiles({ migrationsFolder }).flatMap((m) =>
-        m.name ? [m.name] : [],
-      )
+      const known = listMigrationNames(migrationsFolder)
       const before = await recordedMigrations(tx)
-      await migrate(tx, { migrationsFolder })
+      const applied = known.filter((name) => !before.has(name))
+      if (applied.length > 0) {
+        await migrate(tx, { migrationsFolder })
+      }
       const local = new Set(known)
       return {
-        applied: known.filter((name) => !before.has(name)),
+        applied,
         ahead: [...before].filter((name) => !local.has(name)),
       }
     })

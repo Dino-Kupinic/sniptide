@@ -3,6 +3,7 @@ import "server-only"
 import { allowedPaste } from "@workspace/db/moderation"
 import { pasteShare, pasteStar, paste as pasteTable, user } from "@workspace/db/schema"
 import { and, eq, isNotNull, isNull, like, not, sql } from "drizzle-orm"
+import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getDb } from "@/lib/db"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { queueScreening } from "@/lib/moderation/queue"
@@ -78,6 +79,7 @@ export async function moveCustomLinks(ownerId: string) {
     return slugs
   })
   purgeEdgeCache(purged)
+  if (purged.length > 0) invalidateOwnerApiCache(ownerId)
   return purged.length / 2
 }
 
@@ -171,6 +173,7 @@ export async function renamePaste(slug: string, title: string) {
     .set({ title, version: sql`${pasteTable.version} + 1` })
     .where(and(allowedPaste(), eq(pasteTable.id, record.id)))
   purgeEdgeCache([record.slug])
+  invalidateOwnerApiCache(record.ownerId)
 }
 
 export async function setPasteCollection(slug: string, collection: string | null) {
@@ -205,6 +208,7 @@ export async function restorePaste(slug: string) {
     if (locked.burnedAt) await tx.delete(pasteShare).where(eq(pasteShare.pasteId, locked.id))
     await queueScreening(tx, locked.id)
     purgeEdgeCache([locked.slug])
+    invalidateOwnerApiCache(locked.ownerId)
     return true
   })
 }
@@ -215,11 +219,13 @@ export async function deleteForever(slug: string) {
   await getDb()
     .delete(pasteTable)
     .where(and(eq(pasteTable.id, record.id), isNull(pasteTable.legalHoldCase)))
+  purgeEdgeCache([record.slug])
+  invalidateOwnerApiCache(record.ownerId)
 }
 
 export async function emptyTrash() {
   const viewer = await requireViewerId()
-  await getDb()
+  const deleted = await getDb()
     .delete(pasteTable)
     .where(
       and(
@@ -228,4 +234,9 @@ export async function emptyTrash() {
         isNull(pasteTable.legalHoldCase),
       ),
     )
+    .returning({ slug: pasteTable.slug })
+  if (deleted.length > 0) {
+    purgeEdgeCache(deleted.map((row) => row.slug))
+    invalidateOwnerApiCache(viewer)
+  }
 }

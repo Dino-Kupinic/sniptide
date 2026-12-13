@@ -7,6 +7,7 @@ import {
   pasteRevision,
   paste as pasteTable,
 } from "@workspace/db/schema"
+import { sql } from "drizzle-orm"
 import { snapshotOf } from "./snapshot"
 import type { Visibility } from "./types"
 
@@ -56,6 +57,7 @@ export async function insertPaste(
     title: paste.title,
     description: paste.description,
     bytes: paste.bytes,
+    firstLanguage: paste.files[0]?.language ?? null,
     visibility: paste.visibility,
     passwordHash: paste.passwordHash ?? null,
     burnAfterRead: paste.burnAfterRead ?? false,
@@ -83,26 +85,43 @@ export async function insertPaste(
   } else {
     await tx.insert(pasteTable).values(values(slug))
   }
-  await Promise.all([
-    paste.files.length > 0
-      ? tx.insert(pasteFile).values(
-          paste.files.map((file, position) => ({
-            pasteId: paste.id,
-            position,
-            name: file.name,
-            language: file.language,
-            content: file.content,
-            startLine: file.startLine ?? null,
-            endLine: file.endLine ?? null,
-          })),
+  const snapshot = snapshotOf(paste, paste.files)
+  if (paste.files.length > 0) {
+    const fileRows = paste.files.map((file, position) => ({
+      position,
+      name: file.name,
+      language: file.language,
+      content: file.content,
+      start_line: file.startLine ?? null,
+      end_line: file.endLine ?? null,
+    }))
+    await tx.execute(sql`
+      WITH ins_files AS (
+        INSERT INTO ${pasteFile} (paste_id, position, name, language, content, start_line, end_line)
+        SELECT ${paste.id}::uuid, v.position, v.name, v.language, v.content, v.start_line, v.end_line
+        FROM json_to_recordset(${JSON.stringify(fileRows)}::text::json) AS v(
+          position int,
+          name text,
+          language text,
+          content text,
+          start_line int,
+          end_line int
         )
-      : Promise.resolve(),
-    tx.insert(pasteRevision).values({
+      )
+      INSERT INTO ${pasteRevision} (paste_id, message, snapshot, created_at)
+      VALUES (
+        ${paste.id}::uuid,
+        'Created',
+        ${JSON.stringify(snapshot)}::text::jsonb,
+        ${paste.createdAt.toISOString()}::timestamptz
+      )`)
+  } else {
+    await tx.insert(pasteRevision).values({
       pasteId: paste.id,
       message: "Created",
-      snapshot: snapshotOf(paste, paste.files),
+      snapshot,
       createdAt: paste.createdAt,
-    }),
-  ])
+    })
+  }
   return slug
 }

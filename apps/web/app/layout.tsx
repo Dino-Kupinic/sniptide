@@ -7,8 +7,9 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server"
 import "@sniptide/ui/globals.css"
 import { Toaster } from "@sniptide/ui/components/toast"
 import { cn } from "@sniptide/ui/lib/utils"
-import { Analytics } from "@/components/analytics"
+import { AuthMarkerCleaner } from "@/components/auth-marker-cleaner"
 import { ThemeProvider } from "@/components/theme-provider"
+import { getConfig } from "@/lib/config"
 import { pickMessages } from "@/lib/i18n/messages"
 
 const fontHeading = Archivo({
@@ -48,6 +49,8 @@ export default async function RootLayout({
     getMessages(),
     getTranslations("Core"),
   ])
+  const analyticsEnabled = Boolean(getConfig().analytics)
+  const Analytics = analyticsEnabled ? (await import("@/components/analytics")).Analytics : null
   return (
     <html
       lang={locale}
@@ -67,7 +70,7 @@ export default async function RootLayout({
           <ThemeProvider>{children}</ThemeProvider>
         </NextIntlClientProvider>
         <Toaster dismissLabel={t("dismiss")} />
-        <Analytics />
+        {Analytics ? <Analytics /> : <AuthMarkerCleaner />}
       </body>
     </html>
   )

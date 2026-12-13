@@ -20,14 +20,15 @@ export function ShareActions({
   // Without one the copy isn't reported, as on a burn-after-read paste that is already gone.
   slug?: string
   rawHref?: string
-  content: string
+  content?: string
   compact?: boolean
 }) {
   const t = useTranslations("Paste")
   const { copied, copy } = useCopy()
   const active = useActiveFile()
   const copyCode = async () => {
-    if ((await copy(compact && active ? active.content : content)) && slug) reportCopy(slug)
+    const text = compact && active ? active.content : (content ?? active?.content ?? "")
+    if (text && (await copy(text)) && slug) reportCopy(slug)
   }
 
   if (compact) {

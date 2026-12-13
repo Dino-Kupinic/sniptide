@@ -17,8 +17,8 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
-import "flag-icons/css/flag-icons.min.css"
 import { LanguageIcon } from "@/components/paste/language-icon"
+import { flagSvgDataUri } from "@/lib/flag-svg"
 import { formatNumber } from "@/lib/format"
 import type { CountryRow, DeviceRow, LanguageRow, Referrer, TopPaste } from "@/lib/pastes/analytics"
 import { getLanguage } from "@/lib/pastes/languages"
@@ -259,11 +259,24 @@ export function Countries({ rows, total }: { rows: CountryRow[]; total: number }
             <div key={row.code} className={rowClass}>
               <div className="flex items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    role="img"
-                    aria-label={t("flag_of", { country: row.name })}
-                    className={`fi fi-${row.code} h-[15px]! w-5! shrink-0 ring-1 ring-black/10 ring-inset dark:ring-white/15`}
-                  />
+                  {(() => {
+                    const src = flagSvgDataUri(row.code)
+                    return src ? (
+                      <img
+                        src={src}
+                        alt={t("flag_of", { country: row.name })}
+                        width={20}
+                        height={15}
+                        className="h-[15px] w-5 shrink-0 object-cover ring-1 ring-black/10 ring-inset dark:ring-white/15"
+                      />
+                    ) : (
+                      <span
+                        role="img"
+                        aria-label={t("flag_of", { country: row.name })}
+                        className="h-[15px] w-5 shrink-0 bg-muted ring-1 ring-black/10 ring-inset dark:ring-white/15"
+                      />
+                    )
+                  })()}
                   <span className="truncate text-[13px] leading-[18px]">{row.name}</span>
                 </span>
                 <span className="flex items-baseline gap-2.5">

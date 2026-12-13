@@ -7,7 +7,6 @@ import type * as React from "react"
 import { type ComponentProps, Suspense } from "react"
 import { LifeField } from "@/components/auth/life-field"
 import { LanguageMenu } from "@/components/language-switcher"
-import { CodeBlock } from "@/components/paste/code-block"
 import { FileViewer } from "@/components/paste/file-viewer"
 import { GateLayout } from "@/components/paste/paste-gate"
 import {
@@ -22,10 +21,11 @@ import { getConfig } from "@/lib/config"
 import { EDGE_CACHE_HEADER } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
 import {
-  type HighlightedFile,
-  highlightFiles,
-  highlightFilesCached,
+  type HighlightedRunFile,
+  highlightFilesRuns,
+  highlightFilesRunsCached,
 } from "@/lib/highlight/highlight"
+import { markShareResponseCacheable } from "@/lib/http-fast-path-shared"
 import { pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { isHumanVisit } from "@/lib/pastes/hit"
 import { isNewAccount } from "@/lib/pastes/indexing"
@@ -65,8 +65,8 @@ async function loadShareRoute(slug: string) {
   const edgeCached = requestHeaders.get(EDGE_CACHE_HEADER) === "1"
   // Crawlers, link unfurlers, prefetches and scripts don't count as views.
   const visit = !edgeCached && isHumanVisit(requestHeaders)
-  const { read, meta } = await readSharedRoute(slug, visit)
-  return { read, meta, edgeCached }
+  const { read, meta, cacheable } = await readSharedRoute(slug, visit)
+  return { read, meta, cacheable, edgeCached }
 }
 
 export async function generateMetadata({ params }: PageProps<"/[slug]">) {
@@ -88,7 +88,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">) {
 // password or burn-after-read setting applies to everyone who opens the link, its owner included.
 export default async function Page({ params }: PageProps<"/[slug]">) {
   const slug = slugFromRoute((await params).slug)
-  const [{ read, edgeCached }, locale, messages] = await Promise.all([
+  const [{ read, cacheable, edgeCached }, locale, messages] = await Promise.all([
     loadShareRoute(slug),
     getLocale(),
     getMessages(),
@@ -155,11 +155,21 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   }
   const viewerProps = {
     slug,
-    files: paste.files,
     rawAllowed: paste.allowRaw,
     ...sharedViewerProps(true),
   }
-  const cachedFiles = highlightFilesCached(paste.files)
+  const cachedFiles = highlightFilesRunsCached(paste.files)
+  // Only cache single-pass responses where highlighting is already in RAM; cold unhighlighted
+  // pastes stream immediately through Suspense (warming the run cache for subsequent views).
+  if (cacheable && cachedFiles) {
+    markShareResponseCacheable({
+      slug,
+      pasteId: cacheable.pasteId,
+      pasteExpiresAt: cacheable.expiresAt,
+      locale,
+      edgeCached,
+    })
+  }
 
   return (
     <NextIntlClientProvider locale={locale} messages={pickKeys(messages, SHARE_CLIENT_KEYS)}>
@@ -173,7 +183,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
               renderServerViewer(viewerProps, cachedFiles)
             ) : (
               <Suspense fallback={renderServerViewer(viewerProps, paste.files)}>
-                <HighlightedFileViewer {...viewerProps} />
+                <HighlightedFileViewer {...viewerProps} files={paste.files} />
               </Suspense>
             )
           }
@@ -184,16 +194,22 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   )
 }
 
+async function HighlightedFileViewer({
+  files,
+  ...props
+}: Omit<ComponentProps<typeof FileViewer>, "files"> & { files: HighlightedRunFile[] }) {
+  const highlightedFiles = await highlightFilesRuns(files)
+  return renderServerViewer(props, highlightedFiles)
+}
+
 function renderServerViewer(
   props: Omit<ComponentProps<typeof FileViewer>, "files">,
-  files: HighlightedFile[],
+  files: HighlightedRunFile[],
 ) {
-  // Render highlighted <CodeBlock> elements on the server and omit `lines` from the client
-  // `files` prop so syntax token arrays are not duplicated as JSON in the RSC payload.
-  const clientFiles = files.map(({ lines: _lines, ...rest }) => {
-    const languageInfo = getLanguage(rest.language)
+  const clientFiles = files.map((file) => {
+    const languageInfo = getLanguage(file.language)
     return {
-      ...rest,
+      ...file,
       languageInfo: {
         name: languageInfo.name,
         icon: languageInfo.icon,
@@ -201,10 +217,7 @@ function renderServerViewer(
       },
     }
   })
-  const renderedBlocks = files.map((file) => (
-    <CodeBlock key={file.name} content={file.content} highlighted={file.lines} />
-  ))
-  return <FileViewer {...props} files={clientFiles} renderedBlocks={renderedBlocks} />
+  return <FileViewer {...props} files={clientFiles} />
 }
 
 function Shell({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
@@ -237,12 +250,6 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
       ) : null}
     </div>
   )
-}
-
-// Access and existence checks finish before streaming, preserving real HTTP 404s.
-// Code stays readable while its syntax tokens are prepared.
-async function HighlightedFileViewer({ files, ...props }: ComponentProps<typeof FileViewer>) {
-  return renderServerViewer(props, await highlightFiles(files))
 }
 
 function SignUpPrompt() {

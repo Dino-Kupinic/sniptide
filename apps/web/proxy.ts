@@ -10,14 +10,31 @@ import {
 import { hasFeature, shareUrlForEdition } from "@/lib/edition"
 import { ROUTE_SEPARATOR } from "@/lib/pastes/links"
 
+const CUSTOM_SHARE_RE = /^\/(?:@|%40)([a-z0-9_-]{3,30})\/([A-Za-z0-9_-]{1,40})(\/[^/]+)?\/?$/i
+const CUSTOM_PASTE_RE =
+  /^\/pastes\/(?:@|%40)([a-z0-9_-]{3,30})\/([A-Za-z0-9_-]{1,40})(\/[^/]+)?\/?$/i
+const APP_PATH_RE =
+  /^\/(?:abuse|api|\.well-known|_guest|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/
+const PROFILE_RE = /^\/(?:@|%40)([^/]+)$/i
+const GUEST_RE = /^\/_guest(?:\/|$)/
+const PROFILE_INTERNAL_RE = /^\/_profile(?:\/|$)/
+const INTERNAL_SEGMENT_RE = /^(\/pastes)?\/([a-z0-9_-]{3,30})~([A-Za-z0-9_-]{1,40})(\/.*)?$/
+const RAW_OR_EMBED_RE = /\/(?:raw|embed)(?:\/|$)/
+const SHARE_REDIRECT_APP_RE =
+  /^\/(?:sign-in|sign-up|forgot-password|reset-password|dashboard|analytics|new|oauth|pastes|settings|shared|starred|templates|trash|collections|secrets|welcome)(?:\/|$)/
+const Q_ZERO_RE = /^q=0(?:\.0*)?$/
+const STATIC_ROOT_FILES = new Set([
+  "/favicon.ico",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/manifest.webmanifest",
+])
+
 // Custom links live at /@<handle>/<name>, and the paste pages below them at /@<handle>/<name>/raw
 // and so on. Next.js routes one segment per dynamic folder, so these are served from the
 // internal segment "<handle>~<name>" that the [slug] routes read back with slugFromRoute.
 function customLinkRoute(path: string, prefix: "" | "/pastes") {
-  const match = new RegExp(
-    `^${prefix}/(?:@|%40)([a-z0-9_-]{3,30})/([A-Za-z0-9_-]{1,40})(/[^/]+)?/?$`,
-    "i",
-  ).exec(path)
+  const match = (prefix === "" ? CUSTOM_SHARE_RE : CUSTOM_PASTE_RE).exec(path)
   if (!match?.[1] || !match[2]) return null
   return `${prefix}/${match[1].toLowerCase()}${ROUTE_SEPARATOR}${match[2]}${match[3] ?? ""}`
 }
@@ -28,18 +45,17 @@ const demoFlag = /^(?:true|1|yes|on)$/i
 
 // The app's own pages and routes, as opposed to share links and their views.
 function isAppPath(path: string) {
-  return /^\/(?:abuse|api|\.well-known|_guest|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/.test(
-    path,
-  )
+  return APP_PATH_RE.test(path)
 }
 
 // Whether the request asks for Markdown: the agent view of a share link.
 function acceptsMarkdown(request: NextRequest) {
-  return (request.headers.get("accept") ?? "").split(",").some((range) => {
+  const accept = request.headers.get("accept")
+  if (!accept?.toLowerCase().includes("text/markdown")) return false
+  return accept.split(",").some((range) => {
     const [type, ...parameters] = range.trim().toLowerCase().split(";")
     return (
-      type === "text/markdown" &&
-      !parameters.some((parameter) => /^q=0(?:\.0*)?$/.test(parameter.trim()))
+      type === "text/markdown" && !parameters.some((parameter) => Q_ZERO_RE.test(parameter.trim()))
     )
   })
 }
@@ -90,24 +106,24 @@ function route(request: NextRequest, forwarded: Headers) {
 
   // Public profiles live at /@<handle>. A folder named @handle would be a parallel route slot, so
   // the page sits at the internal /_profile/<handle> and only the /@ address is served.
-  const profile = /^\/(?:@|%40)([^/]+)$/i.exec(path)
+  const profile = PROFILE_RE.exec(path)
   if (profile) {
     const url = request.nextUrl.clone()
     url.pathname = `/_profile/${profile[1]}`
     return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
-  if (/^\/_guest(?:\/|$)/.test(path)) {
+  if (GUEST_RE.test(path)) {
     const url = request.nextUrl.clone()
     url.pathname = "/new"
     return NextResponse.redirect(url, 308)
   }
-  if (/^\/_profile(?:\/|$)/.test(path)) {
+  if (PROFILE_INTERNAL_RE.test(path)) {
     const url = request.nextUrl.clone()
     url.pathname = `/@${path.split("/")[2] ?? ""}`
     return NextResponse.redirect(url, 308)
   }
   // The internal segment is never an address of its own.
-  const internal = /^(\/pastes)?\/([a-z0-9_-]{3,30})~([A-Za-z0-9_-]{1,40})(\/.*)?$/.exec(path)
+  const internal = INTERNAL_SEGMENT_RE.exec(path)
   if (internal) {
     const url = request.nextUrl.clone()
     url.pathname = `${internal[1] ?? ""}/@${internal[2]}/${internal[3]}${internal[4] ?? ""}`
@@ -120,8 +136,8 @@ function route(request: NextRequest, forwarded: Headers) {
     markdown &&
     path !== "/" &&
     !appPath &&
-    !/\/(?:raw|embed)(?:\/|$)/.test(path) &&
-    !["/favicon.ico", "/robots.txt", "/sitemap.xml", "/manifest.webmanifest"].includes(path)
+    !RAW_OR_EMBED_RE.test(path) &&
+    !STATIC_ROOT_FILES.has(path)
   ) {
     const url = request.nextUrl.clone()
     url.pathname = `/api/agent-share${path}`
@@ -166,13 +182,7 @@ function route(request: NextRequest, forwarded: Headers) {
     url.pathname = pasteRoute
     return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
-  if (
-    path !== "/" &&
-    !/^\/(?:sign-in|sign-up|forgot-password|reset-password|dashboard|analytics|new|oauth|pastes|settings|shared|starred|templates|trash|collections|secrets|welcome)(?:\/|$)/.test(
-      path,
-    ) &&
-    !path.startsWith("/api/auth/")
-  )
+  if (path !== "/" && !SHARE_REDIRECT_APP_RE.test(path) && !path.startsWith("/api/auth/"))
     return next()
   const shareUrl = shareUrlForEdition(process.env.SHARE_URL)
   const appUrl = process.env.BETTER_AUTH_URL?.trim()

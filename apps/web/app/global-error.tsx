@@ -1,7 +1,8 @@
 "use client"
 
 import "@sniptide/ui/globals.css"
-import { Button } from "@sniptide/ui/components/button"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
+import { cn } from "@sniptide/ui/lib/utils"
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { ErrorCode } from "@/components/error/error-code"
 
@@ -29,9 +30,13 @@ export default function GlobalError({
             We couldn't load this page. Try again, and if it keeps happening, come back in a few
             minutes.
           </p>
-          <Button className="mt-7 h-11 px-[22px]" onClick={() => retry()}>
+          <button
+            type="button"
+            className={cn(buttonVariants(), "mt-7 h-11 px-[22px]")}
+            onClick={() => retry()}
+          >
             Try again
-          </Button>
+          </button>
           {error.digest ? (
             <span className="mt-5 font-mono text-xs leading-4 text-muted-foreground">
               Error reference {error.digest}

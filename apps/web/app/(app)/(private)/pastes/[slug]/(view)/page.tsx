@@ -40,7 +40,7 @@ import { getPreferences, getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
 import { getConfig } from "@/lib/config"
 import { formatNumber, lineCount, timeAgo } from "@/lib/format"
-import { highlightFiles } from "@/lib/highlight/highlight"
+import { highlightFilesRuns } from "@/lib/highlight/highlight"
 import { exportTarget } from "@/lib/integrations/exports"
 import { listIntegrations } from "@/lib/integrations/store"
 import { embedCode } from "@/lib/pastes/embed"
@@ -84,7 +84,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
       owned ? listPasteShares(slug) : null,
       getSession(),
       // An encrypted paste's one file is ciphertext; the browser decrypts and colours it.
-      paste.encryptionKeyId ? [] : highlightFiles(paste.files),
+      paste.encryptionKeyId ? [] : highlightFilesRuns(paste.files),
     ])
   if (share && !share.seen) await markShareSeen(slug)
   // Services the owner can send this paste to, such as Slack, when the server has their app.

@@ -59,6 +59,38 @@ function pendingKeys() {
   return meter.windows.size + meter.usage.size + meter.reads.size + meter.used.size
 }
 
+// Synchronous fast-path for warm token windows: counts usage and checks the in-process quota
+// without allocating Promises or touching Postgres. Returns null when the window is cold.
+export function meterRequestSync(
+  owner: { userId: string; tokenId: string },
+  nowMs = Date.now(),
+): Hit | null {
+  const limit = tokenRequestLimit(owner.tokenId)
+  const window = meter.windows.get(limit.key)
+  if (!window || nowMs >= window.resetsAt) return null
+  const day = Math.floor(nowMs / DAY)
+  const usageKey = `${owner.tokenId}:${day}`
+  const usage = meter.usage.get(usageKey)
+  if (usage) usage.requests++
+  else
+    meter.usage.set(usageKey, {
+      ownerId: owner.userId,
+      tokenId: owner.tokenId,
+      day,
+      requests: 1,
+    })
+  schedule()
+  window.pending++
+  if (pendingKeys() > MAX_PENDING_KEYS) void flushMeter()
+  return settle([
+    {
+      limit,
+      count: window.stored + window.pending,
+      left: Math.ceil((window.resetsAt - nowMs) / 1000),
+    },
+  ])
+}
+
 // Counts one request with a token and says whether the token is within its rate limit. The
 // first request of a window asks the database, which holds what every process has counted.
 export async function meterRequest(
