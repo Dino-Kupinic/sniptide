@@ -1,4 +1,5 @@
-import { ArrowRightIcon } from "lucide-react"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
+import { ArrowRightIcon, PencilIcon } from "lucide-react"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
 import { NextIntlClientProvider, useTranslations } from "next-intl"
@@ -187,10 +188,26 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
               </Suspense>
             )
           }
+          actions={read.owned ? <EditButton slug={slug} /> : undefined}
           after={signUp}
         />
       </Shell>
     </NextIntlClientProvider>
+  )
+}
+
+// The owner's way back into the editor. A signed-in response is never edge-cached, so no other
+// visitor gets a copy of it.
+function EditButton({ slug }: { slug: string }) {
+  const t = useTranslations("Paste")
+  return (
+    <a
+      href={`${getAppOrigin()}/pastes/${slug}/edit`}
+      className={buttonVariants({ variant: "outline", size: "lg" })}
+    >
+      <PencilIcon />
+      {t("edit")}
+    </a>
   )
 }
 
