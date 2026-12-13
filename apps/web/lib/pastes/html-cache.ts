@@ -56,7 +56,7 @@ function cacheDeadline(now: number, pasteExpiresAt: number | null, ttlMs = TTL_M
 
 export function encodePayload(
   rawBuf: Buffer,
-  prefix: "r" | "h",
+  prefix: "r" | "h" | "a",
   existingGzip?: Buffer | null,
 ): EncodedPayload {
   const digest = createHash("sha256").update(rawBuf).digest("base64url").slice(0, 16)

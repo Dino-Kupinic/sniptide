@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { grammarFor, highlightFiles, highlightFilesCached } from "@/lib/highlight/highlight"
+import { encodeHighlightRuns } from "@/components/paste/code-block"
+import {
+  grammarFor,
+  highlightFiles,
+  highlightFilesCached,
+  highlightFilesRuns,
+  packedToRunString,
+  packRuns,
+} from "@/lib/highlight/highlight"
 import type { HighlightedLines } from "@/lib/highlight/types"
 
 const samples: Record<string, { name: string; code: string }> = {
@@ -88,5 +96,29 @@ describe("highlightFiles", () => {
     expect(
       highlightFilesCached([{ name: "doc.md", language: "markdown", content: "# hi" }]),
     ).toBeNull()
+  })
+
+  test("packedToRunString matches encodeHighlightRuns and rejects damaged runs", async () => {
+    const code = "const x = 1\n// comment\nexport function hi(n: string) { return n }"
+    const [file] = await highlightFiles([{ name: "a.ts", language: "typescript", content: code }])
+    expect(file?.lines).toBeDefined()
+    const packed = packRuns(file?.lines ?? [])
+    expect(packedToRunString(code, packed)).toBe(encodeHighlightRuns(file?.lines ?? []))
+    expect(packedToRunString(code.replaceAll("\n", "\r\n"), packed)).toBe(
+      encodeHighlightRuns(file?.lines ?? []),
+    )
+
+    // Highlighted run output matches direct highlightFilesRuns().
+    const [runFile] = await highlightFilesRuns([
+      { name: "a.ts", language: "typescript", content: `${code}\n` },
+    ])
+    expect(runFile?.runs).toBe(encodeHighlightRuns(file?.lines ?? []))
+
+    // Mismatched line count, out-of-bounds length, negative length, and invalid role return null.
+    expect(packedToRunString(code, packed.slice(0, 1))).toBeNull()
+    expect(packedToRunString(code, [...packed, []])).toBeNull()
+    expect(packedToRunString("abc", [[4, 0]])).toBeNull()
+    expect(packedToRunString("abc", [[-1, 0]])).toBeNull()
+    expect(packedToRunString("abc", [[3, 99]])).toBeNull()
   })
 })

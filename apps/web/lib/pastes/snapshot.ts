@@ -27,16 +27,36 @@ export function snapshotOf(
   }
 }
 
-export async function pruneSnapshots(tx: Transaction, pasteId: string) {
+export async function insertAndPruneRevision(
+  tx: Transaction,
+  input: {
+    pasteId: string
+    message: string
+    snapshot: RevisionSnapshot
+    createdAt: Date
+  },
+) {
   await tx.execute(sql`
-    update ${pasteRevision} set snapshot = null
-    where ${pasteRevision.pasteId} = ${pasteId}
-      and ${pasteRevision.snapshot} is not null
-      and ${pasteRevision.id} not in (
-        select id from ${pasteRevision}
-        where ${pasteRevision.pasteId} = ${pasteId} and ${pasteRevision.snapshot} is not null
-        order by ${pasteRevision.createdAt} desc, ${pasteRevision.id} desc
-        limit ${SNAPSHOT_LIMIT}
+    WITH inserted AS (
+      INSERT INTO ${pasteRevision} (paste_id, message, snapshot, created_at)
+      VALUES (
+        ${input.pasteId}::uuid,
+        ${input.message},
+        ${JSON.stringify(input.snapshot)}::text::jsonb,
+        ${input.createdAt.toISOString()}::timestamptz
       )
-  `)
+      RETURNING id
+    )
+    UPDATE ${pasteRevision}
+    SET snapshot = NULL
+    WHERE ${pasteRevision.pasteId} = ${input.pasteId}::uuid
+      AND ${pasteRevision.snapshot} IS NOT NULL
+      AND ${pasteRevision.id} NOT IN (SELECT id FROM inserted)
+      AND ${pasteRevision.id} NOT IN (
+        SELECT id FROM ${pasteRevision}
+        WHERE ${pasteRevision.pasteId} = ${input.pasteId}::uuid
+          AND ${pasteRevision.snapshot} IS NOT NULL
+        ORDER BY ${pasteRevision.createdAt} DESC, ${pasteRevision.id} DESC
+        LIMIT ${SNAPSHOT_LIMIT - 1}
+      )`)
 }

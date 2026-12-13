@@ -17,8 +17,8 @@ import {
   pasteViewDay,
   user,
 } from "@workspace/db/schema"
-import { hashPassword } from "better-auth/crypto"
 import { eq, sql } from "drizzle-orm"
+import { clearOwnerApiCache } from "@/lib/api/read-cache"
 import { invalidateTokenAuthCache } from "@/lib/api/tokens"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
@@ -69,6 +69,7 @@ export function viewHistory(slug: string, views: number, ageDays: number) {
 // visitors aren't signed out), everything it owns is replaced. Returns false when another
 // replica is already doing it.
 export async function resetDemo(db: Database, secret: string, now = new Date()) {
+  const { hashPassword } = await import("better-auth/crypto")
   const passwordHash = await hashPassword(demoPassword(secret))
 
   return db.transaction(async (tx) => {
@@ -207,7 +208,10 @@ export function scheduleDemoReset() {
   const run = async () => {
     try {
       const reset = await resetDemo(getDb(), authSecret)
-      if (reset) clearPasteReadCache()
+      if (reset) {
+        clearPasteReadCache()
+        clearOwnerApiCache()
+      }
       console.info(JSON.stringify({ event: "demo_reset", reset }))
     } catch (error) {
       console.error("Demo reset failed", error)

@@ -35,6 +35,15 @@ interface Entry {
 const entries = new Map<string, Entry>()
 const inFlight = new Map<string, Promise<HighlightedLines | undefined>>()
 let residentBytes = 0
+
+interface RunEntry {
+  runs: string
+  bytes: number
+  expires: number
+}
+const runEntries = new Map<string, RunEntry>()
+const runInFlight = new Map<string, Promise<string | undefined>>()
+let residentRunBytes = 0
 const rendererVersion = "syntax-v1"
 // Code this size or larger keeps its result in the database, where a restart or another instance
 // finds it. Tokenizing takes about 2 ms per KB of TypeScript on the request thread, so below this
@@ -44,6 +53,9 @@ const STORE_FROM_BYTES = 2048
 const roleIndex = Object.fromEntries(
   highlightRoles.map((role, index) => [role, index + 1]),
 ) as Record<HighlightRole, number>
+
+// Single-char run codes indexed by role number (0 = plain 'a', 1..11 = highlightRoles).
+const RUN_CODES = ["a", "k", "s", "c", "f", "t", "p", "m", "u", "h", "l", "i"] as const
 
 interface PreparedFile {
   grammar: string
@@ -144,6 +156,105 @@ export function unpackRuns(code: string, runs: number[][]): HighlightedLines | n
   return lineIndex === runs.length ? lines : null
 }
 
+// Converts DB-stored packed runs directly into the compact CodeBlock run string while validating
+// line count and run lengths against `code`, avoiding intermediate HighlightedLines allocations.
+export function packedToRunString(code: string, runs: number[][]): string | null {
+  if (!Array.isArray(runs)) return null
+  const out: string[] = new Array(runs.length)
+  const totalLen = code.length
+  let pos = 0
+  let lineIndex = 0
+
+  while (true) {
+    if (lineIndex >= runs.length) return null
+    let end = pos
+    while (end < totalLen) {
+      const ch = code.charCodeAt(end)
+      if (ch === 10 || ch === 13) break
+      end++
+    }
+    const lineLen = end - pos
+    const packed = runs[lineIndex]
+    if (!Array.isArray(packed)) return null
+    let at = 0
+    let spec = ""
+    for (let run = 0; run < packed.length; run += 2) {
+      const length = packed[run]
+      const role = packed[run + 1]
+      if (!Number.isInteger(length) || length === undefined || length < 0 || role === undefined) {
+        return null
+      }
+      if (at + length > lineLen) return null
+      const codeChar = RUN_CODES[role]
+      if (!codeChar) return null
+      at += length
+      if (length > 0) spec += length === 1 ? codeChar : `${codeChar}${length}`
+    }
+    if (at !== lineLen) return null
+    out[lineIndex++] = spec
+    if (end >= totalLen) break
+    pos = code.charCodeAt(end) === 13 && code.charCodeAt(end + 1) === 10 ? end + 2 : end + 1
+  }
+  return lineIndex === runs.length ? out.join("\n") : null
+}
+
+function linesToRunString(lines: HighlightedLines): string {
+  const out: string[] = new Array(lines.length)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? []
+    let spec = ""
+    for (const token of line) {
+      const len = typeof token === "string" ? token.length : token[0].length
+      if (len === 0) continue
+      const idx = typeof token === "string" ? 0 : (roleIndex[token[1]] ?? 0)
+      const codeChar = RUN_CODES[idx] ?? "a"
+      spec += len === 1 ? codeChar : `${codeChar}${len}`
+    }
+    out[i] = spec
+  }
+  return out.join("\n")
+}
+
+async function storedOrTokenizedRuns(
+  key: string,
+  grammar: string,
+  code: string,
+  contentBytes: number,
+): Promise<string> {
+  const kept = contentBytes >= STORE_FROM_BYTES
+  if (kept) {
+    try {
+      const [row] = await getDb()
+        .select({ runs: highlightCache.runs })
+        .from(highlightCache)
+        .where(eq(highlightCache.key, key))
+      const runStr = row ? packedToRunString(code, row.runs) : null
+      if (runStr !== null) {
+        recordMetric("highlight:stored", 0)
+        return runStr
+      }
+    } catch {
+      // Fall back to tokenizing when the DB cache is unreachable.
+    }
+  }
+  const lines = tokenize(await loadGrammar(grammar), code, grammar)
+  if (kept) {
+    try {
+      const packed = packRuns(lines)
+      await getDb()
+        .insert(highlightCache)
+        .values({ key, runs: packed })
+        .onConflictDoUpdate({
+          target: highlightCache.key,
+          set: { runs: packed, createdAt: new Date() },
+        })
+    } catch {
+      console.warn(JSON.stringify({ event: "highlight_store_failed" }))
+    }
+  }
+  return linesToRunString(lines)
+}
+
 async function storedOrTokenized(key: string, grammar: string, code: string, contentBytes: number) {
   const kept = contentBytes >= STORE_FROM_BYTES
   if (kept) {
@@ -168,7 +279,10 @@ async function storedOrTokenized(key: string, grammar: string, code: string, con
       await getDb()
         .insert(highlightCache)
         .values({ key, runs: packed })
-        .onConflictDoUpdate({ target: highlightCache.key, set: { runs: packed } })
+        .onConflictDoUpdate({
+          target: highlightCache.key,
+          set: { runs: packed, createdAt: new Date() },
+        })
     } catch {
       console.warn(JSON.stringify({ event: "highlight_store_failed" }))
     }
@@ -237,6 +351,93 @@ async function tokenizeFile(file: PasteFile): Promise<HighlightedLines | undefin
   } finally {
     inFlight.delete(key)
   }
+}
+
+async function tokenizeFileRuns(file: PasteFile): Promise<string | undefined> {
+  const prepared = prepareFile(file)
+  if (!prepared) return undefined
+  const { grammar, code, key, contentBytes } = prepared
+
+  const cached = runEntries.get(key)
+  if (cached && cached.expires > Date.now()) {
+    runEntries.delete(key)
+    runEntries.set(key, cached)
+    recordMetric("highlight:hit", 0)
+    return cached.runs
+  }
+  if (cached) {
+    runEntries.delete(key)
+    residentRunBytes -= cached.bytes
+  }
+  const existingLines = entries.get(key)
+  if (existingLines && existingLines.expires > Date.now()) {
+    recordMetric("highlight:hit", 0)
+    return linesToRunString(existingLines.lines)
+  }
+  const pending = runInFlight.get(key)
+  if (pending) return pending
+  recordMetric("highlight:miss", 0)
+  const work = observe("highlight:tokenize", async () => {
+    const runs = await storedOrTokenizedRuns(key, grammar, code, contentBytes)
+    const bytes = runs.length * 2
+    const capacity = envInteger("HIGHLIGHT_CACHE_BYTES", 32 * 1024 * 1024, 0, 256 * 1024 * 1024)
+    const previous = runEntries.get(key)
+    if (previous) {
+      runEntries.delete(key)
+      residentRunBytes -= previous.bytes
+    }
+    while ((residentRunBytes + bytes > capacity || runEntries.size >= 4096) && runEntries.size) {
+      const oldest = runEntries.entries().next().value
+      if (!oldest) break
+      runEntries.delete(oldest[0])
+      residentRunBytes -= oldest[1].bytes
+    }
+    if (bytes <= capacity) {
+      runEntries.set(key, { runs, bytes, expires: Date.now() + 600000 })
+      residentRunBytes += bytes
+    }
+    return runs
+  })
+  if (runInFlight.size < 64) runInFlight.set(key, work)
+  try {
+    return await work
+  } finally {
+    runInFlight.delete(key)
+  }
+}
+
+export type HighlightedRunFile<F extends PasteFile = PasteFile> = F & {
+  runs?: string
+  markdownCode?: Record<string, HighlightedLines>
+}
+
+// Compact-runs counterpart of `highlightFiles` for code viewers: avoids allocating
+// HighlightedLines tuple trees on highlight_cache hits and stores 10x smaller strings in RAM.
+export async function highlightFilesRuns<F extends PasteFile>(
+  files: F[],
+): Promise<HighlightedRunFile<F>[]> {
+  return Promise.all(
+    files.map(async (file) => {
+      try {
+        const [runs, markdownCode] = await Promise.all([
+          tokenizeFileRuns(file),
+          isMarkdownLanguage(file.language) && Buffer.byteLength(file.content, "utf8") <= maxBytes
+            ? highlightMarkdown(file.content).catch(() => undefined)
+            : Promise.resolve(undefined),
+        ])
+        const hasMarkdownCode = markdownCode && Object.keys(markdownCode).length > 0
+        if (runs === undefined && !hasMarkdownCode) return file
+        return {
+          ...file,
+          ...(runs !== undefined ? { runs } : {}),
+          ...(hasMarkdownCode ? { markdownCode } : {}),
+        }
+      } catch (error) {
+        console.error(`Could not highlight ${file.name}`, error)
+        return file
+      }
+    }),
+  )
 }
 
 export type HighlightedFile<F extends PasteFile = PasteFile> = F & {

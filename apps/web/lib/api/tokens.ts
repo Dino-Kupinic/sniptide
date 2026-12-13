@@ -253,10 +253,20 @@ async function lookupTokenRow(hash: string) {
   return row ?? null
 }
 
-function extractBearerHash(request: Request): string | null {
-  const header = request.headers.get("authorization") ?? ""
+function extractBearerHash(header: string | null | undefined): string | null {
+  if (!header) return null
   const match = BEARER_RE.exec(header.trim())
   return match?.[1]?.startsWith(TOKEN_PREFIX) ? hashToken(match[1]) : null
+}
+
+// Synchronous auth lookup for the production HTTP fast-path (cache hits only).
+export function authenticateCachedSync(
+  authHeader: string | undefined,
+  options?: { now?: number; force?: boolean },
+): TokenOwner | null {
+  if (!options?.force && process.env.NODE_ENV === "test") return null
+  const hash = extractBearerHash(authHeader)
+  return hash ? readCachedTokenAuth(hash, options?.now ?? Date.now()) : null
 }
 
 function isTokenActive(
@@ -274,7 +284,7 @@ export async function authenticate(
   request: Request,
   options?: { useCache?: boolean },
 ): Promise<TokenOwner | null> {
-  const hash = extractBearerHash(request)
+  const hash = extractBearerHash(request.headers.get("authorization"))
   if (!hash) return null
   const useCache = options?.useCache ?? process.env.NODE_ENV !== "test"
   const now = Date.now()

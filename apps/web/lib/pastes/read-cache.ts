@@ -13,9 +13,18 @@ export {
 // count and byte size so large pastes never inflate heap usage, and invalidated immediately by
 // paste mutations in the same process. The 5-second TTL also bounds staleness across replicas.
 const TTL_MS = 5_000
+const PREVIEW_TTL_MS = 5_000
 const MAX_SLUGS = 512
+const MAX_PREVIEW_SLUGS = 64
+const MAX_PREVIEW_TOTAL_BYTES = 8 * 1024 * 1024
 const MAX_FILES_PER_SLUG = 32
 const MAX_CONTENT_BYTES = 64 * 1024
+
+export interface CachedPreviewEntry {
+  png: Uint8Array
+  etag: string
+  cacheUntil: number
+}
 
 export interface CachedRawEntry {
   id: string
@@ -58,6 +67,25 @@ interface SnapshotCacheEntry {
 const globals = globalThis as typeof globalThis & {
   __sniptideRawCache?: Map<string, Map<string, CachedRawEntry>>
   __sniptideSnapshotCache?: Map<string, SnapshotCacheEntry>
+  __sniptidePreviewCache?: Map<string, CachedPreviewEntry>
+  __sniptidePreviewCacheBytes?: number
+}
+
+function previewMap() {
+  globals.__sniptidePreviewCache ??= new Map()
+  globals.__sniptidePreviewCacheBytes ??= 0
+  return globals.__sniptidePreviewCache
+}
+
+function removePreviewSlug(slug: string) {
+  const map = globals.__sniptidePreviewCache
+  const existing = map?.get(slug)
+  if (!map || !existing) return
+  map.delete(slug)
+  globals.__sniptidePreviewCacheBytes = Math.max(
+    0,
+    (globals.__sniptidePreviewCacheBytes ?? 0) - existing.png.byteLength,
+  )
 }
 
 function rawMap() {
@@ -178,6 +206,46 @@ export function setCachedSharedSnapshot(
   touch(snapshotMap(), slug, { value, cacheUntil })
 }
 
+export function getCachedPreview(
+  slug: string,
+  options?: { now?: number; force?: boolean },
+): CachedPreviewEntry | null {
+  if (!enabled(options?.force)) return null
+  const map = previewMap()
+  const entry = map.get(slug)
+  if (!entry) return null
+  if ((options?.now ?? Date.now()) >= entry.cacheUntil) {
+    removePreviewSlug(slug)
+    return null
+  }
+  map.delete(slug)
+  map.set(slug, entry)
+  return entry
+}
+
+export function setCachedPreview(
+  slug: string,
+  png: Uint8Array,
+  etag: string,
+  options?: { now?: number; ttlMs?: number; force?: boolean },
+) {
+  if (!enabled(options?.force) || png.byteLength > MAX_PREVIEW_TOTAL_BYTES) return
+  const map = previewMap()
+  removePreviewSlug(slug)
+  while (
+    map.size > 0 &&
+    ((globals.__sniptidePreviewCacheBytes ?? 0) + png.byteLength > MAX_PREVIEW_TOTAL_BYTES ||
+      map.size >= MAX_PREVIEW_SLUGS)
+  ) {
+    const oldest = map.keys().next().value
+    if (oldest === undefined) break
+    removePreviewSlug(oldest)
+  }
+  const now = options?.now ?? Date.now()
+  map.set(slug, { png, etag, cacheUntil: now + (options?.ttlMs ?? PREVIEW_TTL_MS) })
+  globals.__sniptidePreviewCacheBytes = (globals.__sniptidePreviewCacheBytes ?? 0) + png.byteLength
+}
+
 export function invalidatePasteReadCache(slugs: Iterable<string>) {
   const raw = globals.__sniptideRawCache
   const snap = globals.__sniptideSnapshotCache
@@ -185,6 +253,7 @@ export function invalidatePasteReadCache(slugs: Iterable<string>) {
     if (!slug) continue
     raw?.delete(slug)
     snap?.delete(slug)
+    removePreviewSlug(slug)
     removeHtmlSlug(slug)
   }
 }
@@ -192,5 +261,7 @@ export function invalidatePasteReadCache(slugs: Iterable<string>) {
 export function clearPasteReadCache() {
   globals.__sniptideRawCache?.clear()
   globals.__sniptideSnapshotCache?.clear()
+  globals.__sniptidePreviewCache?.clear()
+  globals.__sniptidePreviewCacheBytes = 0
   clearHtmlCache()
 }

@@ -160,10 +160,17 @@ export function formatLimit(bytes: number) {
   return formatBytes(bytes).replace(".0 ", " ")
 }
 
-const HAS_BUFFER = typeof Buffer !== "undefined" && typeof Buffer.byteLength === "function"
+// Read Buffer dynamically off globalThis so client bundlers never inject a browser Buffer polyfill
+// while Node/Bun servers still use native C++ Buffer.byteLength.
+const nodeBuffer = (
+  globalThis as typeof globalThis & {
+    Buffer?: { byteLength?: (input: string, encoding: string) => number }
+  }
+).Buffer
+const nodeByteLength = typeof nodeBuffer?.byteLength === "function" ? nodeBuffer.byteLength : null
 
 export function byteLength(text: string) {
-  if (HAS_BUFFER) return Buffer.byteLength(text, "utf8")
+  if (nodeByteLength) return nodeByteLength(text, "utf8")
   let bytes = 0
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i)

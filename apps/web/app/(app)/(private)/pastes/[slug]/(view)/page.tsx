@@ -11,7 +11,6 @@ import {
   groupedSettingRowClass,
 } from "@/components/lists/grouped-list"
 import { LocalDateTime } from "@/components/local-date-time"
-import { encodeHighlightRuns } from "@/components/paste/code-block"
 import { CompareRevisions } from "@/components/paste/compare-revisions"
 import {
   DecryptedDescription,
@@ -41,7 +40,7 @@ import { getPreferences, getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
 import { getConfig } from "@/lib/config"
 import { formatNumber, lineCount, timeAgo } from "@/lib/format"
-import { highlightFiles } from "@/lib/highlight/highlight"
+import { highlightFilesRuns } from "@/lib/highlight/highlight"
 import { exportTarget } from "@/lib/integrations/exports"
 import { listIntegrations } from "@/lib/integrations/store"
 import { embedCode } from "@/lib/pastes/embed"
@@ -85,7 +84,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
       owned ? listPasteShares(slug) : null,
       getSession(),
       // An encrypted paste's one file is ciphertext; the browser decrypts and colours it.
-      paste.encryptionKeyId ? [] : highlightFiles(paste.files),
+      paste.encryptionKeyId ? [] : highlightFilesRuns(paste.files),
     ])
   if (share && !share.seen) await markShareSeen(slug)
   // Services the owner can send this paste to, such as Slack, when the server has their app.
@@ -409,11 +408,10 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             ) : (
               <FileViewer
                 slug={slug}
-                files={files.map(({ lines, ...file }) => {
+                files={files.map((file) => {
                   const languageInfo = getLanguage(file.language)
                   return {
                     ...file,
-                    runs: lines ? encodeHighlightRuns(lines) : undefined,
                     languageInfo: {
                       name: languageInfo.name,
                       icon: languageInfo.icon,

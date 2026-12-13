@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { getConfig } from "@/lib/config"
 import { CDN_CACHE_HEADER, cdnCacheHeaders } from "@/lib/edge-cache"
-import { etagMatches } from "@/lib/http-fast-path"
+import { etagMatches } from "@/lib/http-fast-path-shared"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { readRawFile } from "@/lib/pastes/store"
 import { retryAfterSeconds } from "@/lib/public-limits"

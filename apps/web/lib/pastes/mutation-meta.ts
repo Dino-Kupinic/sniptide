@@ -3,6 +3,7 @@ import "server-only"
 import { allowedPaste } from "@workspace/db/moderation"
 import { collection, pasteShare, paste as pasteTable, user } from "@workspace/db/schema"
 import { and, eq, inArray, isNull, sql } from "drizzle-orm"
+import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { queueScreening } from "@/lib/moderation/queue"
 import { lockAccount } from "./budget"
@@ -95,6 +96,7 @@ export async function setPasteCollectionRecord(
     .update(pasteTable)
     .set({ collection: collectionSlug, version: sql`${pasteTable.version} + 1` })
     .where(and(allowedPaste(), eq(pasteTable.id, record.id)))
+  invalidateOwnerApiCache(actor.userId)
 }
 
 async function resolveSharingPassword(password: string | null | undefined) {
@@ -128,6 +130,7 @@ export async function changePasteSharing(
   if (changed) {
     await queueScreening(tx, changed.id)
     purgeEdgeCache([changed.slug])
+    invalidateOwnerApiCache(record.ownerId)
   }
   return changed ?? null
 }
@@ -141,5 +144,6 @@ export async function trashPasteRecord(tx: PasteTransaction, actor: PasteActor, 
     .set({ deletedAt: new Date(), version: sql`${pasteTable.version} + 1` })
     .where(eq(pasteTable.id, record.id))
   purgeEdgeCache([record.slug])
+  invalidateOwnerApiCache(record.ownerId)
   return { id: record.id, slug: record.slug }
 }

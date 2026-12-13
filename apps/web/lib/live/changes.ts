@@ -1,6 +1,7 @@
 import "server-only"
 
 import { revalidatePath } from "next/cache"
+import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getDb } from "@/lib/db"
 import { runBestEffortWork } from "@/lib/request-admission"
 
@@ -26,6 +27,7 @@ function registry() {
 // Announces that `userId`'s pastes or collections changed. Best effort: a write never fails
 // because the announcement did.
 export async function announceChange(userId: string) {
+  invalidateOwnerApiCache(userId)
   return runBestEffortWork(async () => {
     try {
       await getDb().$client.notify(CHANNEL, userId)

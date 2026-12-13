@@ -1,6 +1,5 @@
 "use client"
 
-import { launchConfetti } from "@sniptide/ui/lib/confetti"
 import { markStripes, wordmarkPath } from "@sniptide/ui/lib/logo-paths"
 import { cn } from "@sniptide/ui/lib/utils"
 import { useEffect, useId, useRef, useState } from "react"
@@ -142,7 +141,7 @@ export function Logo({ className }: { className?: string }) {
       lastClick = now
       if (clicks >= confettiClicks) {
         clicks = 0
-        launchConfetti()
+        void import("@sniptide/ui/lib/confetti").then(({ launchConfetti }) => launchConfetti())
       }
     }
     link.addEventListener("click", startFlow)

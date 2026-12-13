@@ -1,8 +1,9 @@
 import "server-only"
 
-import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { type PasteSource, pasteFile, paste as pasteTable } from "@workspace/db/schema"
-import { and, asc, eq, sql } from "drizzle-orm"
+import { allowedPaste } from "@workspace/db/moderation"
+import { type PasteSource, type pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { and, eq, sql } from "drizzle-orm"
+import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { activitySurface, recordAccountActivity } from "@/lib/instance-activity"
 import { queueScreening } from "@/lib/moderation/queue"
@@ -146,6 +147,7 @@ export async function createPasteRecord(tx: PasteTransaction, request: CreateReq
     queueScreening(tx, id),
   ])
   purgeEdgeCache([slug])
+  invalidateOwnerApiCache(owner)
   return { id, slug, createdAt: now }
 }
 
@@ -249,7 +251,7 @@ export async function replacePaste(
 ): Promise<MutationUpdateResult | null> {
   const editable = await lockEditable(tx, request.actor, key)
   if (!editable) return null
-  const { record, owned } = editable
+  const { record, beforeFiles: before, owned } = editable
   const now = new Date()
   await checkReplaceCollection(tx, record.ownerId, request, owned)
   const next =
@@ -262,26 +264,20 @@ export async function replacePaste(
     existingBytes: record.bytes,
   })
   const expectedVersion = request.kind === "editor" ? request.options.expectedVersion : undefined
-  const [[changed], before] = await Promise.all([
-    tx
-      .update(pasteTable)
-      .set(next.fields)
-      .where(
-        and(
-          allowedPaste(),
-          eq(pasteTable.id, record.id),
-          expectedVersion === undefined ? undefined : eq(pasteTable.version, expectedVersion),
-        ),
-      )
-      .returning({ version: pasteTable.version }),
-    tx
-      .select()
-      .from(pasteFile)
-      .where(and(allowedParent(pasteFile.pasteId), eq(pasteFile.pasteId, record.id)))
-      .orderBy(asc(pasteFile.position), asc(pasteFile.id)),
-  ])
+  const [changed] = await tx
+    .update(pasteTable)
+    .set(next.fields)
+    .where(
+      and(
+        allowedPaste(),
+        eq(pasteTable.id, record.id),
+        expectedVersion === undefined ? undefined : eq(pasteTable.version, expectedVersion),
+      ),
+    )
+    .returning({ version: pasteTable.version })
   if (!changed) return { conflict: true, version: record.version, slug: record.slug }
   purgeEdgeCache([record.slug, next.slug])
+  invalidateOwnerApiCache(record.ownerId)
   const files = resolveReplacementFiles(request, before)
   await replacePasteFiles(tx, record.id, files, before)
   const surface = request.kind === "editor" ? "web" : (activitySurface.getStore() ?? "api")

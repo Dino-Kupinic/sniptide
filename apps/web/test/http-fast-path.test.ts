@@ -1,13 +1,21 @@
-import { beforeEach, describe, expect, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { EventEmitter } from "node:events"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
+import { tmpdir } from "node:os"
+import path from "node:path"
 import { brotliDecompressSync, gunzipSync } from "node:zlib"
+import { resetMeter } from "@/lib/api/meter"
+import { clearOwnerApiCache, invalidateOwnerApiCache } from "@/lib/api/read-cache"
+import { clearTokenAuthCache, hashToken, tokenRequestLimit } from "@/lib/api/tokens"
 import {
   etagMatches,
   handleFastPathRequest,
   markShareResponseCacheable,
   pickEncoding,
 } from "@/lib/http-fast-path"
+import { markApiResponseCacheable } from "@/lib/http-fast-path-shared"
+import { clearStaticAssetCache } from "@/lib/http-fast-path-static"
 import {
   clearPasteReadCache,
   invalidatePasteReadCache,
@@ -77,6 +85,18 @@ class MockResponse extends EventEmitter {
 
 beforeEach(() => {
   clearPasteReadCache()
+  clearOwnerApiCache()
+  clearTokenAuthCache()
+  clearStaticAssetCache()
+  resetMeter()
+})
+
+afterEach(() => {
+  clearPasteReadCache()
+  clearOwnerApiCache()
+  clearTokenAuthCache()
+  clearStaticAssetCache()
+  resetMeter()
 })
 
 describe("http fast-path helpers", () => {
@@ -312,5 +332,262 @@ describe("http fast-path share HTML cache", () => {
     expect(dispatches).toBe(0)
     expect(res304.statusCode).toBe(304)
     expect(res304.bodyBuffer().byteLength).toBe(0)
+  })
+
+  test("caches /<slug>/embed separately from /<slug> and invalidates both together", () => {
+    let dispatches = 0
+    const run = (url: string, body: string, headers: Record<string, string> = {}) => {
+      const req = mockRequest(url, { headers: { "accept-encoding": "br, gzip", ...headers } })
+      const res = new MockResponse()
+      handleFastPathRequest(
+        req,
+        res as unknown as ServerResponse,
+        () => {
+          dispatches++
+          markShareResponseCacheable({
+            slug: "emb123",
+            pasteId: url.endsWith("/embed") ? "" : "00000000-0000-0000-0000-000000000003",
+            pasteExpiresAt: null,
+            locale: "en",
+            edgeCached: false,
+          })
+          res.setHeader("content-type", "text/html; charset=utf-8")
+          res.end(body)
+          return true
+        },
+        { force: true },
+      )
+      return res
+    }
+
+    const shareHtml = `<!doctype html><html><body>share ${"x".repeat(400)}</body></html>`
+    const embedHtml = `<!doctype html><html><body>embed ${"y".repeat(400)}</body></html>`
+    run("/emb123", shareHtml)
+    run("/emb123/embed", embedHtml)
+    expect(dispatches).toBe(2)
+
+    const shareHit = run("/emb123", shareHtml)
+    const embedHit = run("/emb123/embed", embedHtml)
+    expect(dispatches).toBe(2)
+    expect(brotliDecompressSync(shareHit.bodyBuffer()).toString("utf8")).toBe(shareHtml)
+    expect(brotliDecompressSync(embedHit.bodyBuffer()).toString("utf8")).toBe(embedHtml)
+
+    const embed304 = run("/emb123/embed", embedHtml, {
+      "if-none-match": String(embedHit.getHeader("etag")),
+    })
+    expect(embed304.statusCode).toBe(304)
+    expect(embed304.bodyBuffer().byteLength).toBe(0)
+
+    invalidatePasteReadCache(["emb123"])
+    run("/emb123/embed", embedHtml)
+    expect(dispatches).toBe(3)
+  })
+})
+
+describe("http fast-path static asset cache", () => {
+  test("serves pre-compressed Brotli/gzip immutable assets, supports 304 and HEAD, and rejects traversal", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "sniptide-static-"))
+    try {
+      mkdirSync(path.join(root, "chunks"), { recursive: true })
+      const jsBody = `export const payload = "${"hello-sniptide-".repeat(60)}";\n`
+      writeFileSync(path.join(root, "chunks", "app.js"), jsBody, "utf8")
+      writeFileSync(path.join(root, "chunks", "secret.ts"), "export const secret = 1\n", "utf8")
+
+      let dispatches = 0
+      const runStatic = (
+        url: string,
+        options: { method?: string; headers?: Record<string, string> } = {},
+      ) => {
+        const req = mockRequest(url, options)
+        const res = new MockResponse()
+        handleFastPathRequest(
+          req,
+          res as unknown as ServerResponse,
+          () => {
+            dispatches++
+            res.statusCode = 404
+            res.end("miss")
+            return true
+          },
+          { force: true, staticRoot: root },
+        )
+        return res
+      }
+
+      const brRes = runStatic("/_next/static/chunks/app.js", {
+        headers: { "accept-encoding": "br, gzip" },
+      })
+      expect(dispatches).toBe(0)
+      expect(brRes.statusCode).toBe(200)
+      expect(brRes.getHeader("content-encoding")).toBe("br")
+      expect(brRes.getHeader("cache-control")).toBe("public, max-age=31536000, immutable")
+      expect(brotliDecompressSync(brRes.bodyBuffer()).toString("utf8")).toBe(jsBody)
+
+      const gzRes = runStatic("/_next/static/chunks/app.js", {
+        headers: { "accept-encoding": "gzip" },
+      })
+      expect(dispatches).toBe(0)
+      expect(gzRes.getHeader("content-encoding")).toBe("gzip")
+      expect(gunzipSync(gzRes.bodyBuffer()).toString("utf8")).toBe(jsBody)
+
+      const etag = String(brRes.getHeader("etag"))
+      const condRes = runStatic("/_next/static/chunks/app.js", {
+        headers: { "accept-encoding": "br", "if-none-match": etag },
+      })
+      expect(condRes.statusCode).toBe(304)
+      expect(condRes.bodyBuffer().byteLength).toBe(0)
+
+      const headRes = runStatic("/_next/static/chunks/app.js", {
+        method: "HEAD",
+        headers: { "accept-encoding": "br" },
+      })
+      expect(headRes.statusCode).toBe(200)
+      expect(headRes.bodyBuffer().byteLength).toBe(0)
+      expect(Number(headRes.getHeader("content-length"))).toBe(brRes.bodyBuffer().byteLength)
+
+      // Path traversal and non-allowlisted extensions fall through without serving files.
+      for (const badPath of [
+        "/_next/static/../package.json",
+        "/_next/static/%2e%2e/package.json",
+        "/_next/static/chunks\\app.js",
+        "/_next/static/chunks/secret.ts",
+      ]) {
+        const before = dispatches
+        runStatic(badPath)
+        expect(dispatches).toBe(before + 1)
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
+describe("http fast-path token API read cache", () => {
+  function seedWarmToken(rawToken: string, tokenId: string, userId: string, storedHits = 0) {
+    const authGlobals = globalThis as typeof globalThis & {
+      __sniptideTokenAuthCache?: Map<
+        string,
+        {
+          owner: { tokenId: string; userId: string; scopes: Array<"read" | "write"> }
+          tokenExpiresAt: number | null
+          cachedUntil: number
+          lastMarkedUsedAt: number
+        }
+      >
+      __sniptideMeter?: {
+        windows: Map<string, { stored: number; pending: number; resetsAt: number }>
+      }
+    }
+    authGlobals.__sniptideTokenAuthCache ??= new Map()
+    authGlobals.__sniptideTokenAuthCache.set(hashToken(rawToken), {
+      owner: { tokenId, userId, scopes: ["read", "write"] },
+      tokenExpiresAt: null,
+      cachedUntil: Date.now() + 60_000,
+      lastMarkedUsedAt: Date.now(),
+    })
+    const limit = tokenRequestLimit(tokenId)
+    authGlobals.__sniptideMeter?.windows.set(limit.key, {
+      stored: storedHits,
+      pending: 0,
+      resetsAt: Date.now() + 3_600_000,
+    })
+  }
+
+  test("caches verified API reads per owner, serves br/gzip/304/HEAD with RateLimit headers, enforces 429, and isolates owners", () => {
+    const tokenA = "snpt_aaaaaaaaaaaaaaaaaaaaaaaa"
+    const tokenB = "snpt_bbbbbbbbbbbbbbbbbbbbbbbb"
+    seedWarmToken(tokenA, "tok-a", "user-a", 0)
+    seedWarmToken(tokenB, "tok-b", "user-b", 0)
+
+    const payloadA = JSON.stringify({
+      ok: true,
+      owner: "user-a",
+      pastes: Array.from({ length: 12 }, (_, i) => ({ id: `pa-${i}`, title: "alpha" })),
+    })
+    const payloadB = JSON.stringify({
+      ok: true,
+      owner: "user-b",
+      pastes: [{ id: "pb-0", title: "beta" }],
+    })
+
+    let dispatches = 0
+    const runApi = (
+      url: string,
+      token: string,
+      ownerId: string,
+      payload: string,
+      options: { method?: string; headers?: Record<string, string> } = {},
+    ) => {
+      const req = mockRequest(url, {
+        method: options.method,
+        headers: {
+          authorization: `Bearer ${token}`,
+          "accept-encoding": "br, gzip",
+          ...options.headers,
+        },
+      })
+      const res = new MockResponse()
+      handleFastPathRequest(
+        req,
+        res as unknown as ServerResponse,
+        () => {
+          dispatches++
+          markApiResponseCacheable({ ownerId, earliestExpiresAt: null, readPasteIds: [] })
+          res.setHeader("content-type", "application/json")
+          res.end(payload)
+          return true
+        },
+        { force: true },
+      )
+      return res
+    }
+
+    // Cold miss populates owner-a cache.
+    const miss = runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA)
+    expect(dispatches).toBe(1)
+    expect(miss.statusCode).toBe(200)
+
+    // Warm hit serves pre-compressed Brotli with RFC RateLimit headers and zero dispatches.
+    const brHit = runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA)
+    expect(dispatches).toBe(1)
+    expect(brHit.statusCode).toBe(200)
+    expect(brHit.getHeader("content-encoding")).toBe("br")
+    expect(String(brHit.getHeader("ratelimit-policy"))).toContain("3600")
+    expect(String(brHit.getHeader("ratelimit"))).toContain("r=3599")
+    expect(brotliDecompressSync(brHit.bodyBuffer()).toString("utf8")).toBe(payloadA)
+
+    // Conditional 304 returns zero body bytes.
+    const etag = String(brHit.getHeader("etag"))
+    expect(etag).toMatch(/^W\/"a-/)
+    const cond = runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA, {
+      headers: { "if-none-match": etag },
+    })
+    expect(dispatches).toBe(1)
+    expect(cond.statusCode).toBe(304)
+    expect(cond.bodyBuffer().byteLength).toBe(0)
+
+    // Owner B with the exact same URL never sees Owner A's cached payload.
+    const missB = runApi("/api/v1/pastes?limit=20", tokenB, "user-b", payloadB)
+    expect(dispatches).toBe(2)
+    expect(missB.bodyBuffer().toString("utf8")).toBe(payloadB)
+    const hitB = runApi("/api/v1/pastes?limit=20", tokenB, "user-b", payloadB)
+    expect(dispatches).toBe(2)
+    expect(hitB.getHeader("content-encoding")).toBeUndefined()
+    expect(hitB.bodyBuffer().toString("utf8")).toBe(payloadB)
+
+    // Invalidating owner-a evicts only owner-a.
+    invalidateOwnerApiCache("user-a")
+    runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA)
+    expect(dispatches).toBe(3)
+    runApi("/api/v1/pastes?limit=20", tokenB, "user-b", payloadB)
+    expect(dispatches).toBe(3)
+
+    // Exhausted quota returns 429 from the fast-path without dispatching.
+    const tokenExhausted = "snpt_cccccccccccccccccccccccc"
+    seedWarmToken(tokenExhausted, "tok-c", "user-b", 3600)
+    const throttled = runApi("/api/v1/pastes?limit=20", tokenExhausted, "user-b", payloadB)
+    expect(dispatches).toBe(3)
+    expect(throttled.statusCode).toBe(429)
+    expect(Number(throttled.getHeader("retry-after"))).toBeGreaterThan(0)
   })
 })

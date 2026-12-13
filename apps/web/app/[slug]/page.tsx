@@ -7,7 +7,6 @@ import type * as React from "react"
 import type { ComponentProps } from "react"
 import { LifeField } from "@/components/auth/life-field"
 import { LanguageMenu } from "@/components/language-switcher"
-import { encodeHighlightRuns } from "@/components/paste/code-block"
 import { FileViewer } from "@/components/paste/file-viewer"
 import { GateLayout } from "@/components/paste/paste-gate"
 import {
@@ -21,8 +20,8 @@ import { PublicHeader } from "@/components/public-header"
 import { getConfig } from "@/lib/config"
 import { EDGE_CACHE_HEADER } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
-import { type HighlightedFile, highlightFiles } from "@/lib/highlight/highlight"
-import { markShareResponseCacheable } from "@/lib/http-fast-path"
+import { type HighlightedRunFile, highlightFilesRuns } from "@/lib/highlight/highlight"
+import { markShareResponseCacheable } from "@/lib/http-fast-path-shared"
 import { pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { isHumanVisit } from "@/lib/pastes/hit"
 import { isNewAccount } from "@/lib/pastes/indexing"
@@ -150,7 +149,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
       </NextIntlClientProvider>
     )
   }
-  const highlightedFiles = await highlightFiles(paste.files)
+  const highlightedFiles = await highlightFilesRuns(paste.files)
   if (cacheable) {
     markShareResponseCacheable({
       slug,
@@ -184,15 +183,12 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
 
 function renderServerViewer(
   props: Omit<ComponentProps<typeof FileViewer>, "files">,
-  files: HighlightedFile[],
+  files: HighlightedRunFile[],
 ) {
-  // Pass compact packed syntax runs instead of full token arrays or server-rendered HTML nodes,
-  // keeping SSR HTML complete while eliminating duplicated code HTML in the RSC payload.
-  const clientFiles = files.map(({ lines, ...rest }) => {
-    const languageInfo = getLanguage(rest.language)
+  const clientFiles = files.map((file) => {
+    const languageInfo = getLanguage(file.language)
     return {
-      ...rest,
-      runs: lines ? encodeHighlightRuns(lines) : undefined,
+      ...file,
       languageInfo: {
         name: languageInfo.name,
         icon: languageInfo.icon,

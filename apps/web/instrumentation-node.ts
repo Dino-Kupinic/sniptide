@@ -11,6 +11,8 @@ export async function migrateOnStartup() {
   const folder =
     getConfig().migrationsDir ?? path.join(process.cwd(), "../../packages/db/migrations")
   const report = await migrateDb(getDb(), folder)
+  const { markServerReady } = await import("@/lib/http-fast-path")
+  markServerReady()
   console.info(JSON.stringify({ event: "migrations", applied: report.applied }))
   // An older image started against a database a newer one migrated (a rollback, or a replica from
   // the previous release restarting mid-deploy). It runs, but its code predates the schema.
@@ -28,15 +30,22 @@ export async function migrateOnStartup() {
 // Checks the client-IP settings, so a bad CLIENT_IP_SOURCE stops the server here, and starts
 // recording each request's TCP peer for the "direct" source and the fallbacks.
 export async function setUpClientIp() {
-  // Install fast-path innermost so incoming requests run:
+  // Load startup hooks in parallel and install fast-path innermost so incoming requests run:
   // peerAddress -> telemetry -> requestAdmission -> responseFastPath -> Next.js.
-  const { installResponseFastPath } = await import("@/lib/http-fast-path")
+  const [
+    { installResponseFastPath },
+    { installRequestAdmission },
+    { startTelemetry },
+    { clientIpConfig, recordPeerAddresses },
+  ] = await Promise.all([
+    import("@/lib/http-fast-path"),
+    import("@/lib/request-admission"),
+    import("@/lib/telemetry"),
+    import("@/lib/client-ip"),
+  ])
   installResponseFastPath()
-  const { installRequestAdmission } = await import("@/lib/request-admission")
   installRequestAdmission()
-  const { startTelemetry } = await import("@/lib/telemetry")
   startTelemetry()
-  const { clientIpConfig, recordPeerAddresses } = await import("@/lib/client-ip")
   clientIpConfig()
   recordPeerAddresses()
 }
@@ -47,27 +56,31 @@ export async function startBackgroundJobs() {
     { drainVisits, scheduleVisitDrain, visitQueuePressure },
   ] = await Promise.all([import("@/lib/request-admission"), import("@/lib/pastes/visits")])
   registerAdmissionPressure("visits", visitQueuePressure)
-  // Start background maintenance without delaying the server's first response after migrations.
-  void (async () => {
-    try {
-      const { configureActivityTracking } = await import("@/lib/instance-activity")
-      await configureActivityTracking()
-      await runMaintenanceWork(async () => {
-        await scheduleVisitDrain(async () => await runMaintenanceWork(() => drainVisits()))
-        const { scheduleMaintenanceJobs } = await import("@/lib/jobs")
-        scheduleMaintenanceJobs()
-        if (getConfig().demoMode) {
-          const { scheduleDemoReset } = await import("@/lib/demo/reset")
-          scheduleDemoReset()
-        }
-      })
-    } catch (error) {
-      console.error(
-        JSON.stringify({
-          event: "background_jobs_startup_failed",
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      )
-    }
-  })()
+  // Start background maintenance slightly after boot so initial probes and first traffic are
+  // never starved by cold-start job module loading and scans.
+  const bootTimer = setTimeout(() => {
+    void (async () => {
+      try {
+        const { configureActivityTracking } = await import("@/lib/instance-activity")
+        await configureActivityTracking()
+        await runMaintenanceWork(async () => {
+          await scheduleVisitDrain(async () => await runMaintenanceWork(() => drainVisits()))
+          const { scheduleMaintenanceJobs } = await import("@/lib/jobs")
+          scheduleMaintenanceJobs()
+          if (getConfig().demoMode) {
+            const { scheduleDemoReset } = await import("@/lib/demo/reset")
+            scheduleDemoReset()
+          }
+        })
+      } catch (error) {
+        console.error(
+          JSON.stringify({
+            event: "background_jobs_startup_failed",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        )
+      }
+    })()
+  }, 250)
+  bootTimer.unref()
 }

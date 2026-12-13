@@ -4,22 +4,34 @@ import { LogoMark } from "@sniptide/ui/components/logo"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { cn } from "@sniptide/ui/lib/utils"
 import { BookOpenIcon, CodeIcon, CopyIcon } from "lucide-react"
+import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
 import * as React from "react"
 import { navigateTabs } from "@/components/tab-navigation"
 import type { HighlightedLines } from "@/lib/highlight/types"
-import { isMarkdownLanguage } from "@/lib/markdown/parse"
+import { isMarkdownLanguage } from "@/lib/markdown/language"
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
-import { LanguageIcon } from "./language-icon"
-import { MarkdownBlock } from "./markdown-block"
-import { panelToolClass } from "./side-panel"
+import { LanguageIconImage } from "./language-icon-image"
+
+const MarkdownBlock = dynamic(() =>
+  import("./markdown-block").then((module) => module.MarkdownBlock),
+)
+
+const panelToolClass =
+  "rounded-lg inline-flex size-8 shrink-0 items-center justify-center text-foreground/75 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-pressed:bg-muted aria-pressed:text-foreground [&_svg]:size-4"
 
 interface EmbedFile {
   name: string
   language: string
+  languageInfo?: {
+    name: string
+    icon: string
+    iconLight?: boolean
+  }
   content: string
   lines?: HighlightedLines
+  runs?: string
   markdownCode?: Record<string, HighlightedLines>
 }
 
@@ -65,7 +77,10 @@ export function EmbedViewer({
   return (
     <div className="flex h-svh min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-4">
-        <LanguageIcon language={active.language} />
+        <LanguageIconImage
+          icon={active.languageInfo?.icon ?? "plaintext"}
+          iconLight={active.languageInfo?.iconLight}
+        />
         <a
           href={url}
           target="_blank"
@@ -167,6 +182,7 @@ export function EmbedViewer({
           tabIndex={0}
           content={active.content}
           highlighted={active.lines}
+          runs={active.runs}
           className="scrollbar-subtle min-h-0 flex-1 overflow-y-auto bg-sidebar outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         />
       )}

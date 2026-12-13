@@ -1,6 +1,7 @@
 "use client"
 
-import { Button } from "@sniptide/ui/components/button"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
+import { cn } from "@sniptide/ui/lib/utils"
 import { useTranslations } from "next-intl"
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { ErrorCode } from "@/components/error/error-code"
@@ -32,9 +33,13 @@ export function ErrorContent({
       </p>
 
       <div className="mt-6 flex w-full max-w-[440px] flex-col gap-2.5 sm:mt-7 sm:w-auto sm:max-w-none sm:flex-row sm:gap-3">
-        <Button className="h-12 px-[22px] text-[15px] sm:h-11 sm:text-sm" onClick={() => retry()}>
+        <button
+          type="button"
+          className={cn(buttonVariants(), "h-12 px-[22px] text-[15px] sm:h-11 sm:text-sm")}
+          onClick={() => retry()}
+        >
           {t("retry")}
-        </Button>
+        </button>
         <NotFoundButton href={home} outline>
           {home === "/" ? t("home") : t("dashboard")}
         </NotFoundButton>

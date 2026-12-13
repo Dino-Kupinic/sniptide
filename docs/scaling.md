@@ -28,19 +28,26 @@ size and must be monitored. Files over 200,000 UTF-8 bytes or 2,000 lines, and t
 
 Files of 2 KiB or more also keep their result in the `highlight_cache` table, so a restart or
 another replica doesn't tokenize them again. A row is found by a hash of the grammar and the code
-and holds run lengths and colour numbers, never the code itself. The cleanup run removes rows
-after 30 days, and the next view rebuilds them.
+and holds run lengths and colour numbers, never the code itself. Read pages decode cached rows
+directly into compact syntax run strings without allocating intermediate token arrays. The cleanup
+run removes rows after 30 days, and the next view rebuilds them.
 
-In production, anonymous public and unlisted `GET`/`HEAD /<slug>` and `/<slug>/raw` responses also
-use a bounded in-process HTTP fast-path (`lib/http-fast-path.ts`, `lib/pastes/read-cache.ts`) inside
-request admission and telemetry. Verified anonymous 200 responses are stored with pre-compressed
-Brotli and gzip payloads plus weak `ETag` validators (answering `304 Not Modified` with zero body
-bytes when `If-None-Match` matches). Entries have a 5-second TTL clamped to paste expiry, cap total
-cached HTML at 16 MiB (256 slugs, 512 KiB per entry), bypass whenever session or unlock cookies,
-query strings, router headers or non-HTML/Markdown accepts are present, and evict immediately on
-mutations in the same process. Server-rendered code views pass compact syntax run strings to the
+In production, anonymous public and unlisted `GET`/`HEAD /<slug>`, `/<slug>/embed` and
+`/<slug>/raw` responses use a bounded in-process HTTP fast-path (`lib/http-fast-path.ts`,
+`lib/pastes/read-cache.ts`) inside request admission and telemetry. Verified anonymous 200
+responses are stored with pre-compressed Brotli and gzip payloads plus weak `ETag` validators
+(answering `304 Not Modified` with zero body bytes when `If-None-Match` matches). Entries have a
+5-second TTL clamped to paste expiry, cap total cached HTML at 16 MiB (256 slugs, 512 KiB per
+entry), bypass whenever session or unlock cookies, query strings, router headers or
+non-HTML/Markdown accepts are present, and evict immediately on mutations in the same process.
+Immutable `/_next/static/*` assets are also pre-compressed once at Brotli quality 9 and gzip level
+6 into a 32 MiB / 256-entry LRU (`lib/http-fast-path-static.ts`) with `ETag`/`304` support, and
+`/<slug>/preview` PNG cards cache in a 64-slug / 8 MiB / 5-second LRU with `ETag`/`304` and
+unified slug invalidation. Server-rendered code views pass compact syntax run strings to the
 client viewer (`CodeBlock`) and draw line numbers with CSS counters, keeping HTML and RSC payloads
-small without duplicating highlighted markup.
+small without duplicating highlighted markup. Next.js route modules load on demand
+(`experimental.preloadEntriesOnStart: false`) rather than preloading every route at startup,
+keeping idle heap usage and cold-start blocking lower.
 
 ## Storage and write behavior
 
@@ -50,13 +57,15 @@ not represent total physical database size: revision messages, indexes, metadata
 also consume space. Monitor `database.bytes` and provision disk headroom separately.
 
 Create/edit transactions lock the owning user row before checking quotas, serializing writers for
-that account across replicas. Multi-file edits diff existing `paste_file` rows in place so unchanged
-files write nothing and modified files update in place instead of deleting and reinserting all rows.
-File changes maintain `paste.bytes` and `paste.first_language` through a database trigger (skipping
-no-op updates when totals and first language already match), including writes from an older container
-during rollout. Existing accounts above quota keep read access and can delete or shrink content; new
-or growing content is rejected. Older app versions maintain byte accounting but do not enforce
-quotas, so complete the rolling deployment promptly.
+that account across replicas. Initial file and revision inserts, plus revision snapshot inserts
+with 20-snapshot pruning, run as consolidated writable CTE statements. Multi-file edits lock the
+user row and load prior file rows together, then diff existing `paste_file` rows in place so
+unchanged files write nothing and modified files update in place instead of deleting and
+reinserting all rows. File changes maintain `paste.bytes` and `paste.first_language` through a
+database trigger (skipping no-op updates when totals and first language already match), including
+writes from an older container during rollout. Existing accounts above quota keep read access and
+can delete or shrink content; new or growing content is rejected. Older app versions maintain byte
+accounting but do not enforce quotas, so complete the rolling deployment promptly.
 
 Ordinary views commit an immutable pending visit before returning content, while anonymous cached
 fast-path views aggregate per `(paste_id, day)` in memory and apply in the same one-second batch
@@ -69,13 +78,18 @@ and notifications remain synchronous and atomic.
 
 Token authentication caches valid bearer tokens in a bounded in-process LRU (4,096 entries, 5-second
 TTL clamped to token expiry) and evicts immediately on revocation, OAuth grant rotation or demo
-reset. Token requests count in memory (`lib/api/meter.ts`): the token's rate limit, the account's
-daily usage, the token's last-used time and reads of a paste. Each process writes its counts in one
-transaction a second, so a token API read commits nothing. The first request for a token in a
-window asks the database, and each write returns what all processes have counted. A token can
-pass its limit by what other processes admit within a second, and a process that stops without
-a flush loses up to a second of counts. A failed write keeps its counts for the next one and logs
-`meter_flush_failed`.
+reset. Verified `GET`/`HEAD` responses on `/api/v1/pastes`, `/api/v1/pastes/:id`,
+`/api/v1/collections`, and `/api/v1/collections/:slug/pastes` are cached per owner in a bounded
+LRU (`lib/api/read-cache.ts`, `lib/http-fast-path-api.ts`: 256 owners, 64 entries per owner, 16 MiB
+total, 5-second TTL clamped to earliest paste expiry) with pre-compressed Brotli/gzip payloads,
+weak `ETag`/`304` validation, RFC `RateLimit`/`RateLimit-Policy` headers, `429` enforcement, and
+immediate per-owner eviction on any paste, collection, or moderation write. Token requests count in
+memory (`lib/api/meter.ts`): the token's rate limit, the account's daily usage, the token's
+last-used time and reads of a paste. Each process writes its counts in one transaction a second, so
+a token API read commits nothing. The first request for a token in a window asks the database, and
+each write returns what all processes have counted. A token can pass its limit by what other
+processes admit within a second, and a process that stops without a flush loses up to a second of
+counts. A failed write keeps its counts for the next one and logs `meter_flush_failed`.
 
 The worker samples capped backlog and oldest age after every pass, even when another replica holds
 the drain lock. Drain failure, backlog at 10,000 or oldest age above 30 seconds causes early dynamic
@@ -153,8 +167,9 @@ operational choice, not a substitute for finding slow cascades or blocked transa
 
 ## Analytics
 
-Each counted visit, raw read and code copy is one row in `paste_event`, written inline after the
-read is authorized; a failed write is logged and never fails the read. A job inside each process
+Each counted visit, raw read and code copy is one row in `paste_event`, buffered in memory and
+flushed once a second (or at 4,000 queued events) in a single batched insert against existing
+pastes (`lib/pastes/events.ts`); a failed write is logged and never fails the read. A job inside each process
 folds the rows into `paste_stats_day` and `paste_breakdown_day` every 15 minutes under an advisory
 lock, so replicas don't duplicate the work. It recomputes only days after the last finalized day,
 replacing their rows, so a repeated or interrupted run is safe. Rows are deleted once their day is

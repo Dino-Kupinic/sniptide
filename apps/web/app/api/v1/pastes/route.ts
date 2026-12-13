@@ -1,6 +1,7 @@
 import { json, readJson, requestOrigin, withToken } from "@/lib/api/http"
 import { parseIdempotencyKey } from "@/lib/api/idempotency"
 import { createCapture, listCaptures, parseListQuery } from "@/lib/api/pastes"
+import { earliestExpiry, markApiResponseCacheable } from "@/lib/http-fast-path-shared"
 import { PASTE_REQUEST_BYTES } from "@/lib/request-body"
 
 export const dynamic = "force-dynamic"
@@ -9,7 +10,13 @@ export const dynamic = "force-dynamic"
 export async function GET(request: Request) {
   return withToken(request, "read", async ({ userId }) => {
     const query = parseListQuery(new URL(request.url).searchParams)
-    return json(await listCaptures(userId, query, request.headers))
+    const result = await listCaptures(userId, query, request.headers)
+    markApiResponseCacheable({
+      ownerId: userId,
+      earliestExpiresAt: earliestExpiry(result.pastes.map((p) => p.expiresAt)),
+      readPasteIds: [],
+    })
+    return json(result)
   })
 }
 

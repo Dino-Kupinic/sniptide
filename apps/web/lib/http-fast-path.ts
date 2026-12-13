@@ -1,11 +1,20 @@
 import "server-only"
 
-import { AsyncLocalStorage } from "node:async_hooks"
 import { type IncomingMessage, Server, type ServerResponse } from "node:http"
 import { gunzipSync } from "node:zlib"
+import { sql } from "drizzle-orm"
 import { getConfig } from "@/lib/config"
+import { getDb } from "@/lib/db"
 import { CDN_CACHE_HEADER, cdnCacheHeaders, edgeCacheTtl } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
+import { handleApiFastPath } from "@/lib/http-fast-path-api"
+import {
+  etagMatches,
+  markShareResponseCacheable,
+  type ShareCaptureSlot,
+  shareCaptureStorage,
+} from "@/lib/http-fast-path-shared"
+import { serveStaticAsset } from "@/lib/http-fast-path-static"
 import { defaultLocale, localeCookie, resolveLocale } from "@/lib/i18n/config"
 import { recordPasteEvent } from "@/lib/pastes/events"
 import { isHumanVisit } from "@/lib/pastes/hit"
@@ -31,8 +40,8 @@ const APP_PATH_RE =
   /^\/(?:abuse|api|\.well-known|_guest|_next|_site|analytics|collections|dashboard|demo|dev|docs|forgot-password|new|oauth|pastes|reset-password|secrets|secret-share|settings|shared|sign-in|sign-up|starred|templates|trash|welcome)(?:\/|$)/
 const RAW_CUSTOM_RE = /^\/(?:@|%40)([a-z0-9_-]{3,30})\/([A-Za-z0-9_-]{1,40})\/raw$/i
 const RAW_PLAIN_RE = /^\/([A-Za-z0-9_-]{1,40})\/raw$/
-const SHARE_CUSTOM_RE = /^\/(?:@|%40)([a-z0-9_-]{3,30})\/([A-Za-z0-9_-]{1,40})$/i
-const SHARE_PLAIN_RE = /^\/([A-Za-z0-9_-]{1,40})$/
+const SHARE_CUSTOM_RE = /^\/(?:@|%40)([a-z0-9_-]{3,30})\/([A-Za-z0-9_-]{1,40})(\/embed)?$/i
+const SHARE_PLAIN_RE = /^\/([A-Za-z0-9_-]{1,40})(\/embed)?$/
 const PREVIEW_HOST_RE = /^(?:pr-.*|[0-9]+\..*)$/
 const STATIC_FILES = new Set([
   "/copyright",
@@ -77,34 +86,61 @@ const SKIP_CACHED_HEADERS = new Set([
   "transfer-encoding",
 ])
 
-export interface ShareCacheMeta {
-  slug: string
-  pasteId: string
-  pasteExpiresAt: number | null
-  locale: string
-  edgeCached: boolean
-}
-
-interface ShareCaptureSlot {
-  meta: ShareCacheMeta | null
-}
+export { etagMatches, markShareResponseCacheable }
 
 const globals = globalThis as typeof globalThis & {
   __sniptideFastPathInstalled?: boolean
-  __sniptideShareCapture?: AsyncLocalStorage<ShareCaptureSlot>
+  __sniptideServerReady?: boolean
+  __sniptideServerReadyPromise?: Promise<void>
+  __sniptideResolveServerReady?: () => void
 }
 
-function captureStorage() {
-  globals.__sniptideShareCapture ??= new AsyncLocalStorage<ShareCaptureSlot>()
-  return globals.__sniptideShareCapture
+function waitForServerReady(): Promise<void> {
+  if (globals.__sniptideServerReady) return Promise.resolve()
+  if (!globals.__sniptideServerReadyPromise) {
+    globals.__sniptideServerReadyPromise = new Promise<void>((resolve) => {
+      globals.__sniptideResolveServerReady = resolve
+    })
+  }
+  return globals.__sniptideServerReadyPromise
 }
 
-// Called by app/[slug]/page.tsx ONLY after verifying the paste is anonymous, public/unlisted,
-// non-burn, non-password, non-encrypted, and completely syntax-highlighted.
-export function markShareResponseCacheable(meta: ShareCacheMeta) {
-  const slot = captureStorage().getStore()
-  if (slot) slot.meta = meta
+export function markServerReady() {
+  globals.__sniptideServerReady = true
+  globals.__sniptideResolveServerReady?.()
+  globals.__sniptideResolveServerReady = undefined
 }
+
+const HEALTH_OK_BODY = Buffer.from('{"ok":true}')
+const HEALTH_ERR_BODY = Buffer.from('{"ok":false}')
+const HEALTH_OK_HEADERS = {
+  "content-type": "application/json",
+  "cache-control": "no-store",
+  "content-length": String(HEALTH_OK_BODY.byteLength),
+}
+const HEALTH_ERR_HEADERS = {
+  "content-type": "application/json",
+  "cache-control": "no-store",
+  "content-length": String(HEALTH_ERR_BODY.byteLength),
+}
+
+function serveHealthFastPath(request: IncomingMessage, response: ServerResponse): boolean {
+  void waitForServerReady()
+    .then(() => getDb().execute(sql`select 1`))
+    .then(() => {
+      if (response.destroyed || response.writableEnded) return
+      response.writeHead(200, HEALTH_OK_HEADERS)
+      response.end(request.method === "HEAD" ? undefined : HEALTH_OK_BODY)
+    })
+    .catch(() => {
+      if (response.destroyed || response.writableEnded) return
+      response.writeHead(503, HEALTH_ERR_HEADERS)
+      response.end(request.method === "HEAD" ? undefined : HEALTH_ERR_BODY)
+    })
+  return true
+}
+
+const FAST_PATH_HELPERS = { pickEncoding, etagMatches, headerString }
 
 export function pickEncoding(acceptEncoding: string | undefined): "br" | "gzip" | "identity" {
   if (!acceptEncoding) return "identity"
@@ -121,18 +157,6 @@ export function pickEncoding(acceptEncoding: string | undefined): "br" | "gzip" 
     else if (name === "gzip") gzip = true
   }
   return br ? "br" : gzip ? "gzip" : "identity"
-}
-
-export function etagMatches(ifNoneMatch: string | undefined, etag: string): boolean {
-  if (!ifNoneMatch) return false
-  const trimmed = ifNoneMatch.trim()
-  if (trimmed === "*") return true
-  const stripWeak = (v: string) => (v.startsWith("W/") ? v.slice(2) : v)
-  const target = stripWeak(etag)
-  for (const token of trimmed.split(",")) {
-    if (stripWeak(token.trim()) === target) return true
-  }
-  return false
 }
 
 function selectPayloadBuffer(
@@ -230,16 +254,16 @@ function parseRawRoute(rawUrl: string): { slug: string; requestedFile: string | 
   return { slug, requestedFile }
 }
 
-function parseShareRoute(rawUrl: string): string | null {
+function parseShareRoute(rawUrl: string): { slug: string; embed: boolean } | null {
   if (rawUrl.includes("?")) return null
   if (STATIC_FILES.has(rawUrl) || APP_PATH_RE.test(rawUrl)) return null
   const custom = SHARE_CUSTOM_RE.exec(rawUrl)
   if (custom?.[1] && custom[2]) {
-    return `@${custom[1].toLowerCase()}/${custom[2]}`
+    return { slug: `@${custom[1].toLowerCase()}/${custom[2]}`, embed: Boolean(custom[3]) }
   }
   const plain = SHARE_PLAIN_RE.exec(rawUrl)
   if (!plain?.[1]) return null
-  return plain[1]
+  return { slug: plain[1], embed: Boolean(plain[2]) }
 }
 
 function isPreviewHost(headers: IncomingMessage["headers"]): boolean {
@@ -352,10 +376,11 @@ function captureResponseHeaders(response: ServerResponse): Record<string, string
 function handleShareRequest(
   request: IncomingMessage,
   response: ServerResponse,
-  slug: string,
+  route: { slug: string; embed: boolean },
   dispatch: () => boolean,
   force?: boolean,
 ): boolean {
+  const { slug, embed } = route
   for (const name of ROUTER_HEADERS) {
     if (request.headers[name] !== undefined) return dispatch()
   }
@@ -378,11 +403,11 @@ function handleShareRequest(
     .split(",")[0]
     ?.trim()
     .toLowerCase()
-  const variant = `${locale}:${edgeCached ? 1 : 0}:${host}`
+  const variant = `${embed ? "e" : "s"}:${locale}:${edgeCached ? 1 : 0}:${host}`
 
   const cached = getCachedHtmlResponse(slug, variant, force ? { force: true } : undefined)
   if (cached) {
-    if (!edgeCached && request.headers["user-agent"]) {
+    if (!embed && !edgeCached && cached.pasteId && request.headers["user-agent"]) {
       const webHeaders = toVisitorHeaders(request.headers)
       if (isHumanVisit(webHeaders)) {
         enqueueBufferedVisit(cached.pasteId, utcDay(Date.now()))
@@ -492,21 +517,34 @@ function handleShareRequest(
     return Reflect.apply(origEnd, this, args)
   } as ServerResponse["end"]
 
-  return captureStorage().run(slot, dispatch)
+  return shareCaptureStorage().run(slot, dispatch)
 }
 
 export function handleFastPathRequest(
   request: IncomingMessage,
   response: ServerResponse,
   dispatch: () => boolean,
-  options?: { force?: boolean },
+  options?: { force?: boolean; staticRoot?: string },
 ): boolean {
   const method = request.method
   if (method !== "GET" && method !== "HEAD") return dispatch()
   const rawUrl = request.url ?? "/"
-  if (rawUrl === "/" || rawUrl.startsWith("/_next/") || rawUrl.startsWith("/api/")) {
+  if (rawUrl === "/") return dispatch()
+  if (rawUrl.startsWith("/_next/static/")) {
+    if (serveStaticAsset(request, response, rawUrl, FAST_PATH_HELPERS, options?.staticRoot)) {
+      return true
+    }
     return dispatch()
   }
+  if (rawUrl.startsWith("/_next/")) return dispatch()
+  if (rawUrl === "/api/health") {
+    if (serveHealthFastPath(request, response)) return true
+    return dispatch()
+  }
+  if (rawUrl.startsWith("/api/v1/")) {
+    return handleApiFastPath(request, response, rawUrl, dispatch, FAST_PATH_HELPERS, options?.force)
+  }
+  if (rawUrl.startsWith("/api/")) return dispatch()
   const cookieHeader = headerString(request.headers.cookie)
   if (hasPersonalCookie(cookieHeader)) return dispatch()
 
@@ -518,9 +556,9 @@ export function handleFastPathRequest(
     return dispatch()
   }
 
-  const shareSlug = parseShareRoute(rawUrl)
-  if (shareSlug) {
-    return handleShareRequest(request, response, shareSlug, dispatch, options?.force)
+  const shareRoute = parseShareRoute(rawUrl)
+  if (shareRoute) {
+    return handleShareRequest(request, response, shareRoute, dispatch, options?.force)
   }
 
   return dispatch()

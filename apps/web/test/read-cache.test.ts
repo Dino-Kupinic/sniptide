@@ -1,17 +1,26 @@
 import { beforeEach, expect, test } from "bun:test"
 import {
+  clearOwnerApiCache,
+  getCachedApiResponse,
+  invalidateOwnerApiCache,
+  setCachedApiResponse,
+} from "@/lib/api/read-cache"
+import {
   clearPasteReadCache,
   getCachedHtmlResponse,
+  getCachedPreview,
   getCachedRaw,
   getCachedSharedSnapshot,
   invalidatePasteReadCache,
   setCachedHtmlResponse,
+  setCachedPreview,
   setCachedRaw,
   setCachedSharedSnapshot,
 } from "@/lib/pastes/read-cache"
 
 beforeEach(() => {
   clearPasteReadCache()
+  clearOwnerApiCache()
 })
 
 test("raw cache caches per file, respects TTL and paste expiry, and invalidates all files for a slug", () => {
@@ -179,4 +188,65 @@ test("html response cache pre-compresses br/gzip, computes headers, respects exp
   expect(
     getCachedHtmlResponse("page2", "en:0:sniptide.test", { now: now + 10, force: true }),
   ).toBeNull()
+})
+
+test("preview cache enforces TTL, byte cap, and slug invalidation", () => {
+  const now = 6_000_000
+  const png = new Uint8Array(1024).fill(7)
+  setCachedPreview("prev1", png, 'W/"p-1"', { now, force: true })
+  expect(getCachedPreview("prev1", { now: now + 4_999, force: true })?.etag).toBe('W/"p-1"')
+  expect(getCachedPreview("prev1", { now: now + 5_000, force: true })).toBeNull()
+
+  setCachedPreview("prev2", png, 'W/"p-2"', { now, force: true })
+  invalidatePasteReadCache(["prev2"])
+  expect(getCachedPreview("prev2", { now: now + 10, force: true })).toBeNull()
+
+  // Evicts oldest entries once total bytes exceed the 8 MiB ceiling.
+  const largePng = new Uint8Array(3 * 1024 * 1024)
+  setCachedPreview("p-a", largePng, 'W/"p-a"', { now, force: true })
+  setCachedPreview("p-b", largePng, 'W/"p-b"', { now, force: true })
+  setCachedPreview("p-c", largePng, 'W/"p-c"', { now, force: true })
+  expect(getCachedPreview("p-a", { now: now + 10, force: true })).toBeNull()
+  expect(getCachedPreview("p-b", { now: now + 10, force: true })).not.toBeNull()
+  expect(getCachedPreview("p-c", { now: now + 10, force: true })).not.toBeNull()
+})
+
+test("api read cache isolates owners, clamps expiry, pre-compresses, and evicts on owner invalidation", () => {
+  const now = 7_000_000
+  const body = Buffer.from(JSON.stringify({ ok: true, items: Array(40).fill({ slug: "demo" }) }))
+  setCachedApiResponse(
+    "owner-a",
+    "/api/v1/pastes",
+    { rawBuf: body, earliestExpiresAt: now + 1_200, readPasteIds: ["p1"] },
+    { now, force: true },
+  )
+  setCachedApiResponse(
+    "owner-b",
+    "/api/v1/pastes",
+    { rawBuf: body, earliestExpiresAt: null, readPasteIds: [] },
+    { now, force: true },
+  )
+
+  const hitA = getCachedApiResponse("owner-a", "/api/v1/pastes", { now: now + 1_000, force: true })
+  expect(hitA?.ownerId).toBe("owner-a")
+  expect(hitA?.brBuf).not.toBeNull()
+  expect(hitA?.etag).toMatch(/^W\/"a-/)
+  expect(
+    getCachedApiResponse("owner-a", "/api/v1/pastes", { now: now + 1_200, force: true }),
+  ).toBeNull()
+
+  // Invalidating owner-a leaves owner-b intact.
+  setCachedApiResponse(
+    "owner-a",
+    "/api/v1/pastes",
+    { rawBuf: body, earliestExpiresAt: null, readPasteIds: [] },
+    { now, force: true },
+  )
+  invalidateOwnerApiCache("owner-a")
+  expect(
+    getCachedApiResponse("owner-a", "/api/v1/pastes", { now: now + 10, force: true }),
+  ).toBeNull()
+  expect(
+    getCachedApiResponse("owner-b", "/api/v1/pastes", { now: now + 10, force: true }),
+  ).not.toBeNull()
 })

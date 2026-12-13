@@ -71,6 +71,9 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   poweredByHeader: false,
   experimental: {
+    // Load route modules on first request instead of importing all routes at startup, cutting
+    // idle RAM and cold-start event-loop blocking.
+    preloadEntriesOnStart: false,
     // The editor saves pastes through Server Actions, which refuse bodies over 1 MB by default.
     // That is below a full paste at the default MAX_PASTE_SIZE once it is encoded, so actions take
     // the same ceiling as the REST API, and pasteSchema still enforces MAX_PASTE_SIZE itself.

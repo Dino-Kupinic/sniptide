@@ -17,16 +17,28 @@ export type EventKind = (typeof pasteEvent.$inferInsert)["kind"]
 // script can't run the number up.
 const COPY_WINDOW = 10 * MINUTE
 const FLUSH_INTERVAL_MS = 1000
+const FLUSH_BURST_SIZE = 4000
 const MAX_PENDING_EVENTS = 20_000
 
 interface QueuedEvent {
-  pasteId: string
+  paste_id: string
   at: string
   kind: EventKind
   visitor: string
   referrer: string | null
   country: string | null
   device: string
+}
+
+let lastIsoMs = -1
+let lastIsoStr = ""
+
+function isoTimestamp(now: number): string {
+  if (now !== lastIsoMs) {
+    lastIsoMs = now
+    lastIsoStr = new Date(now).toISOString()
+  }
+  return lastIsoStr
 }
 
 interface EventBuffer {
@@ -56,28 +68,32 @@ export async function flushPasteEvents() {
     runMaintenanceWork(async () => {
       try {
         await getDb().execute(sql`
-        insert into ${pasteEvent} (paste_id, at, kind, visitor, referrer, country, device)
-        select row.paste_id::uuid, row.at::timestamptz, row.kind::event_kind, row.visitor, row.referrer, row.country, row.device
-        from json_to_recordset(${JSON.stringify(
-          batch.map((row) => ({
-            paste_id: row.pasteId,
-            at: row.at,
-            kind: row.kind,
-            visitor: row.visitor,
-            referrer: row.referrer,
-            country: row.country,
-            device: row.device,
-          })),
-        )}::text::json) as row(
-          paste_id text,
-          at text,
-          kind text,
-          visitor text,
-          referrer text,
-          country text,
-          device text
+        WITH incoming AS (
+          SELECT row.paste_id::uuid AS paste_id,
+            row.at::timestamptz AS at,
+            row.kind::event_kind AS kind,
+            row.visitor,
+            row.referrer,
+            row.country,
+            row.device
+          FROM json_to_recordset(${JSON.stringify(batch)}::text::json) AS row(
+            paste_id text,
+            at text,
+            kind text,
+            visitor text,
+            referrer text,
+            country text,
+            device text
+          )
+        ),
+        valid AS (
+          SELECT p.id FROM paste p
+          WHERE p.id IN (SELECT DISTINCT paste_id FROM incoming)
         )
-        where exists (select 1 from paste where id = row.paste_id::uuid)`)
+        INSERT INTO ${pasteEvent} (paste_id, at, kind, visitor, referrer, country, device)
+        SELECT i.paste_id, i.at, i.kind, i.visitor, i.referrer, i.country, i.device
+        FROM incoming i
+        JOIN valid v ON v.id = i.paste_id`)
       } catch (error) {
         console.error(
           JSON.stringify({
@@ -196,9 +212,17 @@ async function persistPasteEvent(entry: {
 }) {
   if (entry.kind !== "copy" && process.env.NODE_ENV !== "test") {
     if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
-      eventBuffer.pending.push({ ...entry, at: entry.at.toISOString() })
+      eventBuffer.pending.push({
+        paste_id: entry.pasteId,
+        at: isoTimestamp(entry.at.getTime()),
+        kind: entry.kind,
+        visitor: entry.visitor,
+        referrer: entry.referrer,
+        country: entry.country,
+        device: entry.device,
+      })
       scheduleEventFlush()
-      if (eventBuffer.pending.length >= 1000 && eventBuffer.flushing === null) {
+      if (eventBuffer.pending.length >= FLUSH_BURST_SIZE && eventBuffer.flushing === null) {
         void flushPasteEvents()
       }
     }
@@ -239,8 +263,8 @@ function tryRecordBufferedEventSync(
   if (!salt) return false
   if (eventBuffer.pending.length < MAX_PENDING_EVENTS) {
     eventBuffer.pending.push({
-      pasteId,
-      at: new Date(now).toISOString(),
+      paste_id: pasteId,
+      at: isoTimestamp(now),
       kind,
       visitor: visitorFromSalt(salt, headers),
       referrer: kind === "view" ? referrerHost(headers.get("referer"), ownHosts(headers)) : null,
@@ -248,7 +272,7 @@ function tryRecordBufferedEventSync(
       device: deviceOf(headers),
     })
     scheduleEventFlush()
-    if (eventBuffer.pending.length >= 1000 && eventBuffer.flushing === null) {
+    if (eventBuffer.pending.length >= FLUSH_BURST_SIZE && eventBuffer.flushing === null) {
       void flushPasteEvents()
     }
   }
