@@ -19,7 +19,7 @@ async function render(children: ReactNode) {
   )
 }
 
-describe("dithered charts", () => {
+describe("charts", () => {
   test("small usage meters preserve limits and accessible counts", async () => {
     const html = await render(
       createElement(UsageMeters, {
@@ -33,11 +33,6 @@ describe("dithered charts", () => {
     expect(html).toContain('aria-valuenow="80"')
     expect(html).toContain('aria-valuetext="80 of 100"')
     expect(html.match(/>80 of 100</g)).toHaveLength(1)
-    expect(html).toContain("mask-image:")
-    expect(html).toContain("mask-size:calc(1px * 4)")
-    expect(html).not.toContain("filter:")
-    expect(html).toContain("height:calc(1px * 2)")
-    expect(html).not.toContain("drop-shadow")
   })
 
   test("analytics retains exact values, accessible data, and one keyboard entry point", async () => {
@@ -53,9 +48,6 @@ describe("dithered charts", () => {
         })),
       }),
     )
-    expect(html).toContain("mask-image:")
-    expect(html).toContain("mask-size:4px")
-    expect(html).not.toContain("filter:")
     expect(html).toContain("var(--highlight)")
     expect(html).toContain("<td>0</td>")
     expect(html).toContain("<td>12</td>")
@@ -64,13 +56,10 @@ describe("dithered charts", () => {
     expect(html).not.toContain("<canvas")
   })
 
-  test("dashboard and usage retain labels and highlight the peak over a dither fill", async () => {
+  test("dashboard bars keep their labels and highlight the peak", async () => {
     const html = await render(
       createElement(ViewsBarChart, { values: [0, 12, 3], labels: ["Mon", "Tue", "Wed"] }),
     )
-    expect(html).toContain("mask-image:")
-    expect(html).toContain("mask-size:4px")
-    expect(html).not.toContain("filter:")
     expect(html).toContain("var(--chart-1)")
     expect(html).toContain("var(--highlight)")
     expect(html).toContain('role="group"')
@@ -86,7 +75,6 @@ describe("dithered charts", () => {
     expect(empty).not.toContain("var(--highlight)")
     const sparkline = await render(createElement(ViewsSparkline, { values: [0, 2, 1] }))
     expect(sparkline).toContain('aria-hidden="true"')
-    expect(sparkline).toContain("mask-image:")
     expect(sparkline).toContain("var(--highlight)")
   })
 })

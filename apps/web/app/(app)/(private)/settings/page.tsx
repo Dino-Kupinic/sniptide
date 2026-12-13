@@ -91,6 +91,7 @@ export default async function Page({ searchParams }: PageProps<"/settings">) {
       }}
       preferences={preferences}
       emailAvailable={Boolean(getConfig().smtp)}
+      remindersAvailable={Boolean(getConfig().smtp) && getConfig().winback.enabled}
       productEmails={{
         kinds: productEmailKinds(),
         enabled: productEmailKinds().length ? await productEmailTopics(session.user.id) : [],

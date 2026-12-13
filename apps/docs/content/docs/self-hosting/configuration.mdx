@@ -170,8 +170,9 @@ opened there redirect to `BETTER_AUTH_URL`. Open a copied link to check that it 
 
 Notification emails are off until you configure SMTP. In-app notifications and password sign-in
 work without it. Set the host and sender together, plus `BETTER_AUTH_URL` and a
-`BETTER_AUTH_SECRET` of at least 32 characters. Users verify their address and opt in per event in
-**Settings** > **Notifications**.
+`BETTER_AUTH_SECRET` of at least 32 characters. Users verify their address and choose per event in
+**Settings** > **Notifications**. Email is on for every event until a person turns it off there or
+from the link in an email.
 
 The same SMTP settings enable password reset emails. Without SMTP, the forgot-password page asks
 people to contact the administrator.
@@ -182,6 +183,15 @@ editor and shows the main features in four groups, such as sharing, collections,
 feature icons load from `/email/icons` on your instance. Invited accounts get it after they
 verify their email. Accounts that existed before the welcome email was added never get one, and
 demo instances never send it. Set `WELCOME_EMAIL=false` to turn it off.
+
+Set `WINBACK_EMAIL=true` to send reminders to accounts that go quiet: on day 2 how often other
+people opened their pastes, on day 7 a question about what they wanted to share, and after 30 days
+without activity a last email about their pastes. The day 7 email needs `WINBACK_REPLY_TO`, the
+address replies go to. A background job checks every hour and sends at most
+`WINBACK_EMAIL_BATCH` emails per run, so the first run on an instance with many quiet accounts
+spreads them over several hours. Each account gets each step once, recorded in the `winback_email`
+table, and people turn reminders off in **Settings** > **Notifications** or from the link in the
+email. The `cloud` edition sends them by default, and demo instances never do.
 
 Every email goes out as HTML with a plain-text version that carries the same sentences and links.
 The HTML follows the reader's light or dark appearance in clients that support it, such as Apple
@@ -205,6 +215,9 @@ using when they turned on an email, and English before either happens.
 | `SMTP_REQUIRE_TLS` | `true` | Require STARTTLS otherwise. Only set `false` for a trusted local test server. |
 | `WELCOME_EMAIL` | `true` | Send new accounts one welcome email after their first sign-in. Needs SMTP. |
 | `NOTIFICATION_EMAIL_CONCURRENCY` | `2` | How many notification emails are sent at once, 1 to 10. |
+| `WINBACK_EMAIL` | `false`, `true` on the `cloud` edition | Send up to three reminders to accounts that go quiet. Needs SMTP. |
+| `WINBACK_REPLY_TO` | unset | The address replies to reminders go to. Without it, the day 7 email that asks for a reply isn't sent. |
+| `WINBACK_EMAIL_BATCH` | `50` | The most reminders sent per hourly run, 1 to 1000. |
 
 ### Product update emails
 

@@ -34,7 +34,7 @@
     },
     "notification": {
       "privacy": "Damit deine Snippets privat bleiben, enthält diese E-Mail weder ihre Titel noch ihre Links oder Inhalte.",
-      "reason": "Du erhältst diese E-Mail an {email}, weil du in deinen Benachrichtigungseinstellungen E-Mails für {event} eingeschaltet hast.",
+      "reason": "Du erhältst diese E-Mail an {email}, weil E-Mails für {event} in deinen Benachrichtigungseinstellungen eingeschaltet sind.",
       "settings": "Benachrichtigungseinstellungen",
       "unsubscribe": "Diese E-Mails abbestellen",
       "shared": {
@@ -144,6 +144,44 @@
         }
       },
       "reason": "Wir haben diese E-Mail an {email} gesendet, weil du ein Sniptide-Konto erstellt hast. Es ist die einzige Willkommens-E-Mail, die wir senden."
+    },
+    "winback": {
+      "reason": "Du erhältst diese E-Mail an {email}, weil du ein Sniptide-Konto hast. Du kannst diese Erinnerungen in deinen Benachrichtigungseinstellungen ausschalten.",
+      "settings": "Benachrichtigungseinstellungen",
+      "unsubscribe": "Diese Erinnerungen abbestellen",
+      "reply": "Wenn dir etwas im Weg stand, antworte einfach auf diese E-Mail. Das Sniptide-Team liest jede Antwort.",
+      "views": {
+        "subject": "{pastes, plural, one {Deine Paste hat} other {Deine Pastes haben}} {views, plural, one {1 Aufruf} other {# Aufrufe}}",
+        "preview": "Unter Analysen siehst du, wann und von wo.",
+        "body": "Seit deiner Anmeldung {pastes, plural, one {wurde deine Paste} other {wurden deine Pastes}} <b>{views, plural, one {einmal} other {# Mal}}</b> geöffnet. Unter Analysen siehst du, wann und woher die Aufrufe kamen.",
+        "action": "Analysen öffnen"
+      },
+      "question": {
+        "subject": "Was wolltest du teilen?",
+        "preview": "Ein, zwei Zeilen als Antwort reichen.",
+        "body": "Du hast letzte Woche ein Sniptide-Konto angelegt. Wir würden gern wissen, was du an dem Tag teilen wolltest, zum Beispiel eine Konfiguration, ein Fehlerprotokoll oder ein Snippet für jemanden im Team.",
+        "next": "Antworte mit ein, zwei Zeilen auf diese E-Mail. Das Sniptide-Team liest jede Antwort.",
+        "action": "Paste erstellen"
+      },
+      "dormant": {
+        "subject": "Brauchst du deine Pastes noch?",
+        "preview": "Die Links funktionieren weiterhin, wann immer du sie brauchst.",
+        "body": "{pastes, plural, one {Deine Paste ist} other {Deine # Pastes sind}} noch online, mit bisher <b>{views, plural, =0 {noch keinen Aufrufen} one {1 Aufruf} other {# Aufrufen}}</b>.",
+        "action": "Deine Pastes öffnen"
+      },
+      "expiring": {
+        "subject": "Deine Paste läuft am {date} ab",
+        "preview": "Ändere vorher das Ablaufdatum, damit der Link weiter funktioniert.",
+        "body": "Eine deiner Pastes läuft am <b>{date}</b> ab, danach funktioniert ihr Link nicht mehr.",
+        "next": "Um sie zu behalten, öffne die Paste und ändere, wann sie abläuft.",
+        "action": "Deine Pastes ansehen"
+      },
+      "empty": {
+        "subject": "Deine Pastes sind abgelaufen",
+        "preview": "Füge Code oder Text ein und teile den Link, wann immer du ihn brauchst.",
+        "body": "Deine früheren Pastes sind abgelaufen. Dein Konto ist weiter da, wenn du das nächste Mal Code oder Text teilen willst.",
+        "action": "Paste erstellen"
+      }
     }
   }
 }

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { encodeHighlightRuns } from "@/components/paste/code-block"
+import { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { CodeBlock, encodeHighlightRuns } from "@/components/paste/code-block"
 import {
   grammarFor,
   highlightFiles,
@@ -120,5 +122,36 @@ describe("highlightFiles", () => {
     expect(packedToRunString("abc", [[4, 0]])).toBeNull()
     expect(packedToRunString("abc", [[-1, 0]])).toBeNull()
     expect(packedToRunString("abc", [[3, 99]])).toBeNull()
+  })
+
+  test("packed syntax runs render identical CodeBlock markup to tokens, escape HTML, and stay compact", () => {
+    const lines: HighlightedLines = [
+      [["const", "keyword"], " x = ", ['"<script>&"', "string"], [";", "punctuation"]],
+      [],
+      [["// comment <img onerror=1>", "comment"]],
+    ]
+    const content = 'const x = "<script>&";\n\n// comment <img onerror=1>\n'
+    const runs = encodeHighlightRuns(lines)
+    const fromTokens = renderToStaticMarkup(
+      createElement(CodeBlock, { content, highlighted: lines }),
+    )
+    const fromRuns = renderToStaticMarkup(createElement(CodeBlock, { content, runs }))
+    expect(fromRuns).toBe(fromTokens)
+    expect(fromRuns).toContain('data-slot="code-row"')
+    expect(fromRuns).not.toContain("<script>")
+    expect(fromRuns).not.toContain("<img")
+    expect(fromRuns).toContain("&lt;script&gt;&amp;")
+
+    const largeLines: HighlightedLines = Array.from({ length: 1000 }, () => [
+      ["export", "keyword"],
+      " ",
+      ["function", "keyword"],
+      " ",
+      ["retry", "function"],
+      ["(", "punctuation"],
+      ["n", "constant"],
+      [")", "punctuation"],
+    ])
+    expect(encodeHighlightRuns(largeLines).length).toBeLessThan(20_000)
   })
 })

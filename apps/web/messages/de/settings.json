@@ -161,9 +161,9 @@
     "signInAgainToDelete": "Melde dich zur Sicherheit ab und wieder an und lösche dein Konto dann.",
     "backToSettings": "Zurück zu den Einstellungen",
     "notifications": "Benachrichtigungen",
-    "notificationsDescription": "Lege fest, wie du von Aktivität auf deinen Pastes erfährst. E-Mails sind standardmäßig aus.",
+    "notificationsDescription": "Lege fest, wie du von Aktivität auf deinen Pastes erfährst. Jede E-Mail kannst du hier oder über den Link darin ausschalten.",
     "notificationEmailUnavailable": "Der E-Mail-Versand ist auf diesem Server nicht eingerichtet. Benachrichtigungen in der App funktionieren weiterhin.",
-    "notificationEmailUnverified": "Bestätige deine E-Mail-Adresse, bevor du Benachrichtigungen per E-Mail einschaltest.",
+    "notificationEmailUnverified": "Bestätige deine E-Mail-Adresse, um Benachrichtigungen per E-Mail zu erhalten.",
     "sendVerificationEmail": "Bestätigungs-E-Mail senden",
     "verificationEmailSent": "Bestätigungs-E-Mail gesendet. Öffne den Link in deinem Postfach und lade diese Einstellungen dann neu.",
     "couldnTSendVerificationEmail": "Die Bestätigungs-E-Mail konnte nicht gesendet werden. Versuch es noch einmal.",
@@ -242,6 +242,10 @@
       "releaseNotes": "Versionshinweise",
       "allReleases": "Alle Versionen",
       "checkFailed": "Neuere Versionen konnten nicht geprüft werden."
+    },
+    "reminders": {
+      "label": "Erinnerungen",
+      "description": "Bis zu drei E-Mails, wenn du Sniptide eine Weile nicht nutzt, etwa wie oft deine Pastes geöffnet wurden."
     }
   }
 }

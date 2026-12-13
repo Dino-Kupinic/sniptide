@@ -154,9 +154,11 @@ export function EmailLayout({ content }: { content: EmailContent }) {
             </Heading>
             {features.groups.map((group) => (
               <Section key={group.heading}>
-                <Heading as="h3" className="st-text" style={groupHeading}>
-                  {group.heading}
-                </Heading>
+                {group.heading ? (
+                  <Heading as="h3" className="st-text" style={groupHeading}>
+                    {group.heading}
+                  </Heading>
+                ) : null}
                 <FeatureRow features={group.features} />
               </Section>
             ))}

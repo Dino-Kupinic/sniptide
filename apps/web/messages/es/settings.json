@@ -161,9 +161,9 @@
     "signInAgainToDelete": "Por seguridad, cierra la sesión, vuelve a entrar y elimina tu cuenta.",
     "backToSettings": "Volver a la configuración",
     "notifications": "Notificaciones",
-    "notificationsDescription": "Elige cómo te enteras de la actividad en tus pastes. El correo está desactivado por defecto.",
+    "notificationsDescription": "Elige cómo te enteras de la actividad en tus pastes. Puedes desactivar cualquier correo aquí o desde su enlace.",
     "notificationEmailUnavailable": "El envío de correo no está configurado en este servidor. Las notificaciones en la app siguen funcionando.",
-    "notificationEmailUnverified": "Verifica tu dirección de correo antes de activar las notificaciones por correo.",
+    "notificationEmailUnverified": "Verifica tu dirección de correo para recibir las notificaciones por correo.",
     "sendVerificationEmail": "Enviar correo de verificación",
     "verificationEmailSent": "Correo de verificación enviado. Abre el enlace en tu bandeja de entrada y vuelve a cargar esta configuración.",
     "couldnTSendVerificationEmail": "No se pudo enviar el correo de verificación. Inténtalo de nuevo.",
@@ -242,6 +242,10 @@
       "releaseNotes": "Notas de la versión",
       "allReleases": "Todas las versiones",
       "checkFailed": "No se pudo comprobar si hay una versión más reciente."
+    },
+    "reminders": {
+      "label": "Recordatorios",
+      "description": "Hasta tres correos cuando dejas de usar Sniptide un tiempo, como cuántas veces se abrieron tus pastes."
     }
   }
 }

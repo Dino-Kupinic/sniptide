@@ -10,15 +10,25 @@ import type { Expiry, Visibility } from "@/lib/pastes/types"
 export type NotificationChannel = "inApp" | "email"
 export type NotificationPreferences = Record<NotificationKind, Record<NotificationChannel, boolean>>
 
+// Every notification email is on by default, and each one can be turned off in Settings or from
+// the link in the email.
 const defaultNotificationPreferences: NotificationPreferences = {
-  shared: { inApp: true, email: false },
-  burned: { inApp: true, email: false },
-  expiring: { inApp: true, email: false },
-  views: { inApp: true, email: false },
+  shared: { inApp: true, email: true },
+  burned: { inApp: true, email: true },
+  expiring: { inApp: true, email: true },
+  views: { inApp: true, email: true },
 }
+
+// Saved preferences from before notification emails were on by default stored `email: false` for
+// every kind the person never touched. Preferences saved with this version hold real choices.
+export const EMAIL_DEFAULTS_VERSION = 2
 
 export interface Preferences {
   notifications: NotificationPreferences
+  // The win-back emails (lib/winback): up to three reminders after an account goes quiet.
+  reminders: boolean
+  // EMAIL_DEFAULTS_VERSION once these preferences were saved with email on by default.
+  emailDefaults?: typeof EMAIL_DEFAULTS_VERSION
   indentation: "2" | "4" | "tab"
   lineNumbers: boolean
   secretDetection: boolean
@@ -37,6 +47,8 @@ export interface Preferences {
 
 export const defaultPreferences: Preferences = {
   notifications: defaultNotificationPreferences,
+  reminders: true,
+  emailDefaults: EMAIL_DEFAULTS_VERSION,
   indentation: "2",
   lineNumbers: true,
   secretDetection: true,

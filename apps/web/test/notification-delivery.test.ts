@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
 import net, { type Socket } from "node:net"
 import { createAuth } from "@workspace/auth"
-import { notification, paste, user } from "@workspace/db/schema"
+import { notification, paste, user, winbackEmail } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { GET as openNotification } from "@/app/api/notifications/[id]/open/route"
 import { GET, POST } from "@/app/api/notifications/unsubscribe/route"
@@ -29,7 +29,12 @@ import { readSharedPaste, revealSharedPaste } from "@/lib/pastes/store"
 import { drainVisits } from "@/lib/pastes/visits"
 import { readPreferences } from "@/lib/preference-store"
 import { parsePreferences } from "@/lib/preferences-schema"
-import { updateNotificationPreference, updatePreferences } from "@/lib/settings-actions"
+import {
+  updateNotificationPreference,
+  updatePreferences,
+  updateReminderEmails,
+} from "@/lib/settings-actions"
+import { deliverWinbackEmails } from "@/lib/winback/deliver"
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { request } from "./request"
 
@@ -47,6 +52,10 @@ const envKeys = [
   "BETTER_AUTH_SECRET",
   "NOTIFICATION_EMAIL_CONCURRENCY",
   "WELCOME_EMAIL",
+  "WINBACK_EMAIL",
+  "WINBACK_REPLY_TO",
+  "WINBACK_EMAIL_BATCH",
+  "SNIPTIDE_EDITION",
 ]
 
 async function smtpSink() {
@@ -155,20 +164,62 @@ async function enable(kind: (typeof NOTIFICATION_KINDS)[number] = "views") {
 }
 
 describe("notification preference defaults", () => {
-  test("legacy and malformed values retain in-app alerts and opt out of email", () => {
+  test("missing, malformed and unversioned values keep in-app alerts and turn email on", () => {
     for (const value of [
       null,
       "{}",
       "bad json",
       '{"notifications":{"views":{"inApp":"false","email":"true"}}}',
+      '{"notifications":{"views":{"inApp":true,"email":false}}}',
     ]) {
       for (const kind of NOTIFICATION_KINDS)
-        expect(parsePreferences(value).notifications[kind]).toEqual({ inApp: true, email: false })
+        expect(parsePreferences(value).notifications[kind]).toEqual({ inApp: true, email: true })
+      expect(parsePreferences(value).reminders).toBe(true)
     }
     expect(
       parsePreferences('{"notifications":{"views":{"inApp":false,"email":true}}}').notifications
         .views,
     ).toEqual({ inApp: false, email: true })
+  })
+  test("choices saved with the current defaults stay off", () => {
+    const saved = parsePreferences(
+      JSON.stringify({
+        emailDefaults: 2,
+        reminders: false,
+        notifications: { views: { inApp: true, email: false } },
+      }),
+    )
+    expect(saved.notifications.views).toEqual({ inApp: true, email: false })
+    expect(saved.notifications.shared).toEqual({ inApp: true, email: true })
+    expect(saved.reminders).toBe(false)
+    expect(parsePreferences(JSON.stringify(saved))).toEqual(saved)
+  })
+})
+
+describeDb("notification email defaults", () => {
+  beforeEach(async () => {
+    await resetDatabase()
+    await seedUser("owner")
+  })
+  afterAll(resetDatabase)
+
+  test("an account that never chose gets view milestone emails", async () => {
+    await queueViews()
+    expect((await rows()).map((row) => row.emailStatus)).toEqual(["pending"])
+  })
+  test("saving another setting keeps email on, and an opt-out stays off", async () => {
+    signInAs("owner")
+    await getDb()
+      .update(user)
+      .set({ preferences: '{"notifications":{"views":{"inApp":true,"email":false}}}' })
+      .where(eq(user.id, "owner"))
+    expect((await updatePreferences({ indentation: "4" })).ok).toBe(true)
+    expect((await readPreferences("owner")).notifications.views.email).toBe(true)
+    await updateNotificationPreference({ kind: "views", channel: "email", enabled: false })
+    expect((await updatePreferences({ indentation: "2" })).ok).toBe(true)
+    expect((await readPreferences("owner")).notifications.views.email).toBe(false)
+    await queueViews()
+    expect((await rows()).map((row) => row.emailStatus)).toEqual(["disabled"])
   })
 })
 
@@ -223,6 +274,7 @@ describeDb("notification channel delivery", () => {
     expect(await rows()).toHaveLength(16)
   })
   test("signed-out and malformed preference writes cannot change delivery choices", async () => {
+    await updateNotificationPreference({ kind: "views", channel: "email", enabled: false })
     signInAs(null)
     expect(
       (await updateNotificationPreference({ kind: "views", channel: "email", enabled: true })).ok,
@@ -262,6 +314,7 @@ describeDb("notification channel delivery", () => {
     expect(sink.messages).toHaveLength(1)
   })
   test("opt-in sends future events only and mail contains no paste metadata", async () => {
+    await updateNotificationPreference({ kind: "views", channel: "email", enabled: false })
     await queueViews("before-opt-in")
     await enable()
     await queueViews()
@@ -534,6 +587,113 @@ describeDb("notification channel delivery", () => {
     expect(await unsubscribeNotificationEmail("bad.token")).toBe(false)
     await getDb().update(user).set({ email: "new@example.com" }).where(eq(user.id, "owner"))
     expect(await unsubscribeNotificationEmail(token)).toBe(false)
+  })
+  test("win-back emails follow the sequence once each and name no paste", async () => {
+    process.env.WINBACK_EMAIL = "true"
+    process.env.WINBACK_REPLY_TO = "founder@example.com"
+    const signedUp = new Date(Date.now() - 3 * DAY)
+    await getDb().update(user).set({ createdAt: signedUp }).where(eq(user.id, "owner"))
+    const { id } = await seedPaste({
+      slug: "secret-slug",
+      owner: "owner",
+      title: "Confidential paste title",
+      content: "DO NOT EMAIL THIS BODY",
+    })
+    await getDb().update(paste).set({ views: 12, createdAt: signedUp }).where(eq(paste.id, id))
+    const at = (days: number) => new Date(signedUp.getTime() + days * DAY)
+
+    expect(await deliverWinbackEmails(at(1))).toEqual({ sent: 0, failed: 0 })
+    expect(await deliverWinbackEmails(at(3))).toEqual({ sent: 1, failed: 0 })
+    expect(await deliverWinbackEmails(at(4))).toEqual({ sent: 0, failed: 0 })
+    const first = sink.messages[0] ?? ""
+    for (const expected of [
+      "Subject: Your paste has 12 views",
+      "Reply-To: founder@example.com",
+      "http://localhost:3000/analytics",
+      "List-Unsubscribe:",
+      "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+      "Content-Type: text/plain",
+      "Content-Type: text/html",
+    ])
+      expect(first).toContain(expected)
+    for (const secret of ["Confidential paste title", "DO NOT EMAIL THIS BODY", "secret-slug"])
+      expect(first).not.toContain(secret)
+
+    expect(await deliverWinbackEmails(at(8))).toEqual({ sent: 1, failed: 0 })
+    expect(sink.messages[1]).toContain("Subject: What did you want to share?")
+    expect(await deliverWinbackEmails(at(20))).toEqual({ sent: 0, failed: 0 })
+    expect(await deliverWinbackEmails(at(31))).toEqual({ sent: 1, failed: 0 })
+    expect(sink.messages[2]).toContain("Subject: Still need your pastes?")
+    expect(await deliverWinbackEmails(at(90))).toEqual({ sent: 0, failed: 0 })
+    expect(
+      (await getDb().select().from(winbackEmail)).map((row) => [row.step, row.variant]).sort(),
+    ).toEqual([
+      ["dormant", "default"],
+      ["question", "default"],
+      ["views", "default"],
+    ])
+  })
+  test("win-back emails skip returning, unverified and opted-out accounts", async () => {
+    const signedUp = new Date(Date.now() - 3 * DAY)
+    await getDb().update(user).set({ createdAt: signedUp })
+    const { id } = await seedPaste({ slug: "viewed", owner: "owner" })
+    await getDb().update(paste).set({ views: 5, createdAt: signedUp }).where(eq(paste.id, id))
+    expect((await deliverWinbackEmails()).sent).toBe(0)
+    process.env.SNIPTIDE_EDITION = "cloud"
+    expect(await updateReminderEmails(false)).toEqual({ ok: true })
+    expect((await deliverWinbackEmails()).sent).toBe(0)
+    expect(await updateReminderEmails(true)).toEqual({ ok: true })
+    await seedPaste({ slug: "came-back", owner: "owner" })
+    expect((await deliverWinbackEmails()).sent).toBe(0)
+    expect(await deliverWinbackEmails(new Date(Date.now() + 31 * DAY))).toEqual({
+      sent: 1,
+      failed: 0,
+    })
+    expect(sink.messages[0]).toContain("To: owner@example.com")
+    expect(sink.messages[0]).toContain("Subject: Still need your pastes?")
+    expect(sink.messages[0]).not.toContain("Reply-To:")
+    expect(sink.messages).toHaveLength(1)
+  })
+  test("a dormant account with a paste about to expire hears about the date", async () => {
+    process.env.WINBACK_EMAIL = "true"
+    const now = new Date("2026-12-12T12:00:00Z")
+    await getDb()
+      .update(user)
+      .set({ createdAt: new Date(now.getTime() - 60 * DAY) })
+      .where(eq(user.id, "owner"))
+    const { id } = await seedPaste({ slug: "soon", owner: "owner" })
+    await getDb()
+      .update(paste)
+      .set({
+        createdAt: new Date(now.getTime() - 60 * DAY),
+        expiresAt: new Date("2026-12-15T09:00:00Z"),
+      })
+      .where(eq(paste.id, id))
+    expect(await deliverWinbackEmails(now)).toEqual({ sent: 1, failed: 0 })
+    expect(sink.messages[0]).toContain("Subject: Your paste expires on December 15, 2026")
+  })
+  test("a failed win-back send is retried on the next run", async () => {
+    process.env.WINBACK_EMAIL = "true"
+    await getDb()
+      .update(user)
+      .set({ createdAt: new Date(Date.now() - 40 * DAY) })
+      .where(eq(user.id, "owner"))
+    sink.setMode("reject")
+    expect(await deliverWinbackEmails()).toEqual({ sent: 0, failed: 1 })
+    expect(await getDb().select().from(winbackEmail)).toEqual([])
+    sink.setMode("accept")
+    expect(await deliverWinbackEmails()).toEqual({ sent: 1, failed: 0 })
+    expect(sink.messages.at(-1)).toContain("Subject: Your pastes have expired")
+  })
+  test("the reminder unsubscribe link turns off win-back emails only", async () => {
+    const token = createUnsubscribeToken("owner", "owner@example.com", "reminders")
+    const url = `http://localhost:3000/api/notifications/unsubscribe?token=${token}`
+    signInAs(null)
+    expect(await (await GET(new Request(url))).text()).toContain("Stop reminder emails?")
+    expect((await POST(new Request(url, { method: "POST" }))).status).toBe(200)
+    const preferences = await readPreferences("owner")
+    expect(preferences.reminders).toBe(false)
+    expect(preferences.notifications.views.email).toBe(true)
   })
   test("GET never mutates and idempotent anonymous POST disables one email kind only", async () => {
     await enable()

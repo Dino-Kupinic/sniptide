@@ -18,5 +18,6 @@ export * from "./rate-limit"
 export * from "./screening"
 export * from "./tokens"
 export * from "./usage"
+export * from "./winback"
 
 export const relations = { ...authRelations }

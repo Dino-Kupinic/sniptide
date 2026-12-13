@@ -163,6 +163,21 @@ export async function updateNotificationPreference(
   return { ok: true }
 }
 
+// The win-back reminders (lib/winback). On by default; turning them off here or from the link in a
+// reminder stops the rest of the sequence.
+export async function updateReminderEmails(enabled: boolean): Promise<Result> {
+  const session = await getSession()
+  if (!session) return { ok: false, error: "Sign in again to change settings." }
+  if (typeof enabled !== "boolean") return { ok: false, error: "Check your notification settings." }
+  const saved = await changePreferences(session.user.id, (current) => ({
+    ...current,
+    reminders: enabled,
+  }))
+  if (!saved) return { ok: false, error: "Sign in again to change settings." }
+  revalidatePath("/", "layout")
+  return { ok: true }
+}
+
 export async function sendNotificationVerificationEmail(): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: "Sign in again to verify your email." }

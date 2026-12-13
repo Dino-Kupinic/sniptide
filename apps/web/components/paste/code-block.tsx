@@ -97,7 +97,11 @@ function renderPlainLines(content: string, mobileMaxLines?: number): RenderedLin
   for (let i = 0; i < rawLines.length; i++) {
     const line = rawLines[i] ?? ""
     nodes[i] = (
-      <li key={i} className={customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined}>
+      <li
+        key={i}
+        data-slot="code-row"
+        className={customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined}
+      >
         <code>{line || " "}</code>
       </li>
     )
@@ -122,7 +126,7 @@ function renderFromRuns(content: string, runs: string, mobileMaxLines?: number):
     const liClass = customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined
     if (line.length === 0) {
       nodes[i] = (
-        <li key={i} className={liClass}>
+        <li key={i} data-slot="code-row" className={liClass}>
           <code> </code>
         </li>
       )
@@ -158,7 +162,7 @@ function renderFromRuns(content: string, runs: string, mobileMaxLines?: number):
     }
     if (pos < line.length) pushText(children, line.slice(pos))
     nodes[i] = (
-      <li key={i} className={liClass}>
+      <li key={i} data-slot="code-row" className={liClass}>
         <code>{children.length === 1 ? children[0] : children}</code>
       </li>
     )
@@ -192,7 +196,7 @@ function renderCodeLines(
       const liClass = customCollapse && i >= mobileMaxLines ? "max-lg:hidden" : undefined
       if (line.length === 0) {
         nodes[i] = (
-          <li key={i} className={liClass}>
+          <li key={i} data-slot="code-row" className={liClass}>
             <code> </code>
           </li>
         )
@@ -212,7 +216,7 @@ function renderCodeLines(
         }
       }
       nodes[i] = (
-        <li key={i} className={liClass}>
+        <li key={i} data-slot="code-row" className={liClass}>
           <code>{children.length === 1 ? children[0] : children}</code>
         </li>
       )

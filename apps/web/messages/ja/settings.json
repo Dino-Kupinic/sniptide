@@ -161,9 +161,9 @@
     "signInAgainToDelete": "安全のため、一度ログアウトして再度ログインしてから削除してください。",
     "backToSettings": "設定に戻る",
     "notifications": "通知",
-    "notificationsDescription": "ペーストのアクティビティを知らせる方法を選びます。メールは初期設定でオフです。",
+    "notificationsDescription": "ペーストのアクティビティを知らせる方法を選びます。どのメールも、ここまたはメール内のリンクからオフにできます。",
     "notificationEmailUnavailable": "このサーバーではメール送信が設定されていません。アプリ内通知は引き続き使えます。",
-    "notificationEmailUnverified": "通知メールをオンにする前に、メールアドレスを確認してください。",
+    "notificationEmailUnverified": "通知メールを受け取るには、メールアドレスを確認してください。",
     "sendVerificationEmail": "確認メールを送信",
     "verificationEmailSent": "確認メールを送信しました。受信トレイのリンクを開いてから、この設定を再読み込みしてください。",
     "couldnTSendVerificationEmail": "確認メールを送信できませんでした。もう一度お試しください。",
@@ -242,6 +242,10 @@
       "releaseNotes": "リリースノート",
       "allReleases": "すべてのリリース",
       "checkFailed": "新しいリリースを確認できませんでした。"
+    },
+    "reminders": {
+      "label": "リマインダー",
+      "description": "しばらく Sniptide を使っていないときに届く最大 3 通のメール。ペーストが開かれた回数などをお知らせします。"
     }
   }
 }

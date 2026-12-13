@@ -33,6 +33,7 @@ export async function GET(request: Request) {
     burned: "burn after read",
     expiring: "expiring paste",
     views: "view milestone",
+    reminders: "reminder",
   }[payload.kind]
   return page(
     `<p>Stop ${label} emails? Your other notification preferences will stay the same.</p><form method="post" action="?token=${encodeURIComponent(token)}"><button type="submit">Stop these emails</button></form>`,
