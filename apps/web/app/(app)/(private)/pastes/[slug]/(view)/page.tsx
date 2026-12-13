@@ -1,6 +1,6 @@
 import { Button } from "@sniptide/ui/components/button"
 import { cn } from "@sniptide/ui/lib/utils"
-import { ChevronLeftIcon, ClockIcon, CopyIcon, PencilIcon } from "lucide-react"
+import { ClockIcon, CopyIcon, PencilIcon } from "lucide-react"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getLocale, getTranslations } from "next-intl/server"
@@ -34,6 +34,7 @@ import { SidePanelProvider } from "@/components/paste/side-panel"
 import { ViewsSparkline } from "@/components/paste/views-chart"
 import { VisibilityBadge } from "@/components/paste/visibility-badge"
 import { UserAvatar } from "@/components/people/user-avatar"
+import { MobileBackLink } from "@/components/shell/back-crumb"
 import { PageTopBar } from "@/components/shell/page-header"
 import { TruncatedText } from "@/components/truncated-text"
 import { getPreferences, getSession } from "@/lib/auth"
@@ -272,6 +273,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
     <ActiveFileProvider>
       {/* The page's own heading carries the visibility badge, so the bar keeps only the title. */}
       <PageTopBar
+        parent={parent}
         title={<TruncatedText className="max-w-80">{paste.title}</TruncatedText>}
         actions={
           <>
@@ -311,13 +313,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
         {/* Mobile header */}
         <GroupedCanvas />
         <div className="sticky top-0 z-20 box-content flex h-[52px] items-center justify-between gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] lg:hidden">
-          <Link
-            href={parent.href}
-            className="flex h-10 min-w-0 items-center gap-0.5 rounded-lg pr-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            <ChevronLeftIcon aria-hidden className="size-6 shrink-0" strokeWidth={2} />
-            <span className="truncate">{parent.label}</span>
-          </Link>
+          <MobileBackLink fallback={parent} />
           <div className="flex shrink-0 items-center">
             <StarButton slug={slug} starred={starred} variant="ghost" className="size-10" />
             <PasteOverflowMenu

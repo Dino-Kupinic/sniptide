@@ -6,20 +6,22 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@sniptide/ui/components/dropdown-menu"
-import { ChevronLeftIcon, PlusIcon } from "lucide-react"
+import { PlusIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { UserAvatar } from "@/components/people/user-avatar"
 import type { ViewerSummary } from "@/lib/viewer"
 import { AccountMenuItems } from "./account-menu"
+import { MobileBackLink } from "./back-crumb"
 import { backToLibrary } from "./nav-config"
 import { NotificationsSheet } from "./notifications-menu"
 import { useHeaderSlotRefs } from "./page-header"
 
 // Top bar below lg, above the page's large title: notifications, New paste and the account menu
 // sit at the trailing edge, like the buttons of an iOS navigation bar. Screens opened from the
-// Library tab lead back to it from the leading edge.
+// Library tab lead back from the leading edge to the page they were opened from, which is
+// Library unless the person came from somewhere else.
 export function MobileTopBar({ viewer }: { viewer: ViewerSummary }) {
   const t = useTranslations("Workspace")
   const pathname = usePathname()
@@ -30,13 +32,7 @@ export function MobileTopBar({ viewer }: { viewer: ViewerSummary }) {
   return (
     <header className="sticky top-0 z-30 box-content flex h-[52px] shrink-0 items-center gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden">
       {back ? (
-        <Link
-          href="/library"
-          className="-ml-2 flex h-10 min-w-0 items-center gap-0.5 rounded-lg pr-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
-        >
-          <ChevronLeftIcon aria-hidden className="size-6 shrink-0" strokeWidth={2} />
-          <span className="truncate">{t("library")}</span>
-        </Link>
+        <MobileBackLink fallback={{ href: "/library", label: t("library") }} className="-ml-2" />
       ) : (
         <div ref={setLeading} className="contents" />
       )}
