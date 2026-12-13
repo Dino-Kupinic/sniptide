@@ -4,6 +4,7 @@ import { Badge } from "@sniptide/ui/components/badge"
 import { Button } from "@sniptide/ui/components/button"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { track, withAuthMarker } from "@/lib/analytics"
 import type { SocialProvider } from "@/lib/auth"
 import { authClient } from "@/lib/auth-client"

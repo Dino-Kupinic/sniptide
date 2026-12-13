@@ -1,5 +1,7 @@
 import path from "node:path"
+
 import { migrateDb } from "@workspace/db/migrate"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 

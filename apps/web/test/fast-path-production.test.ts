@@ -2,9 +2,11 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { EventEmitter } from "node:events"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { brotliDecompressSync } from "node:zlib"
+
 import { suspendAccount } from "@workspace/db/moderation"
 import { paste, pasteEvent, pasteViewDay } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { flushBufferedOnShutdown } from "@/instrumentation-node"
 import { beforeAccountDelete } from "@/lib/account-deletion"
 import { resetMeter } from "@/lib/api/meter"
@@ -25,6 +27,7 @@ import { readRawFile } from "@/lib/pastes/public-read"
 import { clearPasteReadCache, getCachedHtmlResponse, getCachedRaw } from "@/lib/pastes/read-cache"
 import { updatePaste } from "@/lib/pastes/store"
 import { resetRateLimitCache } from "@/lib/rate-limit"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { llmsIndex, markdownPath, pageMarkdown } from "./markdown"
 
 describe("page Markdown", () => {

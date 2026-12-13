@@ -1,4 +1,5 @@
 import { createI18nMiddleware } from "fumadocs-core/i18n/middleware"
+
 import { i18n } from "@/lib/i18n"
 
 // English pages have no language segment, so the proxy rewrites /mcp to /en/mcp, and /de/mcp is

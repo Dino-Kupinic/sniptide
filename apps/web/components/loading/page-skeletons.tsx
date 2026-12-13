@@ -1,6 +1,7 @@
 "use client"
 
 import { Skeleton } from "@sniptide/ui/components/skeleton"
+
 import { LoadingRegion } from "./region"
 
 function CodeSkeleton({ lines = 9 }: { lines?: number }) {

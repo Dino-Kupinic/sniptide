@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
+
 import type { Browser } from "@e2e-dev/web"
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 // Heights of the first two visible code rows and whether the code scrolls sideways, read from

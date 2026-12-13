@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
+
 import { hasFeature } from "@/lib/edition"
+
 import { isNewAccount } from "./indexing"
 import { getLanguage } from "./languages"
 

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
+
 import type { App, Screen } from "e2e"
 import { expect, secrets } from "e2e"
+
 import { test } from "./fixtures"
 
 async function draft(app: App, screen: Screen, title: string, content: string) {

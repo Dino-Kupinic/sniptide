@@ -1,16 +1,19 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { apiToken, collection, envVariable, paste, pasteFile } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { GET as getCollectionPastes } from "@/app/api/v1/collections/[slug]/pastes/route"
 import { DELETE as deleteEnv, GET as getEnv, PUT as putEnv } from "@/app/api/v1/env/[group]/route"
 import { GET as listEnv } from "@/app/api/v1/env/route"
 import { GET as me } from "@/app/api/v1/me/route"
 import { GET as getPaste, PUT as updatePaste } from "@/app/api/v1/pastes/[id]/route"
-import { POST as createPaste, GET as listPastes } from "@/app/api/v1/pastes/route"
+import { GET as listPastes, POST as createPaste } from "@/app/api/v1/pastes/route"
 import { flushMeter } from "@/lib/api/meter"
 import { createApiToken, deleteEnvGroup, revokeApiToken } from "@/lib/api/token-actions"
 import { authenticate, createToken, hashToken, listTokens } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // The token API under /api/v1 against a real Postgres: who a token reaches, what each scope

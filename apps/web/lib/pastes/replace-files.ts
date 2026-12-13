@@ -4,6 +4,7 @@ import type { Database } from "@workspace/db"
 import { allowedParent } from "@workspace/db/moderation"
 import { pasteFile } from "@workspace/db/schema"
 import { and, eq, inArray, sql } from "drizzle-orm"
+
 import type { InsertedFile } from "./insert"
 
 type PasteTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0]

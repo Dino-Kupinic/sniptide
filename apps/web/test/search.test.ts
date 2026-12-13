@@ -1,9 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, pasteFile } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET } from "@/app/api/search/route"
 import { getDb } from "@/lib/db"
 import { searchOwnPastes } from "@/lib/pastes/store"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // The ⌘K menu searches the viewer's own pastes the way search_snippets does: every word anywhere

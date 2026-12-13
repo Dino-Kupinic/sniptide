@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { apiToken, oauthClient, onboarding } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import {
   AGENT_CLIENTS,
@@ -21,6 +23,7 @@ import { canOnboard, shouldOnboard, shouldStartTour } from "@/lib/onboarding-ser
 import { changePreferences, readPreferences } from "@/lib/preference-store"
 import { defaultPreferences } from "@/lib/preferences"
 import { DAY } from "@/lib/time"
+
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

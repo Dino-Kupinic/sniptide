@@ -3,8 +3,10 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { formatNumber } from "@/lib/format"
 import type { AnalyticsReport, MetricId } from "@/lib/pastes/analytics"
+
 import { ViewsChart } from "./views-chart"
 
 function formatDelta(delta: number, locale: string) {
@@ -41,7 +43,6 @@ export function Overview({
           const active = kpi.id === selected
 
           return (
-            // biome-ignore lint/a11y/useSemanticElements: a tile that holds a number and a delta isn't a native radio input.
             <button
               key={kpi.id}
               type="button"

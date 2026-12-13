@@ -1,6 +1,7 @@
 import "server-only"
 
 import { randomBytes, randomUUID } from "node:crypto"
+
 import type { Database } from "@workspace/db"
 import { envInteger } from "@workspace/db/config"
 import {
@@ -18,6 +19,7 @@ import {
   user,
 } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { clearOwnerApiCache } from "@/lib/api/read-cache"
 import { invalidateTokenAuthCache } from "@/lib/api/tokens"
 import { getConfig } from "@/lib/config"
@@ -26,6 +28,7 @@ import { captureServerError } from "@/lib/error-tracking"
 import { insertPaste } from "@/lib/pastes/insert"
 import { clearPasteReadCache } from "@/lib/pastes/read-cache"
 import { DAY, HOUR, MINUTE } from "@/lib/time"
+
 import { DEMO_EMAIL, DEMO_NAME, DEMO_USER_ID, DEMO_USERNAME, demoPassword } from "./guest"
 import { DEMO_COLLECTIONS, DEMO_PASTES } from "./seed"
 

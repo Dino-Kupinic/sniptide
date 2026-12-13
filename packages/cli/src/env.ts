@@ -4,7 +4,9 @@ import { constants } from "node:fs"
 import { chmod, lstat, open, rename, rm } from "node:fs/promises"
 import { constants as os } from "node:os"
 import path from "node:path"
+
 import { parseDotenv as parse } from "@sniptide/contracts/dotenv"
+
 import type { Api } from "./api"
 import { record, string } from "./contract"
 import { CliError, isMissing } from "./errors"

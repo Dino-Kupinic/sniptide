@@ -1,4 +1,5 @@
 import { defineI18nUI } from "fumadocs-ui/i18n"
+
 import { i18n } from "./i18n"
 
 // Fumadocs' own interface text in each language, keyed by its English text and context. English

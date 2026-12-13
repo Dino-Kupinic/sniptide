@@ -2,16 +2,19 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+
 import { inspectModeration, transitionModeration } from "@workspace/db/moderation"
 import { collection } from "@workspace/db/schema"
+
 import { GET as collectionPastes } from "@/app/api/v1/collections/[slug]/pastes/route"
 import { DELETE as deleteEnv, GET as getEnv, PUT as putEnv } from "@/app/api/v1/env/[group]/route"
 import { GET as listEnv } from "@/app/api/v1/env/route"
 import { GET as me } from "@/app/api/v1/me/route"
 import { GET as getPaste } from "@/app/api/v1/pastes/[id]/route"
-import { POST as createPaste, GET as listPastes } from "@/app/api/v1/pastes/route"
+import { GET as listPastes, POST as createPaste } from "@/app/api/v1/pastes/route"
 import { createToken } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
+
 import { run } from "../../../packages/cli/src/cli"
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 

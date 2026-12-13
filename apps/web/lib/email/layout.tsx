@@ -2,6 +2,7 @@ import { button, EmailFooter, EmailFrame, Padded, small, text } from "@workspace
 import { fonts, light } from "@workspace/email/theme"
 import type { CSSProperties } from "react"
 import { Button, Heading, Hr, Img, Link, Section, Text } from "react-email"
+
 import type { EmailContent, Feature, Paragraph } from "./content"
 
 function Runs({ paragraph }: { paragraph: Paragraph }) {

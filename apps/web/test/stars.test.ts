@@ -1,10 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { toRows } from "@/lib/pastes/rows"
 import { sharePaste } from "@/lib/pastes/shares"
 import { navCounts, setStarred } from "@/lib/pastes/store"
+
 import {
   hasDatabase,
   resetDatabase,

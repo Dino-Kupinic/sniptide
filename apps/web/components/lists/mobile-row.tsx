@@ -1,6 +1,7 @@
 import { ChevronRightIcon } from "lucide-react"
 import Link from "next/link"
 import type * as React from "react"
+
 import { LanguageIcon } from "@/components/paste/language-icon"
 
 // One row of a phone list of pastes, like an iOS table row: the language logo on a tile, the title

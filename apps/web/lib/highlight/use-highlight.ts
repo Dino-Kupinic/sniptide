@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
+
 import { detectLanguage } from "@/lib/pastes/languages"
+
 import { isLargeEditorContent } from "./editor-limits"
 import { grammarFor } from "./grammars"
 import type { HighlightedLines } from "./types"

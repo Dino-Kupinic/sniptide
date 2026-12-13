@@ -1,9 +1,11 @@
 import "server-only"
 
 import { cookies } from "next/headers"
+
 import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { getRequestOrigin } from "@/lib/site"
+
 import { finishAuthorization, STATE_COOKIE } from "./oauth"
 import { getProvider } from "./providers"
 import { saveConnection } from "./store"

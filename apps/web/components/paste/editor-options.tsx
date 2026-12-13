@@ -16,6 +16,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { CheckIcon, CircleHelpIcon, EyeIcon, EyeOffIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { useSiteHost } from "@/components/site-host"
 import type { Collection } from "@/lib/collections/types"
 import { checkSlug } from "@/lib/pastes/actions"

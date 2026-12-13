@@ -1,6 +1,7 @@
 import "server-only"
 
 import { type SQL, sql } from "drizzle-orm"
+
 import { DAY } from "@/lib/time"
 
 // SQL for turning paste_event rows into the shapes the rollup tables store, so the rollup job

@@ -12,9 +12,10 @@ import {
 import { Spinner } from "@sniptide/ui/components/spinner"
 import { cn } from "@sniptide/ui/lib/utils"
 import { DownloadIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { type AnalyticsRange, DEFAULT_RANGE } from "@/lib/pastes/analytics"
 
 const ALL = "all"

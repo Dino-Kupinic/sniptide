@@ -1,6 +1,7 @@
 // Account identifiers stay in this database. Instance reports export aggregate counts only.
 import { sql } from "drizzle-orm"
 import { bigint, boolean, index, integer, pgTable, primaryKey, text } from "drizzle-orm/pg-core"
+
 import { user } from "./auth"
 
 export const accountActivityDay = pgTable(

@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises"
+
 import { publishExactArtifact } from "./package-releases.mjs"
 
 if (process.env.GITHUB_ACTIONS !== "true" || !/^[a-f0-9]{40}$/.test(process.env.RELEASE_SHA ?? ""))

@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client"
+
 import { App } from "./app"
 
 // The popup follows the system theme, like the app does by default.

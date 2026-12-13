@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test"
+
 import { type CaptureInput, type SniptideClient, SniptideError } from "@sniptide/sdk"
+
 import {
   DEFAULT_OPTIONS,
   rememberedOptions,
-  ShareOptionsError,
   share,
+  ShareOptionsError,
   summarize,
 } from "../src/lib/share"
 

@@ -1,10 +1,12 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { cleanLayout, cleanWidgetSizes } from "@/lib/dashboard/widgets"
 import { locales } from "@/lib/i18n/config"
 import type { NotificationKind } from "@/lib/notifications/types"
 import { EXPIRIES, VISIBILITIES } from "@/lib/pastes/types"
+
 import { defaultPreferences, EMAIL_DEFAULTS_VERSION, type Preferences } from "./preferences"
 
 const channels = z

@@ -3,6 +3,7 @@ import "server-only"
 import { envInteger } from "@workspace/db/config"
 import { winbackEmail as winbackLog } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { winbackEmail } from "@/lib/email/content"
@@ -10,6 +11,7 @@ import { renderEmail } from "@/lib/email/render"
 import { createMailSender } from "@/lib/mail"
 import { createUnsubscribeToken } from "@/lib/notifications/unsubscribe"
 import { parsePreferences } from "@/lib/preferences-schema"
+
 import {
   DORMANT_AFTER,
   EARLY_UNTIL,
@@ -155,7 +157,7 @@ export async function deliverWinbackEmails(now = new Date()) {
         }
       }
       if (rows.length < PAGE) break
-      after = rows[rows.length - 1]?.id ?? after
+      after = rows.at(-1)?.id ?? after
     }
   } finally {
     sender.close()

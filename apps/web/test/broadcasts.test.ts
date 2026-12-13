@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { account, broadcastSubscription, user } from "@workspace/db/schema"
 import {
@@ -9,6 +10,7 @@ import {
   syncContact,
 } from "@workspace/email/resend"
 import { eq } from "drizzle-orm"
+
 import { backfillSegment } from "@/lib/broadcasts/backfill"
 import {
   afterAccountUpdate,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/broadcasts/subscription"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase, seedUser } from "./harness"
 
 type Call = { method: string; url: string; body?: unknown }

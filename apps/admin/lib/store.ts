@@ -1,9 +1,11 @@
 import "server-only"
 
 import { randomUUID } from "node:crypto"
+
 import { broadcast, broadcastSubscription } from "@workspace/db/schema"
 import { createResendClient, type ResendClient, ResendError } from "@workspace/email/resend"
 import { and, arrayContains, count, desc, eq, isNull } from "drizzle-orm"
+
 import {
   type BroadcastContent,
   type EmailDetails,

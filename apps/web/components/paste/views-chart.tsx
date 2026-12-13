@@ -1,4 +1,5 @@
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { DitherBar } from "@/components/charts/dither-bar"
 
 // Dithered bar sparkline with today in pink.

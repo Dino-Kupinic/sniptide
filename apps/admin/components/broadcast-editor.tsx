@@ -26,6 +26,7 @@ import {
   useState,
   useTransition,
 } from "react"
+
 import { BackLink } from "@/components/back-link"
 import { PageHeader } from "@/components/page-header"
 import {
@@ -272,9 +273,7 @@ export function BroadcastEditor({
     const position = (
       document as Document & { caretPositionFromPoint?: (x: number, y: number) => unknown }
     ).caretPositionFromPoint?.(event.clientX, event.clientY) as
-      | { offsetNode: Node; offset: number }
-      | null
-      | undefined
+      { offsetNode: Node; offset: number } | null | undefined
     if (position?.offsetNode === area) area.setSelectionRange(position.offset, position.offset)
     void addImages(files)
   }

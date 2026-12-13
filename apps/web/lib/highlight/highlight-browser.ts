@@ -1,5 +1,6 @@
 import { highlightMarkdown, isMarkdownLanguage } from "@/lib/markdown/parse"
 import { detectLanguage } from "@/lib/pastes/languages"
+
 import { isLargeEditorContent } from "./editor-limits"
 import { grammarFor } from "./grammars"
 import { loadGrammar, tokenize } from "./shiki"

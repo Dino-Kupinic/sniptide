@@ -2,14 +2,16 @@
 
 import { TooltipProvider } from "@sniptide/ui/components/tooltip"
 import { cn } from "@sniptide/ui/lib/utils"
-import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
+
 import { CommandMenuProvider } from "@/components/command-menu/command-menu"
 import { TourProvider } from "@/components/onboarding/tour"
 import { ShortcutsProvider } from "@/components/shortcuts/shortcuts-help"
 import { matchesCombo, shortcut } from "@/lib/shortcuts"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { LiveUpdates } from "./live-updates"
 import { MobileTopBar } from "./mobile-top-bar"
 import { hasPageTopBar, mobileChrome } from "./nav-config"
@@ -21,9 +23,9 @@ import {
   type SectionId,
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MIN_WIDTH,
+  sidebarMaxWidth,
   type SidebarShape,
   type SidebarState,
-  sidebarMaxWidth,
   writeSidebarState,
 } from "./sidebar-state"
 import { createStore, type Store, useStore } from "./store"
@@ -365,7 +367,6 @@ function ResizeHandle({
   }
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a focusable separator is the ARIA pattern for a resize handle; <hr> can't take focus or pointer events.
     <div
       role="separator"
       aria-orientation="vertical"

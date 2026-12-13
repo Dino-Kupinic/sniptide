@@ -9,6 +9,7 @@ import {
   topicSubscriptions,
 } from "@workspace/email/topics"
 import { and, eq, isNull } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 

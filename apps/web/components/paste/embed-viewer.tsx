@@ -4,12 +4,14 @@ import { LogoMark } from "@sniptide/ui/components/logo"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { cn } from "@sniptide/ui/lib/utils"
 import { BookOpenIcon, CodeIcon, CopyIcon } from "lucide-react"
-import dynamic from "next/dynamic"
 import { useTranslations } from "next-intl"
+import dynamic from "next/dynamic"
 import * as React from "react"
+
 import { navigateTabs } from "@/components/tab-navigation"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { isMarkdownLanguage } from "@/lib/markdown/language"
+
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
 import { LanguageIconImage } from "./language-icon-image"
@@ -84,7 +86,7 @@ export function EmbedViewer({
         <a
           href={url}
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           title={title}
           className="min-w-0 flex-1 truncate text-sm font-medium outline-none hover:underline focus-visible:underline"
         >
@@ -114,7 +116,7 @@ export function EmbedViewer({
         <a
           href={url}
           target="_blank"
-          rel="noopener"
+          rel="noopener noreferrer"
           aria-label={t("openOnSniptide")}
           className={panelToolClass}
         >

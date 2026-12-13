@@ -7,6 +7,7 @@ import { Sheet, SheetBody, SheetContent, SheetHeader } from "@sniptide/ui/compon
 import { MailIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { SocialButtons } from "@/components/auth/social-buttons"
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { useIsDesktop } from "@/components/shell/use-media-query"

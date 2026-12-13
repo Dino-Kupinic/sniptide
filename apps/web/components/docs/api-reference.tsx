@@ -1,8 +1,8 @@
 "use client"
 
 import "@scalar/api-reference-react/style.css"
-import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
+import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 
 // Loaded client-side only so Scalar's multi-megabyte viewer stays out of server SSR chunks.

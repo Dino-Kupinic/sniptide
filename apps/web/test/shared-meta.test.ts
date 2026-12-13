@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { readSharedMeta } from "@/lib/pastes/store"
+
 import {
   hasDatabase,
   pasteRow,

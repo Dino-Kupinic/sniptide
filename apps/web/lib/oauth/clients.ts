@@ -1,9 +1,11 @@
 import "server-only"
 
 import { randomBytes } from "node:crypto"
+
 import { oauthClient } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
+
 import { getDb } from "@/lib/db"
 
 // Clients register themselves (RFC 7591), the way MCP clients such as Claude and Cursor expect.

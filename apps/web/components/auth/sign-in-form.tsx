@@ -3,13 +3,15 @@
 import { Button } from "@sniptide/ui/components/button"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { track } from "@/lib/analytics"
 import type { SocialProvider } from "@/lib/auth"
 import { authClient } from "@/lib/auth-client"
+
 import { authInputClass, authSubmitClass, FormError, inlineLinkClass, SwitchPrompt } from "./fields"
 import { PasswordInput } from "./password-input"
 import { EmailDivider, rememberSignInMethod, SocialButtons } from "./social-buttons"

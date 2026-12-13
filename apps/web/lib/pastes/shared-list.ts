@@ -2,14 +2,16 @@ import "server-only"
 
 import type { Database } from "@workspace/db"
 import { allowedParent } from "@workspace/db/moderation"
-import { pasteShare, paste as pasteTable, user } from "@workspace/db/schema"
+import { paste as pasteTable, pasteShare, user } from "@workspace/db/schema"
 import { and, asc, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
+
 import { PASTE_PAGE_SIZE } from "./list-query"
 import { firstLanguageSql } from "./list-seek"
 import { pasteAuthor } from "./shared-access"
-import { type SharedListQuery, sharedDirection } from "./shared-list-query"
+import { sharedDirection, type SharedListQuery } from "./shared-list-query"
 import { sharedWithWhere } from "./shares"
 import { summarizePastes } from "./store"
 import type { Person } from "./types"

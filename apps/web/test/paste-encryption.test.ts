@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test"
+
 import {
   DecryptionError,
   decryptPayload,
   ENCRYPTION_SCHEME,
-  ENVELOPE_PATTERN,
   encryptPayload,
+  ENVELOPE_PATTERN,
   fromBase64Url,
   generateKey,
   KEY_ID_PATTERN,

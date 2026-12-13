@@ -1,9 +1,12 @@
 import { afterAll, beforeEach, expect, test } from "bun:test"
+
 import { apiToken, apiTokenUsageDay, oauthClient } from "@workspace/db/schema"
+
 import { getConnectedAgents } from "@/lib/agent-actions"
 import { AGENT_ACTIVITY_DAYS, agentActivity, listConnectedAgents } from "@/lib/agents"
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
+
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const testDb = hasDatabase ? test : test.skip

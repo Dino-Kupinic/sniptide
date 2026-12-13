@@ -1,6 +1,7 @@
-import { notFound, redirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import { notFound, redirect } from "next/navigation"
+
 import { CodeBlock } from "@/components/paste/code-block"
 import { MarkdownBlock } from "@/components/paste/markdown-block"
 import { PrintToolbar } from "@/components/paste/print-toolbar"

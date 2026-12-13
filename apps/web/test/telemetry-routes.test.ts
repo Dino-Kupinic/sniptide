@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { requestLogMode, routeName } from "@/lib/telemetry"
 
 test("names token API and MCP routes without ids, slugs or query strings", () => {

@@ -2,6 +2,7 @@ import "server-only"
 
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, eq, gt, gte, isNotNull, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
+
 import { decodeCursor, encodeCursor } from "./cursor"
 import type { PasteListQuery } from "./list-query"
 
@@ -87,8 +88,7 @@ export function buildSeekWhere(options: {
 
 export function encodeListToken(options: {
   row:
-    | { id: string; views: number; cursorTitle: string; cursorTimestamp: string | null }
-    | undefined
+    { id: string; views: number; cursorTitle: string; cursorTimestamp: string | null } | undefined
   sort: ListSort
   direction: "before" | "after"
   page: number

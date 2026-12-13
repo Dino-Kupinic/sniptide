@@ -4,6 +4,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import Link from "fumadocs-core/link"
 import { useI18n } from "fumadocs-ui/contexts/i18n"
 import { type HTMLAttributes, type ReactNode, useId } from "react"
+
 import { localePath } from "@/lib/i18n"
 
 // Illustrated entry points for an overview: a line drawing in the link blue on a dashed grid,

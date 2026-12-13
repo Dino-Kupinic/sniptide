@@ -28,11 +28,12 @@ import {
   SunIcon,
   UserIcon,
 } from "lucide-react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { useTour } from "@/components/onboarding/tour"
 import { useResourceLinks } from "@/components/shell/resource-links"
 import { useSupport } from "@/components/shell/support"

@@ -5,12 +5,13 @@ import { FormError } from "@sniptide/ui/components/form-error"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { z } from "zod"
-import { ENVIRONMENTS, type Environment, SecretRequestError, useSecretRequest } from "./client"
+
+import { type Environment, ENVIRONMENTS, SecretRequestError, useSecretRequest } from "./client"
 import { type DraftRow, draftRow, filledRows, VariableRows } from "./variable-rows"
 
 // The new group form: a name, the project and environment it belongs to, and its first variables.

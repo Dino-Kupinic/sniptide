@@ -44,10 +44,13 @@ export async function packRelease(product, output, options = {}) {
     options.commit ??
     execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim()
   if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error("Invalid release source commit")
-  const allowed = [...(spec.bundled ?? []), ...(spec.external ?? [])].sort()
+  const allowed = [...(spec.bundled ?? []), ...(spec.external ?? [])].sort((a, b) =>
+    a.localeCompare(b),
+  )
   if (
     spec.bin &&
-    JSON.stringify(Object.keys(pkg.dependencies ?? {}).sort()) !== JSON.stringify(allowed)
+    JSON.stringify(Object.keys(pkg.dependencies ?? {}).sort((a, b) => a.localeCompare(b))) !==
+      JSON.stringify(allowed)
   )
     throw new Error(
       `${pkg.name} runtime dependencies must be accounted for in the release inventory`,

@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation"
 import { getLocale, getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
+
 import { Dashboard } from "@/components/dashboard/dashboard"
 import { listConnectedAgents } from "@/lib/agents"
 import { requireSession } from "@/lib/auth"

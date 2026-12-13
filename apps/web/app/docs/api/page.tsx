@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+
 import { ApiReference } from "@/components/docs/api-reference"
 
 export const metadata: Metadata = {

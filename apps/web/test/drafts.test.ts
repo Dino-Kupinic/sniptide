@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { indexedDbDrafts, memoryDrafts } from "@/lib/autosave/drafts"
 
 const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB")

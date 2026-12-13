@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { currentViewer } from "@/components/not-found/current-viewer"
 import { ShareNotFound } from "@/components/not-found/share-not-found"
 import { PublicHeader } from "@/components/public-header"

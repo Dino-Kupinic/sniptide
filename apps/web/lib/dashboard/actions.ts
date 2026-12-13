@@ -1,9 +1,11 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+
 import { getSession } from "@/lib/auth"
 import { actionError } from "@/lib/i18n/action-errors"
 import { changePreferences } from "@/lib/preference-store"
+
 import { cleanLayout, cleanWidgetSizes, WIDGETS } from "./widgets"
 
 type Result = { ok: true } | { ok: false; error: string }

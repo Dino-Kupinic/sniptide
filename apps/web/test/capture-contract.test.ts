@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
+
 import { apiReplacementSchema } from "@sniptide/contracts"
+
 import { captureSchema } from "@/lib/api/pastes"
 
 const minimal = { title: " example ", files: [{ name: " x.ts ", content: "" }] }

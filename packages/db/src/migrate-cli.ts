@@ -1,5 +1,5 @@
-import "dotenv/config"
 import path from "node:path"
+
 import { createDb } from "./index"
 import { migrateDb } from "./migrate"
 

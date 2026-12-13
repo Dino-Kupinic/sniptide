@@ -1,9 +1,10 @@
 import { Button } from "@sniptide/ui/components/button"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ChevronLeftIcon, ClockIcon, CopyIcon, PencilIcon } from "lucide-react"
+import { getLocale, getTranslations } from "next-intl/server"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { getLocale, getTranslations } from "next-intl/server"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import {
   GroupedCanvas,

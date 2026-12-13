@@ -1,6 +1,8 @@
 import path from "node:path"
+
 import type { NextConfig } from "next"
 import createNextIntlPlugin from "next-intl/plugin"
+
 import { PASTE_REQUEST_BYTES } from "./lib/request-body"
 
 const isDev = process.env.NODE_ENV === "development"

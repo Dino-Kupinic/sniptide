@@ -1,7 +1,9 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
+
 import type { ExportDestination, ExportPaste, Failure, IntegrationProvider } from "./types"
 
 // Slack: sending a paste to a channel. The connection installs Sniptide's app in one workspace

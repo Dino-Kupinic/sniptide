@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
+
 import { PgDialect } from "drizzle-orm/pg-core"
+
 import { lineAround, matchesQuery } from "@/lib/pastes/search"
 
 // A file check without `offset 0` lets PostgreSQL answer it with one scan of every account's

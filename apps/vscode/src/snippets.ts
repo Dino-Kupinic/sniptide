@@ -1,5 +1,6 @@
 import type { Collection, Paste, PasteSummary } from "@sniptide/sdk"
 import * as vscode from "vscode"
+
 import type { Auth } from "./auth"
 import { describe } from "./errors"
 import { messages } from "./lib/messages"

@@ -4,6 +4,7 @@ import { render } from "@react-email/render"
 import { EmailFrame, Padded, small, text } from "@workspace/email/frame"
 import { fonts, light } from "@workspace/email/theme"
 import { Heading, Text } from "react-email"
+
 import { type AccountRow, highestShare, listAccountUsage, NEAR_LIMIT, nearLimit } from "./accounts"
 import { getConfig } from "./config"
 import { formatBytes, percent } from "./format"

@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { getCapture, updateCapture } from "@/lib/api/pastes"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

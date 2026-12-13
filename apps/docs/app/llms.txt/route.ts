@@ -1,4 +1,5 @@
 import type { Node } from "fumadocs-core/page-tree"
+
 import { i18n } from "@/lib/i18n"
 import { type IndexSection, llmsIndex } from "@/lib/markdown"
 import { siteDescription, siteName } from "@/lib/site"

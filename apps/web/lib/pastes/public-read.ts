@@ -1,13 +1,15 @@
 import "server-only"
 
 import { allowedPaste } from "@workspace/db/moderation"
-import { pasteFile, pasteShare, paste as pasteTable, pasteVisit, user } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile, pasteShare, pasteVisit, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { headers as requestHeaders } from "next/headers"
 import { cache } from "react"
+
 import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
 import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
+
 import { recordPasteEvent } from "./events"
 import { isHumanVisit } from "./hit"
 import { isLive, liveWhere, openToAnyone } from "./lifecycle"

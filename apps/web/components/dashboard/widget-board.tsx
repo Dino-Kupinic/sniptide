@@ -15,6 +15,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { GripVerticalIcon, LayoutTemplateIcon, PlusIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { showUndo } from "@/components/undo-toast"
 import type { ConnectedAgent } from "@/lib/agents"
 import { track } from "@/lib/analytics"
@@ -22,16 +23,17 @@ import { saveDashboardLayout } from "@/lib/dashboard/actions"
 import {
   availableLayout,
   TEMPLATE_IDS,
-  TEMPLATES,
   type TemplateId,
-  WIDGETS,
+  TEMPLATES,
   type WidgetId,
+  WIDGETS,
   type WidgetSize,
-  type WidgetSizes,
   widgetSize,
+  type WidgetSizes,
 } from "@/lib/dashboard/widgets"
 import { runAction } from "@/lib/feedback"
 import type { TemplateSummary } from "@/lib/pastes/templates"
+
 import { AgentArea } from "./agent-area"
 import { TemplatesGrid } from "./templates-widget"
 import {

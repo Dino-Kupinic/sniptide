@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   decryptPayload,
   ENCRYPTED_FILE_NAME,
@@ -7,6 +8,7 @@ import {
   keyIdOf,
 } from "@sniptide/contracts/encryption"
 import { pasteFile, pasteRevision } from "@workspace/db/schema"
+
 import { GET as preview } from "@/app/[slug]/preview/route"
 import { GET as raw } from "@/app/[slug]/raw/route"
 import { POST as reveal } from "@/app/[slug]/reveal/route"
@@ -38,6 +40,7 @@ import {
   updateSharing,
 } from "@/lib/pastes/store"
 import type { PasteInput } from "@/lib/pastes/types"
+
 import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
 // What the server does with a paste it can't read. The browser produced the envelope; these

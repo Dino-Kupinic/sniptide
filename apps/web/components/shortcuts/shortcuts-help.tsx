@@ -9,11 +9,13 @@ import {
 } from "@sniptide/ui/components/dialog"
 import { Kbd } from "@sniptide/ui/components/kbd"
 import { XIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { shouldIgnoreSingleKey } from "@/lib/keyboard"
 import { isPlainKey, SHORTCUT_GROUPS, SHORTCUTS } from "@/lib/shortcuts"
+
 import { ShortcutKeys } from "./shortcut-keys"
 
 const shortcutMessages = {

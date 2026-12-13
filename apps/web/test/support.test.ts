@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import type Anthropic from "@anthropic-ai/sdk"
 import type OpenAI from "openai"
+
 import { getConfig } from "@/lib/config"
 import { answer, conversationSchema, refusalFallback, transcript } from "@/lib/support/assistant"
 import { docsText, loadDocs, pageUrl, parsePage } from "@/lib/support/docs"
@@ -11,8 +13,8 @@ import {
   githubDraftUrl,
   isHostedInstance,
   MAX_QUESTION_LENGTH,
-  type ReportContext,
   redactUrl,
+  type ReportContext,
   reportMarkdown,
   reportTitle,
   routePattern,

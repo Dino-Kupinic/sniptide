@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+
 import { integrationConnection } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as githubCallback } from "@/app/api/auth/callback/github/integration/route"
 import { GET as callback } from "@/app/api/integrations/[provider]/callback/route"
 import { getDb } from "@/lib/db"
@@ -13,6 +15,7 @@ import { STATE_COOKIE } from "@/lib/integrations/oauth"
 import { accessToken, listIntegrations, saveConnection } from "@/lib/integrations/store"
 import { previewImport } from "@/lib/pastes/actions"
 import { seal, unseal } from "@/lib/sealed"
+
 import { hasDatabase, request, resetDatabase, seedUser, signInAs } from "./harness"
 
 // Connecting an external account, using it to import, and disconnecting it. GitHub is the

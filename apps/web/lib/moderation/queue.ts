@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createHash } from "node:crypto"
+
 import type { Database } from "@workspace/db"
 import {
   abuseReport,
@@ -11,11 +12,13 @@ import {
   type ScreeningResult,
 } from "@workspace/db/schema"
 import { and, asc, eq, lte, sql } from "drizzle-orm"
+
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { MINUTE } from "@/lib/time"
+
 import { screeningInput } from "./content"
 import { actionOf, decide, type Finding, POLICY_VERSION } from "./policy"
 import {
@@ -147,7 +150,7 @@ async function checkText(config: ModerationConfig, fetcher: Fetcher, chunks: str
       failure = error
     }
   }
-  if (failure) throw failure
+  if (failure) throw failure instanceof Error ? failure : new Error(String(failure))
   return null
 }
 

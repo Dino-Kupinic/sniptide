@@ -1,6 +1,7 @@
 import "server-only"
 
 import { cookies, headers } from "next/headers"
+
 import { defaultLocale, type Locale, localeCookie, resolveLocale } from "@/lib/i18n/config"
 
 function cookieValue(header: string | null, name: string) {

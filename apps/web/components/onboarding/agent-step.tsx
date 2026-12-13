@@ -7,10 +7,12 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowLeftIcon, GlobeIcon, PlugIcon, SquareSlashIcon, TerminalIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CopyButton } from "@/components/paste/copy-button"
 import { track } from "@/lib/analytics"
 import { AGENT_CLIENTS, type AgentClient, agentSetup } from "@/lib/onboarding"
 import { getAgentConnection } from "@/lib/onboarding-actions"
+
 import { AgentLogo, CursorLogo, GrokBotLogo } from "./agent-logos"
 
 // How often the step asks whether an agent has connected, and for how long.

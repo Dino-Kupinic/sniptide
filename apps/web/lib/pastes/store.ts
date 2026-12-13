@@ -1,11 +1,6 @@
 import "server-only"
 
-export {
-  getComparisonRevisions,
-  getPaste,
-  getPasteMeta,
-  summarizePastes,
-} from "./app-read"
+export { getComparisonRevisions, getPaste, getPasteMeta, summarizePastes } from "./app-read"
 export { PasteBudgetError } from "./budget"
 export { PasteCollectionError } from "./mutations"
 export {
@@ -36,11 +31,7 @@ export {
   recordCopy,
 } from "./public-read"
 export { TRASH_DAYS } from "./purge"
-export {
-  readSharedPaste,
-  readSharedRoute,
-  revealSharedPaste,
-} from "./shared-read"
+export { readSharedPaste, readSharedRoute, revealSharedPaste } from "./shared-read"
 export {
   isStarred,
   navCounts,

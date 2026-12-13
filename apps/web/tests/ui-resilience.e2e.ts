@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("production hides the UI stress fixtures", async ({ app }) => {

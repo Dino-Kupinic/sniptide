@@ -1,11 +1,13 @@
 import { ClockIcon, EyeIcon, FlameIcon, LockIcon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import type * as React from "react"
+
 import { UserAvatar } from "@/components/people/user-avatar"
 import { byteLength, formatBytes, lineCount, timeAgo, timeUntil } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { getLanguage } from "@/lib/pastes/languages"
 import { profilePath } from "@/lib/profile-path"
+
 import { ActiveFileProvider, FileViewer } from "./file-viewer"
 import { LanguageLabel } from "./language-icon"
 import { ShareActions } from "./share-actions"

@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 for (const width of [1280, 390]) {

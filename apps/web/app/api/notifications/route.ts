@@ -1,4 +1,5 @@
 import { getLocale } from "next-intl/server"
+
 import { listNotifications } from "@/lib/notifications/store"
 
 export const dynamic = "force-dynamic"

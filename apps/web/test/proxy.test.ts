@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
+
 import { NextRequest } from "next/server"
+
 import { proxy } from "@/proxy"
 
 test("rejects multipart page posts without a Next-Action header", () => {

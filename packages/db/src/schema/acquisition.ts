@@ -2,6 +2,7 @@
 // use it for. One row per account, kept so each launch channel can be measured against the agents
 // it brings in. Both answers are optional. The row also records that the account saw the app tour.
 import { pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
 import { user } from "./auth"
 
 export const onboarding = pgTable("onboarding", {

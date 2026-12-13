@@ -4,6 +4,7 @@ import { allowedPaste } from "@workspace/db/moderation"
 import { accountUsage, paste, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { cache } from "react"
+
 import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"

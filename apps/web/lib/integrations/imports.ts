@@ -2,6 +2,7 @@ import "server-only"
 
 import { getConfig } from "@/lib/config"
 import { byteLength, formatLimit } from "@/lib/format"
+
 import { getProvider } from "./providers"
 import { accessToken, removeConnection } from "./store"
 import type { Failure, ImportFile, ImportItem, ImportSource, ImportSummary } from "./types"
@@ -112,8 +113,7 @@ async function fetchRaw(url: string, limit: number, budget: DownloadBudget) {
 }
 
 export type ImportedFiles =
-  | { ok: true; files: { name: string; content: string }[] }
-  | { ok: false; error: string }
+  { ok: true; files: { name: string; content: string }[] } | { ok: false; error: string }
 
 // The text of the named files, fetching the ones the provider didn't send inline. Refuses names
 // the item no longer has and files that can't be imported.

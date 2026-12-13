@@ -2,6 +2,7 @@
 
 import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { useTranslations } from "next-intl"
+
 import { PageHeader } from "@/components/page-header"
 
 // The catalog before its templates arrive: the title and intro as they are, the filter and search

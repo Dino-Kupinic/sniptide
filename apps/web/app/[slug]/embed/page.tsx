@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
+import { notFound } from "next/navigation"
+
 import { EmbedViewer } from "@/components/paste/embed-viewer"
 import { highlightFilesRuns } from "@/lib/highlight/highlight"
 import { markShareResponseCacheable } from "@/lib/http-fast-path-shared"

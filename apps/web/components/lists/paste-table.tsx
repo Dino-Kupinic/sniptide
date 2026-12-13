@@ -22,8 +22,9 @@ import {
   StarIcon,
   TerminalIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
+
 import { AgentLogo } from "@/components/onboarding/agent-logos"
 import { usePasteExpired } from "@/components/paste/expiry-status"
 import { LanguageLabel } from "@/components/paste/language-icon"
@@ -34,6 +35,7 @@ import { getLanguage } from "@/lib/pastes/languages"
 import type { PasteSort, SortDirection } from "@/lib/pastes/list-query"
 import type { PasteRow } from "@/lib/pastes/rows"
 import { profilePath } from "@/lib/profile-path"
+
 import { SkeletonTableRows } from "./list-skeleton"
 import { MobileRow } from "./mobile-row"
 import { RowMenu } from "./row-menu"

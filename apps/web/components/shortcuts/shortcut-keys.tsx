@@ -4,7 +4,8 @@ import { Kbd } from "@sniptide/ui/components/kbd"
 import { cn } from "@sniptide/ui/lib/utils"
 import { useTranslations } from "next-intl"
 import * as React from "react"
-import { detectMac, formatShortcut, type ShortcutId, shortcut } from "@/lib/shortcuts"
+
+import { detectMac, formatShortcut, shortcut, type ShortcutId } from "@/lib/shortcuts"
 
 function subscribe() {
   return () => {}

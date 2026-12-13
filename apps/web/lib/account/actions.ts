@@ -6,9 +6,11 @@ import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { z } from "zod"
+
 import { getAuth, getSession, isDemoMode, isEmailAvailable } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import { actionError } from "@/lib/i18n/action-errors"
+
 import { hasPassword, linkedAccountId, sessionToken } from "./store"
 
 type Result = { ok: true } | { ok: false; error: string }

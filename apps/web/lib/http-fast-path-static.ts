@@ -4,7 +4,7 @@ import { createHash } from "node:crypto"
 import type * as fsTypes from "node:fs"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import path from "node:path"
-import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib"
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib"
 
 function getRuntimeFs(): typeof fsTypes | null {
   const getter = (process as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule
@@ -181,7 +181,7 @@ function loadStaticAsset(pathname: string, rootDir: string): CachedStaticAsset |
   if (!mime) return null
   const fs = getRuntimeFs()
   if (!fs) return null
-  let size = 0
+  let size: number
   try {
     const stat = fs.statSync(fullPath)
     if (!stat.isFile() || stat.size > MAX_STATIC_FILE_BYTES) return null

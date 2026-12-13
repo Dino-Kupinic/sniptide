@@ -3,6 +3,7 @@
 import { Label } from "@sniptide/ui/components/label"
 import { cn } from "@sniptide/ui/lib/utils"
 import { useTranslations } from "next-intl"
+
 import { PasswordInput } from "./password-input"
 import { passwordStrength } from "./password-strength"
 

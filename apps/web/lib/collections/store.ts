@@ -2,20 +2,21 @@ import "server-only"
 
 import type { Database } from "@workspace/db"
 import { allowedPaste } from "@workspace/db/moderation"
-
 import { collection as collectionTable, paste as pasteTable, user } from "@workspace/db/schema"
 import { and, eq, inArray, isNull, max, sql } from "drizzle-orm"
 import { cache } from "react"
+
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import { lockAccount } from "@/lib/pastes/budget"
+
 import {
   type Collection,
   type CollectionIcon,
   defaultHue,
-  HUES,
   type Hue,
+  HUES,
   ICONS,
   MAX_COLLECTIONS,
 } from "./types"

@@ -12,10 +12,11 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import {
@@ -23,9 +24,9 @@ import {
   GroupedLinkRow,
   GroupedList,
   GroupedRowBody,
-  GroupedRowIcon,
   groupedRowBodyClass,
   groupedRowClass,
+  GroupedRowIcon,
 } from "@/components/lists/grouped-list"
 import { ImportGistSheet } from "@/components/lists/import-gist"
 import { ListHeader } from "@/components/lists/toolbar"

@@ -7,12 +7,14 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { isValidUsername, USERNAME_PATTERN } from "@workspace/auth/username"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { AutosaveStatus } from "@/components/autosave-status"
 import { UserAvatar } from "@/components/people/user-avatar"
 import { useSiteHost } from "@/components/site-host"
 import { authClient } from "@/lib/auth-client"
 import { useAutosave } from "@/lib/autosave/use-autosave"
 import { updateAvatar, updateProfile } from "@/lib/settings-actions"
+
 import { SaveStatus, SettingsSection } from "./section"
 
 export interface ProfileState {

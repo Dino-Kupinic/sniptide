@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test"
+
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+
 import { HighlightedTextarea } from "@/components/paste/highlighted-textarea"
 import {
   EDITOR_MAX_LENGTH,

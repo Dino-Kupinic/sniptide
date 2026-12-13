@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, pasteFile, pasteShare, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { restoreCollection } from "@/lib/collections/actions"
 import { getDb } from "@/lib/db"
 import {
@@ -10,6 +12,7 @@ import {
   restorePaste,
   revealSharedPaste,
 } from "@/lib/pastes/store"
+
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // Rules the code relies on without stating them. Each test is the counterexample that broke one,

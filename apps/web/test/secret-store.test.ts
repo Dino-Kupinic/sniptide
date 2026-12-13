@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { envGroup, envShare, envVariable } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { POST as sharedReveal } from "@/app/secret-share/[token]/reveal/route"
 import { POST as manage } from "@/app/secrets/manage/route"
 import { getDb } from "@/lib/db"
@@ -16,6 +18,7 @@ import {
   saveSecret,
   secretDetail,
 } from "@/lib/env/web-store"
+
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 process.env.ENV_SECRETS_KEY = "fake-wrk110-encryption-key-for-tests-only"

@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from "lucide-react"
-import Link from "next/link"
 import { getLocale, getTranslations } from "next-intl/server"
+import Link from "next/link"
+
 import { AnalyticsControls } from "@/components/analytics-page/controls"
 import { Overview } from "@/components/analytics-page/overview"
 import {

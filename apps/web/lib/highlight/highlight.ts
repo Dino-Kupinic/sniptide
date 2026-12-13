@@ -1,12 +1,15 @@
 import "server-only"
 import { createHash } from "node:crypto"
+
 import { envInteger } from "@workspace/db/config"
 import { highlightCache } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { highlightMarkdown, isMarkdownLanguage } from "@/lib/markdown/parse"
 import type { PasteFile } from "@/lib/pastes/types"
 import { observe, recordMetric } from "@/lib/telemetry"
+
 import { editorLineCount } from "./editor-limits"
 import { grammarFor } from "./grammars"
 import { loadGrammar, tokenize } from "./shiki"

@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { NotFoundButton } from "./not-found-button"
 import { Pixel404 } from "./pixel-404"
 import { SwitchAccount } from "./switch-account"

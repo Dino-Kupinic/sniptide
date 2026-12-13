@@ -1,9 +1,10 @@
 import "@/components/loading/loading.css"
 import "@/components/onboarding/tour.css"
-import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+
 import { LoadingProvider } from "@/components/loading/provider"
 import { GuestShell } from "@/components/shell/guest-shell"
 import { parseSidebarState, SIDEBAR_COOKIE } from "@/components/shell/sidebar-state"

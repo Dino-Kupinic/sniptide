@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { pasteState, restoredFields } from "@/lib/pastes/lifecycle"
 
 // An exhaustive model check of the paste lifecycle under concurrency. Every interleaving of two

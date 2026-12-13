@@ -3,6 +3,7 @@ import { createRelativeLink } from "fumadocs-ui/mdx"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import type { ComponentProps } from "react"
+
 import { Feedback } from "@/components/feedback"
 import { getMDXComponents } from "@/components/mdx"
 import { PageActions } from "@/components/page-actions"

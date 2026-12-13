@@ -1,7 +1,9 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
+
 import type {
   ExportDestination,
   ExportPaste,
@@ -100,17 +102,18 @@ async function call(
   token: string,
   body?: unknown,
 ): Promise<{ ok: true; data: unknown } | Failure> {
-  const response = await fetch(`${API}${path}`, {
+  const init: RequestInit = {
     method,
     headers: {
       authorization: `Bearer ${token}`,
       "notion-version": VERSION,
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
-  }).catch(() => null)
+  }
+  if (body !== undefined) init.body = JSON.stringify(body)
+  const response = await fetch(`${API}${path}`, init).catch(() => null)
   if (!response) return UNAVAILABLE
   if (response.status === 401) return DISCONNECTED
   const data: unknown = await response.json().catch(() => null)

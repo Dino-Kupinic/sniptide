@@ -60,7 +60,6 @@ export function readCodeBlocks(): PageText[] {
   const seen = new Set<string>()
   const blocks: PageText[] = []
   for (const pre of document.querySelectorAll("pre")) {
-    // biome-ignore lint/performance/useDomNodeTextContent: innerText keeps the line breaks of blocks built from one element per line and skips hidden line numbers
     const text = (pre.innerText || pre.textContent || "").replace(/\n+$/, "")
     if (!text.trim() || text.length > 500_000 || seen.has(text)) continue
     seen.add(text)

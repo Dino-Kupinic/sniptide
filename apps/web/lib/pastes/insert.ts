@@ -2,12 +2,13 @@ import "server-only"
 
 import type { Database } from "@workspace/db"
 import {
-  type PasteSource,
+  paste as pasteTable,
   pasteFile,
   pasteRevision,
-  paste as pasteTable,
+  type PasteSource,
 } from "@workspace/db/schema"
 import { sql } from "drizzle-orm"
+
 import { snapshotOf } from "./snapshot"
 import type { Visibility } from "./types"
 

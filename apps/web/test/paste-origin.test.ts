@@ -1,12 +1,15 @@
 import { afterAll, beforeEach, expect, test } from "bun:test"
+
 import { apiToken, oauthClient, paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { POST as createPaste } from "@/app/api/v1/pastes/route"
 import { mcpBackend } from "@/lib/api/mcp"
 import { authenticate, createToken, hashToken } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
 import { getDashboardData } from "@/lib/pastes/dashboard"
 import { createPaste as createWebPaste, getPaste } from "@/lib/pastes/store"
+
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 // WRK-489: every paste records where it was created, and an OAuth-connected agent's pastes

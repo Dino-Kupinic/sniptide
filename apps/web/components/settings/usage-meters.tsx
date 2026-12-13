@@ -1,5 +1,6 @@
 import { AlertTriangleIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
+
 import { ProgressBar } from "@/components/dithercn/progress-bar"
 import { usageLimitState } from "@/lib/account/usage-display"
 import { ditherSettings } from "@/lib/dither/settings"

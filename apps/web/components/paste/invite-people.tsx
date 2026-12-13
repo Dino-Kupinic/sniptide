@@ -3,9 +3,11 @@
 import { UsersIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { UserAvatar } from "@/components/people/user-avatar"
 import { findPerson } from "@/lib/pastes/actions"
 import type { Access, SharePerson } from "@/lib/pastes/types"
+
 import { AccessMenu, InviteField, RemoveButton } from "./share-people"
 
 export type PendingInvite = { person: Omit<SharePerson, "access" | "sharedAt">; access: Access }

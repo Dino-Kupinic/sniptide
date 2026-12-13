@@ -3,9 +3,10 @@
 import { Button } from "@sniptide/ui/components/button"
 import { cn } from "@sniptide/ui/lib/utils"
 import { SquarePenIcon } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import type * as React from "react"
+
 import { track } from "@/lib/analytics"
 import type { WidgetSize } from "@/lib/dashboard/widgets"
 import type { TemplateSummary, TemplateVisual } from "@/lib/pastes/templates"

@@ -2,7 +2,9 @@ import "server-only"
 
 import { envGroup, envVariable, user } from "@workspace/db/schema"
 import { and, asc, desc, eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
+
 import { type AuditSource, recordAudit } from "./audit"
 import { decryptValue, encryptValue } from "./crypto"
 
@@ -12,10 +14,7 @@ import { decryptValue, encryptValue } from "./crypto"
 // API tokens. Groups shared with an account are reached in the app (web-store.ts). A read of the
 // values and every change is recorded in the audit log under `source`.
 
-export {
-  GROUP_SLUG,
-  MAX_GROUPS,
-} from "./inputs"
+export { GROUP_SLUG, MAX_GROUPS } from "./inputs"
 
 import { groupSlugSchema, MAX_GROUPS, type Variable, variablesSchema } from "./inputs"
 
@@ -94,9 +93,7 @@ function present(
 }
 
 export type WriteResult =
-  | { status: "ok"; group: EnvGroup }
-  | { status: "limit" }
-  | { status: "conflict"; revision: number }
+  { status: "ok"; group: EnvGroup } | { status: "limit" } | { status: "conflict"; revision: number }
 
 // Replaces a group's variables with `variables`, creating the group if it's new. A push is the
 // whole .env file, so anything left out of it is removed. With `expectedRevision`, the write only

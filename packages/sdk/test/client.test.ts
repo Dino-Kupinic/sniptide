@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { parseRetryAfter, SDK_VERSION, SniptideClient, SniptideError } from "../src/index.js"
 
 test("resource methods and flat aliases send the route contract and return its envelope", async () => {

@@ -1,13 +1,16 @@
 import "server-only"
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+
 import { apiToken, oauthCode, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
-import { SCOPES, type Scope } from "@/lib/api/scopes"
+
+import { type Scope, SCOPES } from "@/lib/api/scopes"
 import { hashToken, MAX_TOKENS, TOKEN_PREFIX } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
 import { announceAuthRevoke } from "@/lib/live/changes"
 import { DAY } from "@/lib/time"
+
 import { getClient, matchRedirectUri, type OAuthClient } from "./clients"
 import { ACCESS_TOKEN_SECONDS, appOrigin, CODE_SECONDS, REFRESH_TOKEN_DAYS } from "./metadata"
 

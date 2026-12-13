@@ -4,6 +4,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"
 import { mcpCaptureSchema, mcpTagSchema, visibilitySchema } from "@sniptide/contracts"
 import { MAX_RESPONSE_BYTES } from "@sniptide/contracts/http"
 import { z } from "zod"
+
 import { version as developmentVersion } from "../package.json"
 
 const version = process.env.SNIPTIDE_RELEASE_VERSION ?? developmentVersion

@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
 import { createHash, randomBytes } from "node:crypto"
+
 import { apiToken, oauthClient, oauthCode } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as asMetadata } from "@/app/.well-known/oauth-authorization-server/route"
 import { GET as prMetadata } from "@/app/.well-known/oauth-protected-resource/[[...path]]/route"
 import { POST as mcp } from "@/app/api/mcp/route"
@@ -16,6 +18,7 @@ import { afterSignIn } from "@/lib/auth-redirect"
 import { getDb } from "@/lib/db"
 import { isAllowedRedirectUri, matchRedirectUri } from "@/lib/oauth/clients"
 import { purgeStaleData } from "@/lib/pastes/purge"
+
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

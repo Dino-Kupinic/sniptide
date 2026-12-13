@@ -4,6 +4,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import Link from "fumadocs-core/link"
 import { useI18n } from "fumadocs-ui/contexts/i18n"
 import type { HTMLAttributes, ReactNode } from "react"
+
 import { localePath } from "@/lib/i18n"
 
 export function Cards({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

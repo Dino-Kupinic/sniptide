@@ -7,11 +7,13 @@ import {
   DropdownMenuTrigger,
 } from "@sniptide/ui/components/dropdown-menu"
 import { ChevronLeftIcon, PlusIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { useTranslations } from "next-intl"
+
 import { UserAvatar } from "@/components/people/user-avatar"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { AccountMenuItems } from "./account-menu"
 import { backToLibrary } from "./nav-config"
 import { NotificationsSheet } from "./notifications-menu"

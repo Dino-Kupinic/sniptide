@@ -9,6 +9,7 @@ import { useI18n } from "fumadocs-ui/contexts/i18n"
 import { useNotebookLayout } from "fumadocs-ui/layouts/notebook"
 import { ArrowUpRightIcon, LanguagesIcon, MenuIcon } from "lucide-react"
 import type { ComponentProps } from "react"
+
 import { useAppUrl } from "@/components/app-url"
 import { GitHubMark } from "@/components/github-mark"
 import { localePath } from "@/lib/i18n"

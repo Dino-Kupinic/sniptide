@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test"
+
 import { getConfig } from "@/lib/config"
 import {
   currentRelease,

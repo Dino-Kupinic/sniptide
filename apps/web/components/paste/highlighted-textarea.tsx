@@ -2,8 +2,10 @@
 
 import { cn } from "@sniptide/ui/lib/utils"
 import * as React from "react"
+
 import { isLargeEditorContent } from "@/lib/highlight/editor-limits"
 import type { HighlightedLines } from "@/lib/highlight/types"
+
 import { renderToken } from "./code-block"
 
 type TextareaProps = Omit<React.ComponentProps<"textarea">, "value"> & { value: string }

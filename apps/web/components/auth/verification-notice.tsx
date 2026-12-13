@@ -3,7 +3,9 @@
 import { Button } from "@sniptide/ui/components/button"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { authClient } from "@/lib/auth-client"
+
 import { FormError } from "./fields"
 
 export function VerificationNotice({ email }: { email: string }) {

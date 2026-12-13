@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { isLargeEdit } from "@/lib/pastes/edit-size"
 
 const lines = (word: string, count = 40) =>

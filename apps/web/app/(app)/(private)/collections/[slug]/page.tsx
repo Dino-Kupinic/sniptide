@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation"
 import { getLocale, getTranslations } from "next-intl/server"
+import { notFound } from "next/navigation"
+
 import { CollectionMenu } from "@/components/collections/collection-menu"
 import { PasteList } from "@/components/lists/paste-list"
 import { getCollection, listCollections } from "@/lib/collections/store"

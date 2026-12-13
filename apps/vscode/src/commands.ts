@@ -1,5 +1,6 @@
 import type { Paste, PasteSummary } from "@sniptide/sdk"
 import * as vscode from "vscode"
+
 import type { Auth } from "./auth"
 import { report } from "./errors"
 import { captureFromSelection, type EditorSelection, MAX_TITLE, titleFor } from "./lib/capture"
@@ -7,8 +8,8 @@ import { messages } from "./lib/messages"
 import {
   EXPIRIES,
   rememberedOptions,
-  type ShareOptions,
   share,
+  type ShareOptions,
   summarize,
   VISIBILITIES,
 } from "./lib/share"
@@ -62,7 +63,7 @@ type Pick<T> = vscode.QuickPickItem & { value: T }
 // One list with the link on top, so Enter shares with the options from last time, and a row for
 // each option that opens its choices and comes back.
 async function pickShareOptions(title: string, initial: ShareOptions) {
-  let options = initial
+  const options = { ...initial }
   while (true) {
     const picked = await vscode.window.showQuickPick<Pick<"create" | keyof ShareOptions>>(
       [
@@ -101,20 +102,20 @@ async function pickShareOptions(title: string, initial: ShareOptions) {
         })),
         { title: messages.visibility },
       )
-      if (choice) options = { ...options, visibility: choice.value }
+      if (choice) options.visibility = choice.value
     } else if (picked.value === "expiry") {
       const choice = await vscode.window.showQuickPick(
         EXPIRIES.map((value) => ({ value, label: messages.expiryNames[value] })),
         { title: messages.expires },
       )
-      if (choice) options = { ...options, expiry: choice.value }
+      if (choice) options.expiry = choice.value
     } else {
       const password = await vscode.window.showInputBox({
         title: messages.password,
         prompt: messages.passwordPrompt,
         password: true,
       })
-      if (password !== undefined) options = { ...options, password: password || null }
+      if (password !== undefined) options.password = password || null
     }
   }
 }
@@ -166,15 +167,13 @@ export function registerCommands(context: vscode.ExtensionContext, auth: Auth, s
     type Choice = Pick<"collection" | "none" | "new"> & { slug?: string; name?: string }
     const picked = await vscode.window.showQuickPick<Choice>(
       [
-        ...collections.map(
-          (collection): Choice => ({
-            value: "collection",
-            slug: collection.slug,
-            name: collection.name,
-            label: `$(library) ${collection.name}`,
-            description: messages.snippetCount(collection.pasteCount),
-          }),
-        ),
+        ...collections.map((collection): Choice => ({
+          value: "collection",
+          slug: collection.slug,
+          name: collection.name,
+          label: `$(library) ${collection.name}`,
+          description: messages.snippetCount(collection.pasteCount),
+        })),
         { value: "none", label: messages.noCollection },
         { value: "new", label: `$(add) ${messages.newCollection}` },
       ],

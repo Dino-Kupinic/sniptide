@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { apiReceipt, apiToken, collection, paste, rateLimit } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { POST as mcp } from "@/app/api/mcp/route"
 import { POST as batchCreate } from "@/app/api/v1/batch/route"
 import { POST as createCollection } from "@/app/api/v1/collections/route"
@@ -14,6 +16,7 @@ import { purgeStaleData } from "@/lib/pastes/purge"
 import { hit } from "@/lib/rate-limit"
 import { AdmissionError } from "@/lib/request-admission"
 import { HOUR_SECONDS } from "@/lib/time"
+
 import { hasDatabase, resetDatabase, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

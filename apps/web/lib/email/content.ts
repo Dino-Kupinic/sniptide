@@ -1,4 +1,5 @@
 import { createTranslator } from "next-intl"
+
 import { defaultLocale, type Locale } from "@/lib/i18n/config"
 import type { NotificationKind } from "@/lib/notifications/types"
 import de from "@/messages/de/email.json"

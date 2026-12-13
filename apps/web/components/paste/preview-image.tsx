@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
+
 import { markStripes, wordmarkPath } from "@sniptide/ui/lib/logo-paths"
 import { ImageResponse } from "next/og"
+
 import { highlightFiles } from "@/lib/highlight/highlight"
 import type { HighlightRole } from "@/lib/highlight/types"
 import { getLanguage } from "@/lib/pastes/languages"

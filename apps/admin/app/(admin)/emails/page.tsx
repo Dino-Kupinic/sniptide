@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { connection } from "next/server"
+
 import { BroadcastList } from "@/components/broadcast-list"
 import { isEmailKind } from "@/lib/kinds"
 import { listBroadcasts, subscriberCount } from "@/lib/store"

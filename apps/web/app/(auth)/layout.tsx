@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
+import { redirect } from "next/navigation"
+
 import { SiteHostProvider } from "@/components/site-host"
 import { getSession } from "@/lib/auth"
 import { pickKeys, pickMessages } from "@/lib/i18n/messages"

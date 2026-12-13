@@ -1,5 +1,6 @@
 import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { json, withToken } from "@/lib/api/http"
 import { getDb } from "@/lib/db"
 

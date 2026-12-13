@@ -1,9 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { highlightCache } from "@workspace/db/schema"
+
 import { getDb } from "@/lib/db"
 import { highlightFiles, packRuns, unpackRuns } from "@/lib/highlight/highlight"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { telemetrySnapshot } from "@/lib/telemetry"
+
 import { hasDatabase } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

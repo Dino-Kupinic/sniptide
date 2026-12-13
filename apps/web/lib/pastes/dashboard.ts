@@ -1,10 +1,10 @@
 import "server-only"
 
 import { allowedPaste } from "@workspace/db/moderation"
-
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, asc, desc, eq, gt, isNull, lte, ne, type SQL, sql } from "drizzle-orm"
 import { union } from "drizzle-orm/pg-core"
+
 import { type AgentActivity, agentActivity } from "@/lib/agents"
 import { getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
@@ -14,6 +14,7 @@ import { getDb } from "@/lib/db"
 import { listSecrets, type SecretSummary } from "@/lib/env/web-store"
 import type { Locale } from "@/lib/i18n/config"
 import { DAY } from "@/lib/time"
+
 import { parsePasteListQuery } from "./list-query"
 import { listPastePage } from "./lists"
 import { type PasteRow, toRows } from "./rows"

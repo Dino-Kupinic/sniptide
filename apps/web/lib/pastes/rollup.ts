@@ -1,11 +1,14 @@
 import "server-only"
 
 import { performance } from "node:perf_hooks"
+
 import { envInteger } from "@workspace/db/config"
 import { sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { recordMaintenance, recordMetric } from "@/lib/telemetry"
 import { DAY, MINUTE } from "@/lib/time"
+
 import { eventBreakdown, eventStats } from "./stats-sql"
 
 // The scheduled half of paste analytics. Hits land in paste_event as they happen

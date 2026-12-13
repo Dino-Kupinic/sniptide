@@ -1,6 +1,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { PlugIcon } from "lucide-react"
 import type * as React from "react"
+
 import type { AgentClient } from "@/lib/onboarding"
 
 // Monochrome client marks from Lobe Icons (MIT, github.com/lobehub/lobe-icons). They draw in

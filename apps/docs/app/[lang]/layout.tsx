@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next"
 import { Archivo, Inter } from "next/font/google"
 import localFont from "next/font/local"
 import { notFound } from "next/navigation"
+
 import { AppUrlProvider } from "@/components/app-url"
 import { i18n, isLocale } from "@/lib/i18n"
 import { i18nUI } from "@/lib/i18n-ui"

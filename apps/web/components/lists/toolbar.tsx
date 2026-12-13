@@ -17,8 +17,8 @@ import {
   SheetBody,
   SheetContent,
   SheetHeader,
-  SheetTrigger,
   sheetRowClass,
+  SheetTrigger,
 } from "@sniptide/ui/components/sheet"
 import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { Spinner } from "@sniptide/ui/components/spinner"
@@ -37,6 +37,7 @@ import {
 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { HeaderActions, HeaderTitle } from "@/components/shell/page-header"
 import { TruncatedText } from "@/components/truncated-text"
 import { formatNumber } from "@/lib/format"
@@ -273,7 +274,6 @@ export function MobileFilterSheet<Sort extends string>({
               </h3>
               <div role="radiogroup" aria-labelledby={`${id}-sort`} className="flex flex-col">
                 {sort.options.map((option) => (
-                  // biome-ignore lint/a11y/useSemanticElements: full-width rows acting as a radio group
                   <button
                     key={option.value}
                     type="button"
@@ -297,7 +297,6 @@ export function MobileFilterSheet<Sort extends string>({
                 {group.label}
               </h3>
               {group.options.map((option) => (
-                // biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox inside is the control
                 <label
                   key={option.value}
                   className={cn(sheetOptionClass, "[&_svg]:size-3 [&_svg]:text-primary-foreground")}
@@ -357,7 +356,6 @@ export function ViewToggle({
           { value: "grid", label: t("grid"), icon: LayoutGridIcon },
         ] as const
       ).map((option) => (
-        // biome-ignore lint/a11y/useSemanticElements: icon toggle acting as a radio group
         <button
           key={option.value}
           type="button"

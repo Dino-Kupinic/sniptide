@@ -1,9 +1,11 @@
 import { existsSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
+
 import { sql } from "drizzle-orm"
 import { migrate } from "drizzle-orm/postgres-js/migrator"
 import { PostgresError } from "postgres"
+
 import type { Database } from "./index"
 
 // Startup and the CLI share a transaction lock. Acquire it before Drizzle reads

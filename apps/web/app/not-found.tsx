@@ -1,9 +1,10 @@
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import Link from "next/link"
+
 import { currentViewer } from "@/components/not-found/current-viewer"
 import { NotFoundContent } from "@/components/not-found/not-found-content"
 import { UserAvatar } from "@/components/people/user-avatar"

@@ -19,10 +19,11 @@ import {
   Share2Icon,
   XIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
 import { Skeleton as MeasuredSkeleton } from "skullet/react"
+
 import { timeAgo } from "@/lib/format"
 import { dismiss, markAllRead, markRead } from "@/lib/notifications/actions"
 import { NotificationReader } from "@/lib/notifications/reader"
@@ -31,6 +32,7 @@ import {
   type NotificationFeed,
   type NotificationKind,
 } from "@/lib/notifications/types"
+
 import { createStore, type Store, useStore } from "./store"
 
 const icons: Record<NotificationKind, LucideIcon> = {

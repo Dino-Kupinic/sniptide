@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto"
+
 import { createDb } from "@workspace/db"
 import { paste, pasteFile, pasteShare, user } from "@workspace/db/schema"
 import { eq, inArray } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 

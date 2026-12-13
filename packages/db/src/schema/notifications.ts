@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
+
 import { user } from "./auth"
 import { paste } from "./pastes"
 
@@ -69,7 +70,9 @@ export const notification = pgTable(
       .on(table.emailNextAttemptAt, table.id)
       .where(sql`${table.emailStatus} = 'pending'`),
     index("notification_user_idx").on(table.userId, table.createdAt.desc(), table.id),
-    index("notification_unread_idx").on(table.userId).where(sql`${table.readAt} is null`),
+    index("notification_unread_idx")
+      .on(table.userId)
+      .where(sql`${table.readAt} is null`),
     index("notification_paste_idx").on(table.pasteId),
     uniqueIndex("notification_dedupe_unique").on(table.userId, table.dedupeKey),
   ],

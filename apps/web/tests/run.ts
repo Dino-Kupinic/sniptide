@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { fileURLToPath } from "node:url"
+
 import { databaseUrl } from "./environment"
 
 databaseUrl()

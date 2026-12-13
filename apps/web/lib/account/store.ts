@@ -2,6 +2,7 @@ import "server-only"
 
 import { account, session } from "@workspace/db/schema"
 import { and, desc, eq, gt } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 
 export type LinkedProvider = "github" | "google"

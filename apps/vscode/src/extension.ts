@@ -1,4 +1,5 @@
 import * as vscode from "vscode"
+
 import { createAuth } from "./auth"
 import { registerCommands } from "./commands"
 import { createTelemetry } from "./lib/telemetry"

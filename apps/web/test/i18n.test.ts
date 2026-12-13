@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import { readdir } from "node:fs/promises"
 import path from "node:path"
+
 import { type MessageFormatElement, parse, TYPE } from "@formatjs/icu-messageformat-parser"
 import { createTranslator, type TranslationValues } from "next-intl"
+
 import { POST as changeLocale } from "@/app/api/locale/route"
 import { POST as revealSharedSecrets } from "@/app/secret-share/[token]/reveal/route"
 import { POST as manageSecrets } from "@/app/secrets/manage/route"
@@ -12,6 +14,7 @@ import { localeCookie, locales, resolveLocale } from "@/lib/i18n/config"
 import { loadMessages, pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { describeNotification } from "@/lib/notifications/describe"
 import { HOUR } from "@/lib/time"
+
 import { request } from "./request"
 
 describe("locale selection", () => {

@@ -1,22 +1,25 @@
 import "server-only"
 
 import { createHash, randomBytes } from "node:crypto"
+
 import { apiToken, oauthClient, user } from "@workspace/db/schema"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { z } from "zod"
+
 import { getDb } from "@/lib/db"
 import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { announceAuthRevoke } from "@/lib/live/changes"
 import { agentClientFromName } from "@/lib/onboarding"
 import type { Hit, Limit } from "@/lib/rate-limit"
 import { DAY, HOUR_SECONDS } from "@/lib/time"
+
 import { meterRequest, meterTokenUse } from "./meter"
-import { SCOPES, type Scope } from "./scopes"
+import { type Scope, SCOPES } from "./scopes"
 import {
   clearTokenAuthCache,
   invalidateTokenAuthCache,
-  type TokenOwner,
   tokenAuthCache,
+  type TokenOwner,
 } from "./token-cache"
 
 export { clearTokenAuthCache, invalidateTokenAuthCache, type TokenOwner }
@@ -83,8 +86,7 @@ function summary(row: typeof apiToken.$inferSelect): TokenSummary {
 }
 
 export type CreateTokenResult =
-  | { ok: true; token: string; summary: TokenSummary }
-  | { ok: false; error: string }
+  { ok: true; token: string; summary: TokenSummary } | { ok: false; error: string }
 
 // Makes a token for `owner` and returns it in full, the only time it's ever available.
 export async function createToken(owner: string, input: TokenInput): Promise<CreateTokenResult> {

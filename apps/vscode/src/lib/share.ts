@@ -1,4 +1,5 @@
 import type { CaptureInput, Paste, SettingsInput, SniptideClient, Visibility } from "@sniptide/sdk"
+
 import { messages } from "./messages"
 
 // Creating a shared link, with the options the share command offers. Pure, so the order of the

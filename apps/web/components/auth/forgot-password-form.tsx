@@ -3,10 +3,12 @@
 import { Button } from "@sniptide/ui/components/button"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { authClient } from "@/lib/auth-client"
+
 import { authInputClass, authSubmitClass, FormError, inlineLinkClass, SwitchPrompt } from "./fields"
 
 export function BackToSignIn() {

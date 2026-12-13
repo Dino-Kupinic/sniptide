@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+
 import { buildShards, selectTests, testDurations } from "./ci-plan.mjs"
 
 const specs = ["tests/auth.e2e.ts", "tests/editor.e2e.ts", "tests/pastes.e2e.ts"]

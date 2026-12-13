@@ -1,7 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { broadcast, broadcastImage } from "@workspace/db/schema"
+
 import { GET } from "@/app/api/email-images/[file]/route"
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, migrate, resetDatabase } from "./harness"
 
 // Images in emails from the admin app: public, cacheable for a year and served only at the

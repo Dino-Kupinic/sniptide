@@ -1,8 +1,9 @@
 "use client"
 
 import { cn } from "@sniptide/ui/lib/utils"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
+
 import {
   GroupedCanvas,
   GroupedChevron,

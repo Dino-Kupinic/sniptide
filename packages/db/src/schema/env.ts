@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
+
 import { user } from "./auth"
 
 const time = (name: string) => timestamp(name, { withTimezone: true })

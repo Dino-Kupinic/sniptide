@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { accountUsage, apiTokenUsageDay, rateLimit } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { POST } from "@/app/api/instance-telemetry/route"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { sendInstanceReport } from "@/lib/instance-telemetry"
+
 import { hasDatabase, resetDatabase, seedUser } from "./harness"
 
 const originalFetch = globalThis.fetch

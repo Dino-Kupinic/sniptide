@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { createTelemetry, HOSTED_INSTANCE } from "../src/lib/telemetry"
 
 function setup(options: { key?: string; enabled?: boolean; online?: boolean } = {}) {

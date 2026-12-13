@@ -3,8 +3,9 @@
 import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { Spinner } from "@sniptide/ui/components/spinner"
 import { cn } from "@sniptide/ui/lib/utils"
-import { useParams } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useParams } from "next/navigation"
+
 import { GroupedCanvas, groupedPanelClass } from "@/components/lists/grouped-list"
 import { LoadingScreen } from "@/components/loading/status"
 import { PageHeader } from "@/components/page-header"

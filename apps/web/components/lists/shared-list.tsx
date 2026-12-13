@@ -13,9 +13,10 @@ import {
   TableSortHead,
 } from "@sniptide/ui/components/table"
 import { cn } from "@sniptide/ui/lib/utils"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { ExpiredBadge } from "@/components/paste/expiry-status"
 import { LanguageLabel } from "@/components/paste/language-icon"
 import { UserAvatar } from "@/components/people/user-avatar"
@@ -25,12 +26,13 @@ import type { PageInfo, SortDirection } from "@/lib/pastes/list-query"
 import type { SharedRow } from "@/lib/pastes/rows"
 import {
   DEFAULT_SHARED_DIRECTION,
-  type SharedListQuery,
-  type SharedSort,
   sharedDirection,
+  type SharedListQuery,
   sharedListSearch,
+  type SharedSort,
 } from "@/lib/pastes/shared-list-query"
 import type { Person } from "@/lib/pastes/types"
+
 import { SharedBulkActions } from "./bulk-actions"
 import {
   SkeletonCards,

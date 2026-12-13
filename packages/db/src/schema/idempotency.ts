@@ -1,4 +1,5 @@
 import { index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core"
+
 import { apiToken } from "./tokens"
 
 export const apiReceipt = pgTable(

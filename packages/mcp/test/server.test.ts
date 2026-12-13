@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
+
 import { normalizeBaseUrl, TokenApiBackend } from "../src/client"
 import { handleMcpRequest } from "../src/http"
 import { createSniptideServer, type SniptideBackend, ToolError } from "../src/server"

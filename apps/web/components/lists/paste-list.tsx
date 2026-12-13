@@ -1,9 +1,10 @@
 "use client"
 
 import { cn } from "@sniptide/ui/lib/utils"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { LanguageLabel } from "@/components/paste/language-icon"
 import { useListView } from "@/components/shell/page-header"
 import type { Collection } from "@/lib/collections/types"
@@ -11,16 +12,17 @@ import { formatNumber } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import {
   DEFAULT_SORT_DIRECTION,
-  PASTE_PAGE_SIZE,
   type PageInfo,
+  PASTE_PAGE_SIZE,
   type PasteListQuery,
-  type PasteSort,
   pasteListSearch,
+  type PasteSort,
   type SortDirection,
   sortDirection,
   type VisibilityFilter,
 } from "@/lib/pastes/list-query"
 import type { PasteRow } from "@/lib/pastes/rows"
+
 import { PasteBulkActions } from "./bulk-actions"
 import { SkeletonCards, SkeletonListFooter, SkeletonMobileRows } from "./list-skeleton"
 import { ListSwitch } from "./list-switch"

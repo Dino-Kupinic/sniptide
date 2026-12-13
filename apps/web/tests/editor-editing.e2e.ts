@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 // The editing rules (indent stops, brace pairs, closers, selections and undo steps) are covered

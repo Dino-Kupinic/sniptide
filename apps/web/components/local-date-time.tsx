@@ -2,6 +2,7 @@
 
 import { useLocale } from "next-intl"
 import { useSyncExternalStore } from "react"
+
 import { formatDateTime } from "@/lib/format"
 
 const subscribe = () => () => {}

@@ -1,6 +1,7 @@
 import { SniptideError } from "@sniptide/sdk"
 import { OAuthError } from "@workspace/oauth-client"
 import * as vscode from "vscode"
+
 import { messages } from "./lib/messages"
 import { SignedOutError } from "./lib/session"
 import { ShareOptionsError } from "./lib/share"

@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test"
+
 import { isValidUsername } from "@workspace/auth/username"
 import fc from "fast-check"
+
 import { slugify } from "@/lib/collections/store"
 import { isLive, pasteState, restoredFields } from "@/lib/pastes/lifecycle"
 import {

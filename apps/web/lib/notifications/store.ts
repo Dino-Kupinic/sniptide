@@ -1,12 +1,13 @@
 import "server-only"
 
 import { allowedParent } from "@workspace/db/moderation"
-
 import { notification, paste, user } from "@workspace/db/schema"
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import type { Locale } from "@/lib/i18n/config"
+
 import { describeNotification } from "./describe"
 import type { NotificationFeed } from "./types"
 

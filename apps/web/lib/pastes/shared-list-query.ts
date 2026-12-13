@@ -1,6 +1,6 @@
 import { languages } from "./languages"
 import { listQueryFields, type SearchParams, type SortDirection } from "./list-query"
-import { ACCESSES, type Access } from "./types"
+import { type Access, ACCESSES } from "./types"
 
 const SHARED_SORTS = ["shared", "updated", "title", "language", "owner", "access"] as const
 export type SharedSort = (typeof SHARED_SORTS)[number]

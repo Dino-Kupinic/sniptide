@@ -8,9 +8,10 @@ import {
   TriangleAlertIcon,
   UnplugIcon,
 } from "lucide-react"
-import { redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
 import type * as React from "react"
+
 import { AuthScreen } from "@/components/auth/auth-screen"
 import { authSubmitClass } from "@/components/auth/fields"
 import { LegalNotice } from "@/components/auth/legal-notice"

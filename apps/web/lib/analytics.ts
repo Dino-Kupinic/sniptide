@@ -1,4 +1,5 @@
 import type { PostHog } from "posthog-js"
+
 import { isAnalyticsExcluded } from "@/lib/analytics-preference"
 
 // Product analytics with PostHog. Off unless the server has POSTHOG_KEY (lib/config.ts), so a

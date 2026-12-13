@@ -5,6 +5,7 @@ import { Label } from "@sniptide/ui/components/label"
 import { Logo } from "@sniptide/ui/components/logo"
 import { instanceOrigin, OAuthError } from "@workspace/oauth-client"
 import { useState } from "react"
+
 import { messages } from "../lib/messages"
 import { HOSTED_INSTANCE, type State } from "../lib/protocol"
 import { ask, errorMessage } from "./rpc"

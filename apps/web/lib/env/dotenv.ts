@@ -1,4 +1,5 @@
 import { parseDotenv } from "@sniptide/contracts/dotenv"
+
 import { MAX_GROUP_BYTES, type Variable, variablesSchema } from "./inputs"
 
 export function parseEnvFile(text: string): Variable[] {

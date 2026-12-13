@@ -1,13 +1,13 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { globSync } from "node:fs"
 import path from "node:path"
+
 import { selectTests } from "./ci-plan.mjs"
 
 export function planVerification(paths, allSpecs, { skipCheck = false } = {}) {
   const commands = []
   if (!skipCheck) {
-    commands.push(["run", "check"])
-    commands.push(["run", "check:unused"])
+    commands.push(["run", "check"], ["run", "check:unused"])
   }
 
   if (!paths || paths.length === 0) {
@@ -24,8 +24,7 @@ export function planVerification(paths, allSpecs, { skipCheck = false } = {}) {
   const touchesScripts = paths.some((file) => file.startsWith("scripts/"))
 
   if (selection.shared) {
-    commands.push(["run", "test:contracts"])
-    commands.push(["run", "test:mcp"])
+    commands.push(["run", "test:contracts"], ["run", "test:mcp"])
   }
   if (selection.cli) {
     commands.push(["run", "test:cli"])
@@ -68,7 +67,7 @@ export function planVerification(paths, allSpecs, { skipCheck = false } = {}) {
     selection.web
 
   return {
-    changedFiles: [...paths].sort(),
+    changedFiles: [...paths].sort((a, b) => a.localeCompare(b)),
     full,
     commands,
   }
@@ -98,7 +97,7 @@ function collectChangedFiles(rootDir, baseRef) {
   for (const file of gitLines(["ls-files", "--others", "--exclude-standard"], rootDir)) {
     files.add(file)
   }
-  return [...files].sort()
+  return [...files].sort((a, b) => a.localeCompare(b))
 }
 
 function parseArgs(argv) {

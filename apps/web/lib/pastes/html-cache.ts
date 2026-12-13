@@ -1,7 +1,8 @@
 import "server-only"
 
 import { createHash } from "node:crypto"
-import { brotliCompressSync, gzipSync, constants as zlibConstants } from "node:zlib"
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib"
+
 import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 
 const TTL_MS = 5_000

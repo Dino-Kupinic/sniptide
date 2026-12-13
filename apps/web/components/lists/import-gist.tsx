@@ -19,14 +19,15 @@ import { Spinner } from "@sniptide/ui/components/spinner"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowUpRightIcon, DownloadIcon } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { formatBytes, formatDate } from "@/lib/format"
 import { type ImportableResult, listImportable } from "@/lib/integrations/actions"
 import type { ImportSummary } from "@/lib/integrations/types"
-import { type ImportPreview, importPaste, previewImport } from "@/lib/pastes/actions"
+import { importPaste, type ImportPreview, previewImport } from "@/lib/pastes/actions"
 
 // Same shape the server accepts: a gist URL or its id, so reading can start as soon as one is
 // pasted.

@@ -31,9 +31,10 @@ import {
   StarOffIcon,
   Trash2Icon,
 } from "lucide-react"
-import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import { usePasteExpired } from "@/components/paste/expiry-status"

@@ -1,9 +1,10 @@
 import { Button } from "@sniptide/ui/components/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import type { Metadata } from "next"
-import { notFound, permanentRedirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import { notFound, permanentRedirect } from "next/navigation"
+
 import { currentViewer } from "@/components/not-found/current-viewer"
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { UserAvatar } from "@/components/people/user-avatar"

@@ -1,12 +1,15 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { notification } from "@workspace/db/schema"
 import { and, eq } from "drizzle-orm"
+
 import SharePage from "@/app/[slug]/page"
 import { GET as raw } from "@/app/[slug]/raw/route"
 import { POST as revealRoute } from "@/app/[slug]/reveal/route"
 import { getDb } from "@/lib/db"
 import { readSharedPaste, restorePaste, revealSharedPaste, trashPaste } from "@/lib/pastes/store"
 import { drainVisits } from "@/lib/pastes/visits"
+
 import {
   hasDatabase,
   marker,

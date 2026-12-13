@@ -1,4 +1,5 @@
 import { findSecrets } from "@/lib/secrets"
+
 import { getLanguage, renameForLanguage } from "./languages"
 import type { Visibility } from "./types"
 

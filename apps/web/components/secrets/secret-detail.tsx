@@ -31,19 +31,21 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import { type ReactNode, useState } from "react"
 import { z } from "zod"
+
 import { ListHeader, SearchField } from "@/components/lists/toolbar"
 import type { AuditEntry } from "@/lib/env/audit"
 import type { SecretDetail as Detail } from "@/lib/env/web-store"
 import { copyText } from "@/lib/feedback"
+
 import { AuditLog } from "./audit-log"
 import {
-  ENVIRONMENTS,
   type Environment,
+  ENVIRONMENTS,
   SecretRequestError,
   useSecretRequest,
   useSecretValues,

@@ -13,10 +13,11 @@ import {
   PlusIcon,
   SearchIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import { useCanHover, useIsDesktop } from "@/components/shell/use-media-query"
 import { ShortcutKeys } from "@/components/shortcuts/shortcut-keys"
@@ -24,6 +25,7 @@ import { useSiteHost } from "@/components/site-host"
 import type { Collection } from "@/lib/collections/types"
 import { timeAgo } from "@/lib/format"
 import type { PasteSearchMatch, SidebarPaste } from "@/lib/pastes/types"
+
 import type { Command } from "./commands"
 import { highlight, highlightWords, matches, parseQuery } from "./search"
 import { usePasteSearch } from "./use-paste-search"
@@ -276,7 +278,6 @@ export function CommandMenuDialog({
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2 max-lg:flex max-lg:flex-col max-lg:gap-7 max-lg:px-4 max-lg:pt-2 max-lg:pb-[calc(env(safe-area-inset-bottom)+1rem)] lg:max-h-[min(480px,calc(100dvh-14rem))] lg:flex-none lg:px-2 lg:pt-1.5 lg:pb-2"
         >
           {groups.map((group) => (
-            // biome-ignore lint/a11y/useSemanticElements: a group inside a listbox is the ARIA pattern; <fieldset> is for form controls.
             <div key={group.id} role="group" aria-labelledby={`${listId}-${group.id}`}>
               <div
                 id={`${listId}-${group.id}`}
@@ -357,7 +358,6 @@ function Option({
   children: React.ReactNode
 }) {
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard use goes through the combobox field, which owns focus.
     <div
       id={id}
       role="option"

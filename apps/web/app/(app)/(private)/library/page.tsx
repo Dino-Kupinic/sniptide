@@ -1,5 +1,6 @@
-import { cookies } from "next/headers"
 import { getTranslations } from "next-intl/server"
+import { cookies } from "next/headers"
+
 import { orderCollections } from "@/components/collections/order"
 import { LibraryView } from "@/components/library/library-view"
 import { parseSidebarState, SIDEBAR_COOKIE } from "@/components/shell/sidebar-state"

@@ -3,15 +3,17 @@
 import { Button } from "@sniptide/ui/components/button"
 import { FormError } from "@sniptide/ui/components/form-error"
 import { PlugIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { GitHubIcon } from "@/components/auth/social-buttons"
 import { runAction } from "@/lib/feedback"
 import { formatDate } from "@/lib/format"
 import type { Locale } from "@/lib/i18n/config"
 import { connectIntegration, disconnectIntegration } from "@/lib/integrations/actions"
 import type { IntegrationSummary } from "@/lib/integrations/store"
+
 import { SettingsSection } from "./section"
 
 // Slack's mark in the text color, like the GitHub mark beside it.

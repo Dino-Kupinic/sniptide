@@ -1,12 +1,14 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+
 import { getSession } from "@/lib/auth"
 import { deleteGroup } from "@/lib/env/store"
 import { actionError, translateActionError } from "@/lib/i18n/action-errors"
 import { hit, type Limit } from "@/lib/rate-limit"
 import { HOUR_SECONDS } from "@/lib/time"
-import { type CreateTokenResult, createToken, revokeToken, type TokenInput } from "./tokens"
+
+import { createToken, type CreateTokenResult, revokeToken, type TokenInput } from "./tokens"
 
 // Settings actions for API tokens and env groups. They act on the signed-in account only.
 

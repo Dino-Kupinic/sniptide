@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react"
+
 import { cssColor } from "@/lib/dither/tokens"
 
 // Rising diagonals, one cell wide, four cells apart.

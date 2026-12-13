@@ -24,10 +24,11 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { withUndo } from "@/components/undo-toast"
 import { track } from "@/lib/analytics"
 import { runAction } from "@/lib/feedback"
@@ -39,6 +40,7 @@ import {
   trashPaste,
 } from "@/lib/pastes/actions"
 import { keyedUrl, useKeyedUrl } from "@/lib/pastes/keyring"
+
 import { CopyFeedbackLabel, LinkCopyContent, reportCopy, useCopy, useCopyLink } from "./copy-button"
 import { usePasteExpired } from "./expiry-status"
 import { useActiveFile } from "./file-viewer"

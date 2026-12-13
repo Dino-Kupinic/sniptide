@@ -1,4 +1,3 @@
-import "dotenv/config"
 import { defineConfig } from "drizzle-kit"
 
 // `generate` only needs the schema. `migrate` and `studio` connect to DATABASE_URL (the local

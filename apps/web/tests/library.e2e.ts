@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
+
 import type { App, Screen } from "e2e"
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 // The server rules for trash, collections and bulk actions have database tests. These tests

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Container, Head, Hr, Html, Img, Link, Preview, Text } from "react-email"
+
 import { darkModeCss, fontFaceCss, fonts, light, phoneCss } from "./theme"
 
 // The frame every Sniptide email shares: the document, canvas, card, logo and footer. The app's

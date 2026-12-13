@@ -9,9 +9,7 @@
 export type PasswordField = string | null
 
 export type PasswordIntent =
-  | { kind: "keep" }
-  | { kind: "remove" }
-  | { kind: "set"; password: string }
+  { kind: "keep" } | { kind: "remove" } | { kind: "set"; password: string }
 
 export function passwordIntent(field: PasswordField): PasswordIntent {
   if (field === null) return { kind: "remove" }

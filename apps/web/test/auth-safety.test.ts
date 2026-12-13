@@ -1,8 +1,11 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { paste, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
 // A suspended account can't start a session, and an account with a paste under a legal hold can't

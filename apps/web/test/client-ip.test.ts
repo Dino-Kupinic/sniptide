@@ -1,10 +1,11 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test"
+
 import {
   clientAddress,
   clientIpConfig,
   PEER_ADDRESS_HEADER,
-  RESOLVED_IP_HEADER,
   recordPeerAddresses,
+  RESOLVED_IP_HEADER,
   withResolvedIp,
 } from "@/lib/client-ip"
 

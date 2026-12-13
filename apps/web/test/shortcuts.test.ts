@@ -1,14 +1,15 @@
 import { describe, expect, test } from "bun:test"
+
 import {
   detectMac,
   formatShortcut,
   isPlainKey,
   type KeyEventLike,
   matchesCombo,
-  SHORTCUTS,
   type Shortcut,
   shortcut,
   shortcutLabel,
+  SHORTCUTS,
 } from "@/lib/shortcuts"
 
 // The shortcut list and how key presses are matched against it.

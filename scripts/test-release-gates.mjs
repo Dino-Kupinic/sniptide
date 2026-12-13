@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+
 import { packRelease } from "./npm-release.mjs"
 import { reconcileRegistryVersions } from "./reconcile-mcp-registry.mjs"
 import { verifyRegistryVersion } from "./verify-mcp-registry.mjs"
@@ -245,67 +246,71 @@ try {
       /Invalid stable version/,
     )
   })
-  await test("actual immutable legacy artifact is excluded only in automatic mode", {
-    skip: !process.env.LEGACY_MCP_TARBALL,
-  }, async () => {
-    const tarball = process.env.LEGACY_MCP_TARBALL
-    const legacy = fixture(
-      unpack(tarball, "package.json"),
-      await readFile(tarball),
-      legacyIntegrity,
-    )
-    const calls = []
-    await writeFile(target, "stale")
-    const result = await verify(legacy, {
-      allowKnownLegacy: true,
-      request: requests([legacy], undefined, calls),
-    })
-    assert.equal(result.status, "legacy-incompatible")
-    assert.match(
-      result.reason,
-      /0\.1\.0.*io\.github\.dino-kupinic.*io\.github\.Dino-Kupinic.*immutable.*newer/,
-    )
-    assert.ok(calls.every((url) => !url.includes("modelcontextprotocol")))
-    await assert.rejects(readFile(target), /ENOENT/)
-    await assert.rejects(verify(legacy), /immutable.*newer/)
-    await assert.rejects(
-      runCli("verify-mcp-registry.mjs", [target], "0.1.0", requests([legacy])),
-      /immutable.*newer/,
-    )
-    const output = path.join(temp, "legacy-reconcile")
-    const warnings = []
-    const request = requests([legacy, canonical])
-    assert.deepEqual(
-      await reconcileRegistryVersions(output, {
-        request,
-        warn: (warning) => warnings.push(warning),
-      }),
-      [path.join(output, "0.1.1")],
-    )
-    assert.equal(warnings.length, 1)
-    assert.match(warnings[0], /^::warning::.*@sniptide\/mcp.*0\.1\.0/)
-    await assert.rejects(readFile(path.join(output, "0.1.0/server.json")), /ENOENT/)
-    await assert.rejects(
-      reconcileRegistryVersions(output, { version: "0.1.0", request }),
-      /immutable.*newer/,
-    )
-    await assert.rejects(
-      runCli("reconcile-mcp-registry.mjs", [output], "0.1.0", request),
-      /immutable.*newer/,
-    )
-    await assert.rejects(readFile(path.join(output, "pending.json")), /ENOENT/)
-    assert.deepEqual(
-      await reconcileRegistryVersions(output, {
-        request: requests([legacy, canonical], () => response({ server: metadata })),
-        warn: () => {},
-      }),
-      [],
-    )
-    assert.deepEqual(
-      await reconcileRegistryVersions(output, { request: requests([legacy]), warn: () => {} }),
-      [],
-    )
-  })
+  await test(
+    "actual immutable legacy artifact is excluded only in automatic mode",
+    {
+      skip: !process.env.LEGACY_MCP_TARBALL,
+    },
+    async () => {
+      const tarball = process.env.LEGACY_MCP_TARBALL
+      const legacy = fixture(
+        unpack(tarball, "package.json"),
+        await readFile(tarball),
+        legacyIntegrity,
+      )
+      const calls = []
+      await writeFile(target, "stale")
+      const result = await verify(legacy, {
+        allowKnownLegacy: true,
+        request: requests([legacy], undefined, calls),
+      })
+      assert.equal(result.status, "legacy-incompatible")
+      assert.match(
+        result.reason,
+        /0\.1\.0.*io\.github\.dino-kupinic.*io\.github\.Dino-Kupinic.*immutable.*newer/,
+      )
+      assert.ok(calls.every((url) => !url.includes("modelcontextprotocol")))
+      await assert.rejects(readFile(target), /ENOENT/)
+      await assert.rejects(verify(legacy), /immutable.*newer/)
+      await assert.rejects(
+        runCli("verify-mcp-registry.mjs", [target], "0.1.0", requests([legacy])),
+        /immutable.*newer/,
+      )
+      const output = path.join(temp, "legacy-reconcile")
+      const warnings = []
+      const request = requests([legacy, canonical])
+      assert.deepEqual(
+        await reconcileRegistryVersions(output, {
+          request,
+          warn: (warning) => warnings.push(warning),
+        }),
+        [path.join(output, "0.1.1")],
+      )
+      assert.equal(warnings.length, 1)
+      assert.match(warnings[0], /^::warning::.*@sniptide\/mcp.*0\.1\.0/)
+      await assert.rejects(readFile(path.join(output, "0.1.0/server.json")), /ENOENT/)
+      await assert.rejects(
+        reconcileRegistryVersions(output, { version: "0.1.0", request }),
+        /immutable.*newer/,
+      )
+      await assert.rejects(
+        runCli("reconcile-mcp-registry.mjs", [output], "0.1.0", request),
+        /immutable.*newer/,
+      )
+      await assert.rejects(readFile(path.join(output, "pending.json")), /ENOENT/)
+      assert.deepEqual(
+        await reconcileRegistryVersions(output, {
+          request: requests([legacy, canonical], () => response({ server: metadata })),
+          warn: () => {},
+        }),
+        [],
+      )
+      assert.deepEqual(
+        await reconcileRegistryVersions(output, { request: requests([legacy]), warn: () => {} }),
+        [],
+      )
+    },
+  )
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

@@ -1,12 +1,14 @@
 "use client"
 
-import { useParams, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useParams, useSearchParams } from "next/navigation"
+
 import { useSidebarState } from "@/components/shell/app-shell"
 import { useSettledShellData } from "@/components/shell/shell-data"
 import { firstPageRows, type ListPage } from "@/components/shell/sidebar-state"
-import { PASTE_PAGE_SIZE, parsePasteListQuery } from "@/lib/pastes/list-query"
+import { parsePasteListQuery, PASTE_PAGE_SIZE } from "@/lib/pastes/list-query"
 import { parseSharedListQuery } from "@/lib/pastes/shared-list-query"
+
 import { ImportGistButton } from "./import-gist"
 import { PasteList } from "./paste-list"
 import { SharedList } from "./shared-list"

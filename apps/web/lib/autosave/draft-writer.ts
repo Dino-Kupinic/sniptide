@@ -4,9 +4,7 @@ import type { Draft, DraftStore, DraftWriteResult } from "./drafts"
 export type DraftSaveResult = DraftWriteResult | { kind: "skipped" }
 
 export type DraftSnapshot<T> =
-  | { kind: "paused" }
-  | { kind: "clean" }
-  | { kind: "dirty"; value: T; baseVersion: number | null }
+  { kind: "paused" } | { kind: "clean" } | { kind: "dirty"; value: T; baseVersion: number | null }
 
 const pending = new WeakMap<DraftStore, Map<string, Promise<unknown>>>()
 

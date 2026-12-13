@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
+
 import { internalRoutes, openApiDocument } from "@/lib/openapi"
 
 // Keeps the API reference honest: every route handler is documented or listed as internal, every

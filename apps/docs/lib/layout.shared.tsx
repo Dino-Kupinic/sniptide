@@ -1,5 +1,6 @@
 import { Logo } from "@sniptide/ui/components/logo"
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared"
+
 import { localePath } from "./i18n"
 import { gitHubUrl } from "./site"
 

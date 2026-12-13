@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+
 import type { Browser } from "@e2e-dev/web"
 import { ENVELOPE_PATTERN, KEY_PATTERN } from "@sniptide/contracts/encryption"
 import { createDb } from "@workspace/db"
@@ -6,6 +7,7 @@ import { paste, pasteFile, pasteRevision } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import type { App, Screen } from "e2e"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 

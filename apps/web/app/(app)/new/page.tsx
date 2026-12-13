@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { PasteEditor } from "@/components/paste/paste-editor"
 import { getPreferences, getSession, getSocialProviders, isSignUpClosed } from "@/lib/auth"
 import { GUEST_CLAIM_SCOPE } from "@/lib/auth-redirect"

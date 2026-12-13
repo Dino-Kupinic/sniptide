@@ -8,12 +8,7 @@ const PASS_THROUGH = new Set(["image/png", "image/jpeg", "image/gif"])
 export type UploadedImage = { url: string; width: number; height: number }
 
 export type UploadFailure =
-  | "notFound"
-  | "alreadySent"
-  | "tooLarge"
-  | "unsupported"
-  | "signedOut"
-  | "failed"
+  "notFound" | "alreadySent" | "tooLarge" | "unsupported" | "signedOut" | "failed"
 
 export class UploadError extends Error {
   constructor(readonly code: UploadFailure) {
@@ -75,9 +70,7 @@ export async function uploadImage(broadcastId: string, file: File): Promise<Uplo
   const response = await fetch("/api/images", { method: "POST", body: form }).catch(() => null)
   if (!response) throw new UploadError("failed")
   const result = (await response.json().catch(() => null)) as
-    | ({ ok: true } & UploadedImage)
-    | { ok: false; error: UploadFailure }
-    | null
+    ({ ok: true } & UploadedImage) | { ok: false; error: UploadFailure } | null
   if (result?.ok) return { url: result.url, width: result.width, height: result.height }
   // A 413 from a proxy in front of the app has no JSON body.
   if (response.status === 413) throw new UploadError("tooLarge")

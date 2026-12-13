@@ -2,6 +2,7 @@
 
 import { cn } from "@sniptide/ui/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
+
 import { DitherBar } from "@/components/charts/dither-bar"
 import { useBarInteraction } from "@/components/charts/use-bar-interaction"
 import { formatNumber } from "@/lib/format"
@@ -33,7 +34,6 @@ export function ViewsBarChart({
 
   return (
     <figure className={cn("flex flex-col gap-2", className)}>
-      {/* biome-ignore lint/a11y/useSemanticElements: chart columns are a group of controls, not form fields. */}
       <div
         ref={interaction.barsRef}
         onPointerLeave={interaction.clearPreview}

@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server"
+
 import { TrashList } from "@/components/lists/trash-list"
 import { formatBytes } from "@/lib/format"
 import { parsePasteListQuery } from "@/lib/pastes/list-query"

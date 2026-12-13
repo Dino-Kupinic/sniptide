@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+
 import { useDitherColor } from "@/lib/dither/color"
 import { isInked } from "@/lib/dither/matrices"
 import type { Rgba } from "@/lib/dither/tokens"

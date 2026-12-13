@@ -2,9 +2,11 @@ import "server-only"
 
 import net from "node:net"
 import tls from "node:tls"
+
 import nodemailer from "nodemailer"
 import type Mail from "nodemailer/lib/mailer"
 import type { SMTPPoolOptions } from "nodemailer/lib/smtp-pool"
+
 import { type Config, getConfig } from "@/lib/config"
 import { approveEmailChange, resetPassword, verifyEmail, welcomeEmail } from "@/lib/email/content"
 import { requestLocale } from "@/lib/email/locale"

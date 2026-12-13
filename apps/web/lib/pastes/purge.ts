@@ -1,8 +1,10 @@
 import "server-only"
 
 import { performance } from "node:perf_hooks"
+
 import { envInteger } from "@workspace/db/config"
 import { sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { READ_RETENTION_DAYS, UNREAD_RETENTION_DAYS } from "@/lib/notifications/retention"
 import { recordMaintenance, recordMetric } from "@/lib/telemetry"

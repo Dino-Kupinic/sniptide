@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { getPaste, getUnlockHash, readRawFile, readSharedPaste } from "@/lib/pastes/store"
+
 import {
   hasDatabase,
   marker,

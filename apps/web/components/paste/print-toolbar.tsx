@@ -12,7 +12,7 @@ export function PrintToolbar({ backHref }: { backHref: string }) {
 
   React.useEffect(() => {
     let cancelled = false
-    document.fonts.ready.then(() => {
+    void document.fonts.ready.then(() => {
       if (!cancelled) window.print()
     })
     return () => {

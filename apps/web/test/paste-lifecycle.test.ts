@@ -1,10 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { openToAnyone, pasteState, restoredFields } from "@/lib/pastes/lifecycle"
 import { passwordField, passwordIntent, storedPasswordField } from "@/lib/pastes/password-intent"
 import { restorePaste, trashPaste } from "@/lib/pastes/store"
+
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const DAY = 86_400_000

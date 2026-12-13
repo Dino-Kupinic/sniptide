@@ -5,6 +5,7 @@ import { Switch } from "@sniptide/ui/components/switch"
 import type { EmailTopic } from "@workspace/email/topics"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { NOTIFICATION_KINDS, type NotificationKind } from "@/lib/notifications/types"
 import type { NotificationChannel, NotificationPreferences } from "@/lib/preferences"
 import {
@@ -13,6 +14,7 @@ import {
   updateProductEmails,
   updateReminderEmails,
 } from "@/lib/settings-actions"
+
 import { SaveStatus, SettingsSection } from "./section"
 
 export function NotificationSection({

@@ -24,8 +24,8 @@ import {
   ChevronRightIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
-  DownloadIcon,
   ChevronsUpDownIcon as ExpandIcon,
+  DownloadIcon,
   FolderIcon,
   GripVerticalIcon,
   KeyRoundIcon,
@@ -38,10 +38,11 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CollectionMenu } from "@/components/collections/collection-menu"
 import { CollectionIconPicker } from "@/components/collections/icon-picker"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
@@ -53,6 +54,7 @@ import type { Collection } from "@/lib/collections/types"
 import { setStarred } from "@/lib/pastes/actions"
 import type { SidebarPaste } from "@/lib/pastes/types"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { AccountMenuItems } from "./account-menu"
 import { isActivePath } from "./nav-config"
 import { PasteMenu } from "./paste-menu"

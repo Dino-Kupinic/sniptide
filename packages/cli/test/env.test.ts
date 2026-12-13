@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { parseDotenv, serializeDotenv } from "../src/env"
 
 describe(".env files", () => {

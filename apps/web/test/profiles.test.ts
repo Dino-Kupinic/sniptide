@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { NextRequest } from "next/server"
+
 import ProfilePage, { generateMetadata } from "@/app/%5Fprofile/[handle]/page"
 import { getDb } from "@/lib/db"
 import { DEMO_USER_ID } from "@/lib/demo/guest"
@@ -9,6 +11,7 @@ import { readSharedPaste } from "@/lib/pastes/store"
 import { profilePath } from "@/lib/profile-path"
 import { PROFILE_PAGE_SIZE, readProfile } from "@/lib/profiles"
 import { proxy } from "@/proxy"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

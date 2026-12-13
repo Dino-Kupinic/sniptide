@@ -1,6 +1,7 @@
 import { SniptideError } from "@sniptide/sdk"
 import { instanceOrigin, OAuthError } from "@workspace/oauth-client"
 import * as vscode from "vscode"
+
 import { report } from "./errors"
 import { messages } from "./lib/messages"
 import { type Account, createSessions, type Session } from "./lib/session"

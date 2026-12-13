@@ -3,11 +3,13 @@ import "server-only"
 import { allowedPaste } from "@workspace/db/moderation"
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import type { Locale } from "@/lib/i18n/config"
 import { coreTranslator } from "@/lib/i18n/core"
 import { DAY, HOUR } from "@/lib/time"
+
 import {
   type AnalyticsQuery,
   type AnalyticsReport,
@@ -21,8 +23,8 @@ import {
   type SeriesPoint,
 } from "./analytics"
 import {
-  type BreakdownRow,
   breakdown,
+  type BreakdownRow,
   COUNTRIES,
   dailySeries,
   firstUnrolledDay,
@@ -68,11 +70,10 @@ function referrersOf(rows: BreakdownRow[], locale: Locale): Referrer[] {
   const found = rows.filter((row) => row.dimension === "referrer")
   const shown = found
     .slice(0, REFERRERS)
-    .map(
-      (row): Referrer =>
-        row.key === ""
-          ? { id: "direct", label: t("direct"), domain: null, kind: "direct", views: row.hits }
-          : { id: row.key, label: row.key, domain: row.key, kind: "site", views: row.hits },
+    .map((row): Referrer =>
+      row.key === ""
+        ? { id: "direct", label: t("direct"), domain: null, kind: "direct", views: row.hits }
+        : { id: row.key, label: row.key, domain: row.key, kind: "site", views: row.hits },
     )
   const keys = found[0]?.keys ?? 0
   const total = found[0]?.total ?? 0

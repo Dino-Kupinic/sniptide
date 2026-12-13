@@ -2,8 +2,10 @@ import "server-only"
 
 import { notification, user } from "@workspace/db/schema"
 import { inArray } from "drizzle-orm"
+
 import type { getDb } from "@/lib/db"
 import { parsePreferences } from "@/lib/preferences-schema"
+
 import type { NotificationKind } from "./types"
 
 type Executor = Pick<ReturnType<typeof getDb>, "insert" | "select">

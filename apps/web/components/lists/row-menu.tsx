@@ -12,8 +12,8 @@ import {
   SheetBody,
   SheetContent,
   SheetHeader,
-  SheetTrigger,
   sheetRowClass,
+  SheetTrigger,
 } from "@sniptide/ui/components/sheet"
 import { cn } from "@sniptide/ui/lib/utils"
 import {
@@ -28,9 +28,10 @@ import {
   StarOffIcon,
   Trash2Icon,
 } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { usePasteExpired } from "@/components/paste/expiry-status"
 import { withUndo } from "@/components/undo-toast"
 import { copyText, runAction } from "@/lib/feedback"

@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
+
 import { PasteEditor } from "@/components/paste/paste-editor"
 import { GuestShell } from "@/components/shell/guest-shell"
 import { SiteHostProvider } from "@/components/site-host"

@@ -13,6 +13,7 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
+
 import type { ShortcutId } from "@/lib/shortcuts"
 
 // A row the menu can run: it either goes to `href` or calls `run`. `shortcut` is only shown, the

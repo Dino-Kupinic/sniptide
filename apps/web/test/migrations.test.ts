@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+
 import { createDb } from "@workspace/db"
-import { MIGRATION_LOCK, migrateDb } from "@workspace/db/migrate"
+import { migrateDb, MIGRATION_LOCK } from "@workspace/db/migrate"
+
 import { hasDatabase, testDatabaseUrl } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

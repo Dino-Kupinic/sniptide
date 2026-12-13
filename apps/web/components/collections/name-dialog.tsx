@@ -12,6 +12,7 @@ import { FormError } from "@sniptide/ui/components/form-error"
 import { Input } from "@sniptide/ui/components/input"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import type { CollectionActionResult } from "@/lib/collections/actions"
 import { MAX_NAME_LENGTH } from "@/lib/collections/types"
 

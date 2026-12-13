@@ -3,6 +3,7 @@
 import { Logo } from "@sniptide/ui/components/logo"
 import { TooltipProvider } from "@sniptide/ui/components/tooltip"
 import { useTranslations } from "next-intl"
+
 import { DesktopHeaderProvider, HeaderSlotsProvider, type PageTopBarProps } from "./page-header"
 
 // The frame around the editor for a visitor without a session. The editor renders the desktop bar

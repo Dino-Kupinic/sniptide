@@ -1,5 +1,6 @@
 import { SniptideError } from "@sniptide/sdk"
 import { instanceOrigin, OAuthError } from "@workspace/oauth-client"
+
 import { captureFromSelection, type PageSelection } from "./lib/capture"
 import { messages } from "./lib/messages"
 import { type PageToast, readSelection, showToast } from "./lib/page"

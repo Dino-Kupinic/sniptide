@@ -1,4 +1,5 @@
 import { render } from "@react-email/render"
+
 import type { EmailContent, Paragraph } from "./content"
 import { EmailLayout } from "./layout"
 

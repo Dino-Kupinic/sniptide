@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { validateTestDatabaseUrl } from "./database-url"
 
 describe("dedicated test database boundary", () => {

@@ -1,7 +1,10 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { assertAllowed, parseAllowlist } from "@workspace/auth/allowlist"
+
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase } from "./harness"
 
 // While ALLOWED_EMAILS is set, only those emails can create an account. Accounts that already

@@ -1,4 +1,5 @@
 import { SniptideClient, SniptideError } from "@sniptide/sdk"
+
 import {
   authorizationUrl,
   createPkce,

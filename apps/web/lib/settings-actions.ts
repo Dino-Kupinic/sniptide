@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { z } from "zod"
+
 import { getAuth, getSession } from "@/lib/auth"
 import { setProductEmails } from "@/lib/broadcasts/subscription"
 import { getConfig } from "@/lib/config"

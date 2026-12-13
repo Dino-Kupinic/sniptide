@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { resolveTourSteps, TOUR_STEPS } from "@/lib/tour"
 import en from "@/messages/en/onboarding.json"
 

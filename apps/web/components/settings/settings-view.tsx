@@ -16,10 +16,11 @@ import {
   SlidersHorizontalIcon,
   UserIcon,
 } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import { useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
+
 import { LanguageSwitcher } from "@/components/language-switcher"
 import {
   GroupedCanvas,
@@ -41,6 +42,7 @@ import { type Locale, localeNames } from "@/lib/i18n/config"
 import type { IntegrationSummary } from "@/lib/integrations/store"
 import type { Preferences } from "@/lib/preferences"
 import type { ReleaseStatus } from "@/lib/release"
+
 import {
   ConnectedAccountsSection,
   DeleteAccountSection,

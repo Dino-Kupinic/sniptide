@@ -1,5 +1,6 @@
-import { notFound, redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { notFound, redirect } from "next/navigation"
+
 import { PasteEditor } from "@/components/paste/paste-editor"
 import { getPreferences, getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"

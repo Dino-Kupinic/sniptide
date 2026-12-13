@@ -1,8 +1,10 @@
 "use client"
 
 import * as React from "react"
+
 import type { Collection } from "@/lib/collections/types"
 import type { SidebarData } from "@/lib/pastes/types"
+
 import { createStore, type Store, useStore } from "./store"
 
 // What the shell lists and counts. The layout starts these reads and hands over the promise, so

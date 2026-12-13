@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { getConfig } from "@/lib/config"
 import { recordAccountActivity } from "@/lib/instance-activity"
 import { reportSchema } from "@/lib/instance-telemetry"

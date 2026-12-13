@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
+
 import { markStripes, wordmarkPath } from "@sniptide/ui/lib/logo-paths"
 import { ImageResponse } from "next/og"
+
 import { tide } from "@/lib/og-tide"
 import { siteName } from "@/lib/site"
 

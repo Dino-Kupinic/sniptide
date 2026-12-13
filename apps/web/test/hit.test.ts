@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { countryOf, deviceOf, isAutomated, isHumanVisit, referrerHost } from "@/lib/pastes/hit"
 
 // What the analytics events keep of a request: nothing from machines, and only coarse facts from

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { parseStack, scrubErrorText, toExceptionList } from "@/lib/error-scrub"
 import { captureServerError, type exceptionEvent, resetErrorBudget } from "@/lib/error-tracking"
 import { createJobRunner } from "@/lib/jobs/runner"

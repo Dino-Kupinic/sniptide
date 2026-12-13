@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
 import { createHmac } from "node:crypto"
+
 import { integrationConnection, paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as callback } from "@/app/api/integrations/[provider]/callback/route"
 import { getDb } from "@/lib/db"
 import {
@@ -14,6 +16,7 @@ import { exportReveal } from "@/lib/integrations/exports"
 import { slackMessage } from "@/lib/integrations/slack"
 import { handleSlackEvent, slugFromLink, validSignature } from "@/lib/integrations/slack-unfurl"
 import { listIntegrations } from "@/lib/integrations/store"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // Sending a paste to a Slack channel through a connected workspace. Only Slack's answers are faked.

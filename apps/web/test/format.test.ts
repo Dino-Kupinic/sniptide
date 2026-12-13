@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { formatDateTime, initials, lineCount } from "@/lib/format"
 
 describe("date and time display", () => {

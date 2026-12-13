@@ -2,6 +2,7 @@ import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
+
 import { SettingsView } from "@/components/settings/settings-view"
 import { UsageSection, UsageSectionSkeleton } from "@/components/settings/usage-section"
 import { readAccountSecurity } from "@/lib/account/store"

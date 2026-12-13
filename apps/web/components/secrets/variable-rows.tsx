@@ -6,6 +6,7 @@ import { toast } from "@sniptide/ui/components/toast"
 import { FileUpIcon, MinusCircleIcon, PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useRef } from "react"
+
 import { parseEnvFile } from "@/lib/env/dotenv"
 
 export type DraftRow = { key: string; name: string; value: string }

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import { bigint, index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
+
 import { paste } from "./pastes"
 
 const time = (name: string) => timestamp(name, { withTimezone: true })
@@ -46,6 +47,8 @@ export const moderationScan = pgTable(
     updatedAt: time("updated_at").notNull().defaultNow(),
   },
   (table) => [
-    index("moderation_scan_due_idx").on(table.nextAttemptAt).where(sql`${table.status} = 'queued'`),
+    index("moderation_scan_due_idx")
+      .on(table.nextAttemptAt)
+      .where(sql`${table.status} = 'queued'`),
   ],
 )

@@ -2,15 +2,17 @@
 
 import { FormError } from "@sniptide/ui/components/form-error"
 import { toast } from "@sniptide/ui/components/toast"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
+
 import { AccessMenu, InviteField } from "@/components/paste/share-people"
 import { UserAvatar } from "@/components/people/user-avatar"
 import type { MemberRole } from "@/lib/env/inputs"
 import type { SecretDetail } from "@/lib/env/web-store"
 import { findPerson } from "@/lib/pastes/actions"
 import type { Access } from "@/lib/pastes/types"
+
 import { SecretRequestError, useSecretRequest } from "./client"
 import { Panel } from "./panel"
 

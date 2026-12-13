@@ -2,9 +2,10 @@
 
 import { Button } from "@sniptide/ui/components/button"
 import { Popover, PopoverContent, PopoverTitle } from "@sniptide/ui/components/popover"
-import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
+
 import { track } from "@/lib/analytics"
 import { markTourSeen } from "@/lib/onboarding-actions"
 import { type ResolvedTourStep, resolveTourSteps, TOUR_PATH, type TourTrigger } from "@/lib/tour"

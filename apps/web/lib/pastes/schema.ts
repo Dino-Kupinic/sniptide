@@ -6,8 +6,10 @@ import {
   KEY_ID_PATTERN,
 } from "@sniptide/contracts/encryption"
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
 import { formatLimit } from "@/lib/format"
+
 import { detectLanguage } from "./languages"
 import type { PasteInput } from "./types"
 import { EXPIRIES, VISIBILITIES } from "./types"

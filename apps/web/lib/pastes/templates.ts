@@ -1,6 +1,7 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
 import { hasFeature } from "@/lib/edition"
 import {
@@ -74,8 +75,7 @@ export async function templateDraft(name: string): Promise<TemplateDraft | null>
 // an absolute URL by the time it reaches the page: a logo drawn as a mask in the text color, or an
 // icon with a short name beside it.
 export type TemplateVisual =
-  | { kind: "logo"; src: string; ratio: number }
-  | { kind: "icon"; src: string; mark: string }
+  { kind: "logo"; src: string; ratio: number } | { kind: "icon"; src: string; mark: string }
 
 export type TemplateSummary = {
   name: string

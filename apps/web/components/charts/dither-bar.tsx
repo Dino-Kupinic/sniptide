@@ -1,5 +1,6 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import type { CSSProperties } from "react"
+
 import { ditherSettings } from "@/lib/dither/settings"
 import { hatchedFillStyle } from "@/lib/dither/style"
 

@@ -10,9 +10,10 @@ import {
 } from "@sniptide/ui/components/alert-dialog"
 import { Button } from "@sniptide/ui/components/button"
 import { RotateCcwIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { runAction } from "@/lib/feedback"
 import { restoreRevision } from "@/lib/pastes/actions"
 

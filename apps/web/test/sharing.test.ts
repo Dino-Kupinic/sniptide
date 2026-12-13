@@ -1,13 +1,15 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
+
 import { notification, paste, pasteShare, user } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import {
   invitePerson,
   removeShare,
   restoreRemovedShare,
-  setShareAccess,
   restoreShare as undoLeave,
+  setShareAccess,
 } from "@/lib/pastes/actions"
 import { toSharedRows } from "@/lib/pastes/rows"
 import {
@@ -31,6 +33,7 @@ import {
   updatePaste,
 } from "@/lib/pastes/store"
 import type { PasteInput } from "@/lib/pastes/types"
+
 import { hasDatabase, marker, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { listShared, listStarred } from "./lists"
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { pageStructuredData, serializeJsonLd } from "./structured-data"
 
 const page = {

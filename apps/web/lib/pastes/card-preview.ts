@@ -1,9 +1,11 @@
 import "server-only"
-import { pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile } from "@workspace/db/schema"
 import { asc, inArray, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { highlightFiles } from "@/lib/highlight/highlight"
 import type { HighlightedLines } from "@/lib/highlight/types"
+
 import { previewLines } from "./preview"
 import type { PasteSummary } from "./types"
 

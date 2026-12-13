@@ -1,4 +1,5 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js"
+
 import { createSniptideServer, type SniptideBackend } from "./server"
 
 // Building a server registers every tool and prompt, which costs about as much as answering a

@@ -1,5 +1,6 @@
 import { Button } from "@sniptide/ui/components/button"
 import { getTranslations } from "next-intl/server"
+
 import { AuthScreen } from "@/components/auth/auth-screen"
 import { authSubmitClass } from "@/components/auth/fields"
 import { LegalNotice } from "@/components/auth/legal-notice"

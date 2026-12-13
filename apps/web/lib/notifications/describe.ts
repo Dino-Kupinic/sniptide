@@ -1,6 +1,7 @@
 import { timeUntil } from "@/lib/format"
 import type { Locale } from "@/lib/i18n/config"
 import { coreTranslator } from "@/lib/i18n/core"
+
 import type { NotificationKind } from "./types"
 
 // The first view count that earns a notification is 10, then every 5 or 10 times that: 10, 50,

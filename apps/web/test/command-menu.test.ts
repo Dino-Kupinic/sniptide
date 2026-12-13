@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { highlight, highlightWords, matches, parseQuery } from "@/components/command-menu/search"
 
 // What the ⌘K menu does with the text before it asks for results.

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { flagSvgDataUri } from "@/lib/flag-svg"
 
 describe("flagSvgDataUri", () => {

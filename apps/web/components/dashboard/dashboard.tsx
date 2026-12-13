@@ -2,9 +2,10 @@
 
 import { Button } from "@sniptide/ui/components/button"
 import { CheckIcon, PlusIcon, Settings2Icon } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { ImportGistButton } from "@/components/lists/import-gist"
 import { useSidebarState, useViewer } from "@/components/shell/app-shell"
 import { MobileHeaderLeading } from "@/components/shell/page-header"
@@ -14,6 +15,7 @@ import { track } from "@/lib/analytics"
 import type { WidgetId, WidgetSizes } from "@/lib/dashboard/widgets"
 import type { DashboardData } from "@/lib/pastes/dashboard"
 import { firstName } from "@/lib/viewer"
+
 import { PhoneHomeTiles } from "./phone-home"
 import {
   AddWidgetMenu,

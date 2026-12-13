@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, pasteRevision, user } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { leaveShare, sharePaste, unsharePaste } from "@/lib/pastes/shares"
 import {
@@ -11,6 +13,7 @@ import {
   updateSharing,
 } from "@/lib/pastes/store"
 import type { PasteInput } from "@/lib/pastes/types"
+
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

@@ -10,16 +10,18 @@ import {
   PlusIcon,
   SearchIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { NewCollectionButton } from "@/components/collections/new-collection"
 import { useCommandMenu } from "@/components/command-menu/command-menu"
 import { ImportGistButton } from "@/components/lists/import-gist"
 import { ViewToggle } from "@/components/lists/toolbar"
 import { ShortcutKeys, useShortcutLabel } from "@/components/shortcuts/shortcut-keys"
 import { formatNumber } from "@/lib/format"
+
 import { isPasteScreen, normalizeAppPath, pageTitle } from "./nav-config"
 import { NotificationsMenu } from "./notifications-menu"
 import { useHeaderSlotRefs, useListView } from "./page-header"

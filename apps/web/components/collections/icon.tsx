@@ -1,6 +1,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import type * as React from "react"
-import type { Hue, CollectionIcon as Icon } from "@/lib/collections/types"
+
+import type { CollectionIcon as Icon, Hue } from "@/lib/collections/types"
 
 // The abstract square icons collections wear, from the Collection icon picker frame in Paper.
 // Each draws on a 16×16 grid in currentColor, so the hue is just the text color.

@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
+
 import { WelcomeWizard } from "@/components/onboarding/welcome-wizard"
 import { requireSession } from "@/lib/auth"
 import { offerWelcomeOptIn, productEmailOffer } from "@/lib/broadcasts/subscription"

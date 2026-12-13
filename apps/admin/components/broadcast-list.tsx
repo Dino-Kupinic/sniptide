@@ -3,6 +3,7 @@
 import { Button } from "@sniptide/ui/components/button"
 import { ChevronRight, Plus } from "lucide-react"
 import Link from "next/link"
+
 import { KIND_ICONS } from "@/components/kind-icon"
 import { PageHeader } from "@/components/page-header"
 import { formatDate, people, relativeTime } from "@/lib/format"

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { diffLines } from "../lib/pastes/revision-diff"
 
 test("keeps unchanged lines and identifies insertions and removals", () => {

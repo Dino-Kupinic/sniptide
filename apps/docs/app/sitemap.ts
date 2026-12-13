@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next"
+
 import lastModified from "@/lib/last-modified.json"
 import { absoluteUrl } from "@/lib/site"
 import { isTranslated, source } from "@/lib/source"

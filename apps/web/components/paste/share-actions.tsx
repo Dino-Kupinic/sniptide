@@ -5,6 +5,7 @@ import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import { cn } from "@sniptide/ui/lib/utils"
 import { CopyIcon, DownloadIcon, PrinterIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
+
 import { reportCopy, useCopy } from "./copy-button"
 import { useActiveFile } from "./file-viewer"
 

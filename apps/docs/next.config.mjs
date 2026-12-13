@@ -1,4 +1,5 @@
 import path from "node:path"
+
 import { createMDX } from "fumadocs-mdx/next"
 
 const isDev = process.env.NODE_ENV === "development"

@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("skip link focuses the main content", async ({ app, browser, screen }) => {

@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   default as DetailPage,
   generateMetadata as detailMetadata,
@@ -9,6 +10,7 @@ import {
 } from "@/app/(app)/(private)/pastes/[slug]/edit/page"
 import NewPage from "@/app/(app)/new/page"
 import { GET as raw } from "@/app/[slug]/raw/route"
+
 import { hasDatabase, marker, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // The pages and routes themselves. A redirect or a streamed page can carry a paste's content

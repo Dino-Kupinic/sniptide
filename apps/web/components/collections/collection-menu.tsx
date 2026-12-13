@@ -26,13 +26,15 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { showUndo } from "@/components/undo-toast"
 import { deleteCollection, restoreCollection, setCollectionIcon } from "@/lib/collections/actions"
 import type { Collection } from "@/lib/collections/types"
 import { runAction } from "@/lib/feedback"
+
 import { IconOptions } from "./icon-picker"
 import { RenameCollectionDialog } from "./rename-collection"
 

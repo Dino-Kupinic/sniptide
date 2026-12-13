@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { formatTick, labelIndexes, niceScale } from "@/components/analytics-page/chart-scale"
 import { type AnalyticsReport, METRICS, parseRange } from "@/lib/pastes/analytics"
 import { analyticsCsv, analyticsCsvName } from "@/lib/pastes/analytics-csv"

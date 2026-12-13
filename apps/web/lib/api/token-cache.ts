@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { AgentClient } from "@/lib/onboarding"
+
 import type { Scope } from "./scopes"
 
 export interface TokenOwner {

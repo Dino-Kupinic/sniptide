@@ -1,8 +1,9 @@
 import "server-only"
 
 import type { Database } from "@workspace/db"
-import { pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile } from "@workspace/db/schema"
 import { and, ilike, isNull, or, type SQL, sql } from "drizzle-orm"
+
 import type { PasteSearchMatch } from "./types"
 
 // At most this many words of a query are matched, so a long query can't build a huge filter.

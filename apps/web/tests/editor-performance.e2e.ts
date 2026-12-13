@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("large files remain visible and editable with bounded editor markup", async ({

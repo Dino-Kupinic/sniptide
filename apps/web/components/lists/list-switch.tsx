@@ -1,9 +1,9 @@
 "use client"
 
 import { cn } from "@sniptide/ui/lib/utils"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useTranslations } from "next-intl"
 
 const lists = [
   { href: "/pastes", label: "all" },

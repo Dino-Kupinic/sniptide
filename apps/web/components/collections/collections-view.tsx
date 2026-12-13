@@ -23,10 +23,11 @@ import {
 } from "@sniptide/ui/components/table"
 import { cn } from "@sniptide/ui/lib/utils"
 import { PlusIcon, Trash2Icon } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { SkeletonTableRows } from "@/components/lists/list-skeleton"
 import {
   SelectAllHead,
@@ -42,6 +43,7 @@ import { deleteCollections, restoreCollections } from "@/lib/collections/actions
 import type { Collection } from "@/lib/collections/types"
 import { runAction } from "@/lib/feedback"
 import { formatNumber, timeAgo } from "@/lib/format"
+
 import { CollectionMenu } from "./collection-menu"
 import { CollectionIcon } from "./icon"
 import { NewCollectionDialog } from "./new-collection"

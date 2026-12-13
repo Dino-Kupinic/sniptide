@@ -1,10 +1,12 @@
 import "server-only"
 
 import { randomUUID } from "node:crypto"
+
 import { envInteger } from "@workspace/db/config"
 import { allowedParent } from "@workspace/db/moderation"
 import { notification, paste, pasteShare, user } from "@workspace/db/schema"
 import { and, eq, isNull, sql } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { notificationEmail } from "@/lib/email/content"
@@ -12,6 +14,7 @@ import { renderEmail } from "@/lib/email/render"
 import { createMailSender } from "@/lib/mail"
 import { parsePreferences } from "@/lib/preferences-schema"
 import { DAY } from "@/lib/time"
+
 import { createUnsubscribeToken } from "./unsubscribe"
 
 const LEASE_MS = 90_000

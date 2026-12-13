@@ -1,5 +1,6 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
+
 import type { HighlightedLines, HighlightedToken, HighlightRole } from "@/lib/highlight/types"
 
 // Colours come from the --syntax-* variables, which switch with the theme.

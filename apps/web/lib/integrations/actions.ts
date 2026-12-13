@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+
 import { getSession, isDemoMode } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { actionError, translateActionError } from "@/lib/i18n/action-errors"
@@ -10,9 +11,10 @@ import { limited } from "@/lib/pastes/limits"
 import type { Limit } from "@/lib/rate-limit"
 import { getRequestOrigin, getSiteOrigin } from "@/lib/site"
 import { HOUR_SECONDS } from "@/lib/time"
+
 import { listDestinations, sendPaste } from "./exports"
 import { listImports } from "./imports"
-import { STATE_COOKIE, STATE_SECONDS, startAuthorization } from "./oauth"
+import { startAuthorization, STATE_COOKIE, STATE_SECONDS } from "./oauth"
 import { getProvider } from "./providers"
 import { removeConnection } from "./store"
 import type { ExportDestination, ImportSummary } from "./types"
@@ -109,8 +111,7 @@ export async function listImportable(providerId: string, page = 1): Promise<Impo
 }
 
 export type DestinationsResult =
-  | { ok: true; destinations: ExportDestination[] }
-  | { ok: false; error: string }
+  { ok: true; destinations: ExportDestination[] } | { ok: false; error: string }
 
 // Where the connected account can send a paste, such as its Slack channels.
 export async function listExportDestinations(providerId: string): Promise<DestinationsResult> {

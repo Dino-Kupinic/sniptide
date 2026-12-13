@@ -2,6 +2,7 @@ import "server-only"
 
 import { onboarding } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { isDemoMode } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import { ONBOARDING_WINDOW_DAYS } from "@/lib/onboarding"

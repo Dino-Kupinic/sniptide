@@ -14,9 +14,10 @@ import { Input } from "@sniptide/ui/components/input"
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { Switch } from "@sniptide/ui/components/switch"
 import { KeyRoundIcon, TerminalIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { AgentLogo } from "@/components/onboarding/agent-logos"
 import { CopyButton } from "@/components/paste/copy-button"
 import { createApiToken, deleteEnvGroup, revokeApiToken } from "@/lib/api/token-actions"
@@ -26,6 +27,7 @@ import { runAction } from "@/lib/feedback"
 import { formatDate, timeAgo } from "@/lib/format"
 import type { Locale } from "@/lib/i18n/config"
 import { agentClientFromName } from "@/lib/onboarding"
+
 import { SaveStatus, SettingRow, SettingsSection } from "./section"
 
 // Below sm the action moves under the name and meta line, so the meta line keeps the width.

@@ -1,14 +1,16 @@
 "use client"
 
 import { cn } from "@sniptide/ui/lib/utils"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import type * as React from "react"
+
 import { renderToken } from "@/components/paste/code-block"
 import { ExpiredBadge } from "@/components/paste/expiry-status"
 import { LanguageLabel } from "@/components/paste/language-icon"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import type { PasteRow } from "@/lib/pastes/rows"
+
 import { VisibilityIcon } from "./paste-table"
 import { RowMenu } from "./row-menu"
 

@@ -2,8 +2,10 @@ import "server-only"
 
 import { integrationConnection } from "@workspace/db/schema"
 import { and, desc, eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { seal, unseal } from "@/lib/sealed"
+
 import { refreshTokens, type Tokens } from "./oauth"
 import { getProvider, providers } from "./providers"
 

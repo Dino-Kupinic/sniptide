@@ -1,8 +1,10 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
 import net, { type Socket } from "node:net"
+
 import { createAuth } from "@workspace/auth"
 import { notification, paste, user, winbackEmail } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as openNotification } from "@/app/api/notifications/[id]/open/route"
 import { GET, POST } from "@/app/api/notifications/unsubscribe/route"
 import { getConfig } from "@/lib/config"
@@ -35,6 +37,7 @@ import {
   updateReminderEmails,
 } from "@/lib/settings-actions"
 import { deliverWinbackEmails } from "@/lib/winback/deliver"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { request } from "./request"
 

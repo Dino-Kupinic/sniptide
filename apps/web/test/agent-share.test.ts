@@ -1,11 +1,14 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { NextRequest } from "next/server"
+
 import { GET as getCatalog, HEAD as headCatalog } from "@/app/.well-known/api-catalog/route"
 import { GET } from "@/app/api/agent-share/[...path]/route"
 import { getDb } from "@/lib/db"
 import { proxy } from "@/proxy"
+
 import { hasDatabase, marker, request, resetDatabase, seedPaste, seedUser } from "./harness"
 
 function context(path: string) {

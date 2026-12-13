@@ -14,6 +14,7 @@ import {
 } from "@sniptide/ui/components/select"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { useEffect, useId, useRef, useState } from "react"
+
 import {
   blockPreview,
   fileNameFor,
@@ -229,7 +230,6 @@ export function Compose({ settings }: { settings: Settings }) {
         </label>
         <textarea
           id={contentId}
-          // biome-ignore lint/a11y/noAutofocus: the popup opens for this field
           autoFocus
           value={content}
           spellCheck={false}

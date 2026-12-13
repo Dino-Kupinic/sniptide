@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { GET as analyticsConfig } from "@/app/api/analytics/route"
 import { readAuthMarker, scrubPath, scrubUrl, withAuthMarker, withCountry } from "@/lib/analytics"
 import {

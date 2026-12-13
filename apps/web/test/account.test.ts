@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { account, session, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import {
   changeEmail,
   revokeOtherSessions,
@@ -12,6 +14,7 @@ import { describeUserAgent, readAccountSecurity } from "@/lib/account/store"
 import { getAuth } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import { oauthErrorKey } from "@/lib/oauth-errors"
+
 import { hasDatabase, request, resetDatabase, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

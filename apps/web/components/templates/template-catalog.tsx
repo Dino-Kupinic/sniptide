@@ -3,6 +3,7 @@
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { TemplateCard, useTemplateLabels } from "@/components/dashboard/templates-widget"
 import { SearchField } from "@/components/lists/toolbar"
 import type { TemplateSummary } from "@/lib/pastes/templates"

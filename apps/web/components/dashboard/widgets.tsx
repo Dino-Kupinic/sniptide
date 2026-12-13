@@ -3,13 +3,14 @@
 import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowRightIcon, KeyRoundIcon } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import {
-  ExpiryLabel,
   expiryClass,
+  ExpiryLabel,
   PasteMobileList,
   PasteTable,
 } from "@/components/lists/paste-table"
@@ -24,6 +25,7 @@ import { formatNumber } from "@/lib/format"
 import type { DashboardData } from "@/lib/pastes/dashboard"
 import type { PasteRow } from "@/lib/pastes/rows"
 import { DAY } from "@/lib/time"
+
 import { ViewsBarChart } from "./views-chart"
 
 export type DashboardSource = DashboardData | Promise<DashboardData>

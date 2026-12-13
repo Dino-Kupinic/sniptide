@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { notFound } from "next/navigation"
+
 import { PageHeader } from "@/components/page-header"
 import { TemplateCatalog } from "@/components/templates/template-catalog"
 import { gallerySource, templateCatalog } from "@/lib/pastes/templates"

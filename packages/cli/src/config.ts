@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto"
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import path from "node:path"
+
 import { DEFAULT_BASE_URL, normalizeBaseUrl as normalize } from "@sniptide/contracts/http"
+
 import { record, string } from "./contract"
 import { CliError, isMissing } from "./errors"
 

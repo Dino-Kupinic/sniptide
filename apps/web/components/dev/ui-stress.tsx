@@ -3,6 +3,7 @@
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
+
 import { CollectionsView } from "@/components/collections/collections-view"
 import { Dashboard } from "@/components/dashboard/dashboard"
 import { PasteList } from "@/components/lists/paste-list"
@@ -19,9 +20,9 @@ import { WIDGETS } from "@/lib/dashboard/widgets"
 import {
   type Dataset,
   datasets,
-  type StressScreen,
   screens,
   type stressData,
+  type StressScreen,
 } from "@/lib/dev/ui-stress-data"
 import { timeAgo } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"

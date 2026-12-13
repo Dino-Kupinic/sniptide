@@ -1,8 +1,11 @@
 import "server-only"
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
+
 import { z } from "zod"
+
 import { seal, unseal } from "@/lib/sealed"
+
 import type { IntegrationProvider, OAuthCredentials } from "./types"
 
 // The OAuth 2 authorization code flow, with PKCE where the provider allows it, that connects an external account. What must

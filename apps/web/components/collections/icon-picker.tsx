@@ -6,8 +6,10 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { ChevronDownIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { renameCollection, setCollectionIcon } from "@/lib/collections/actions"
 import { type Collection, HUES, ICONS, MAX_NAME_LENGTH } from "@/lib/collections/types"
+
 import { CollectionIcon, hueClass, hueLabel } from "./icon"
 
 // A draft icon and color for the create and rename dialogs. The caller saves them on submit.

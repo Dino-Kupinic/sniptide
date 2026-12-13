@@ -9,6 +9,7 @@
 // again is safe: see lib/broadcasts/backfill.ts.
 import { createDb } from "@workspace/db"
 import { createResendClient, pacedFetch } from "@workspace/email/resend"
+
 import { backfillSegment } from "../lib/broadcasts/backfill"
 
 const dryRun = process.argv.includes("--dry-run")

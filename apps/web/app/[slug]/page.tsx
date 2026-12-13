@@ -1,10 +1,11 @@
 import { ArrowRightIcon } from "lucide-react"
-import { headers } from "next/headers"
-import { notFound } from "next/navigation"
 import { NextIntlClientProvider, useTranslations } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
+import { headers } from "next/headers"
+import { notFound } from "next/navigation"
 import type * as React from "react"
 import { type ComponentProps, Suspense } from "react"
+
 import { LifeField } from "@/components/auth/life-field"
 import { LanguageMenu } from "@/components/language-switcher"
 import { FileViewer } from "@/components/paste/file-viewer"

@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto"
+
 import { createDb } from "@workspace/db"
 import { paste, pasteFile, pasteShare, pasteStar, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { formatDateTime } from "../lib/format"
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
@@ -192,18 +194,22 @@ test("an owner can revoke existing access after expiry", async ({ account, app, 
   }
 })
 
-test("an open Share dialog stops distributing a link when its deadline passes", {
-  timeout: 60_000,
-}, async ({ account, app, screen }) => {
-  const { slug } = await seedOwned(account.email, new Date(Date.now() + 20_000))
-  await app.open(`/pastes/${slug}`)
-  await screen.getByRole("button", "Share", { exact: true, visible: true }).tap()
-  const dialog = screen.getByRole("dialog", { visible: true })
-  const copy = dialog.getByRole("button", "Copy", { exact: true }).first()
-  await expect(copy).toBeEnabled()
-  await expect(copy).toBeDisabled({ timeout: 30_000 })
-  await expect(dialog.getByRole("textbox", "Email or username")).toBeDisabled()
-  await expect(dialog.getByRole("status")).toContainText("This paste has expired.")
-  await dialog.getByRole("button", "Close", { exact: true }).tap()
-  await expect(screen.getByRole("button", "Share", { exact: true, visible: true })).toBeDisabled()
-})
+test(
+  "an open Share dialog stops distributing a link when its deadline passes",
+  {
+    timeout: 60_000,
+  },
+  async ({ account, app, screen }) => {
+    const { slug } = await seedOwned(account.email, new Date(Date.now() + 20_000))
+    await app.open(`/pastes/${slug}`)
+    await screen.getByRole("button", "Share", { exact: true, visible: true }).tap()
+    const dialog = screen.getByRole("dialog", { visible: true })
+    const copy = dialog.getByRole("button", "Copy", { exact: true }).first()
+    await expect(copy).toBeEnabled()
+    await expect(copy).toBeDisabled({ timeout: 30_000 })
+    await expect(dialog.getByRole("textbox", "Email or username")).toBeDisabled()
+    await expect(dialog.getByRole("status")).toContainText("This paste has expired.")
+    await dialog.getByRole("button", "Close", { exact: true }).tap()
+    await expect(screen.getByRole("button", "Share", { exact: true, visible: true })).toBeDisabled()
+  },
+)

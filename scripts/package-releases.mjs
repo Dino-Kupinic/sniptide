@@ -3,7 +3,9 @@ import { createHash } from "node:crypto"
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+
 import { list } from "tar"
+
 import { publicPackage, responseJson, versionParts } from "./npm-registry.mjs"
 import { packRelease, products } from "./npm-release.mjs"
 

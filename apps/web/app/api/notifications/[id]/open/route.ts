@@ -1,6 +1,7 @@
 import { allowedParent } from "@workspace/db/moderation"
 import { notification, paste, pasteShare } from "@workspace/db/schema"
 import { and, eq, isNull } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { signInPath } from "@/lib/auth-redirect"
 import { getDb } from "@/lib/db"

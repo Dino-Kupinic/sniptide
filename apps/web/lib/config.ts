@@ -1,6 +1,7 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { EDITIONS, shareUrlForEdition } from "@/lib/edition"
 import { isWebhookUrl } from "@/lib/pastes/webhook-url"
 import { DEFAULT_RESOURCE_LINKS } from "@/lib/resource-links"

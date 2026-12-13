@@ -5,12 +5,7 @@ import { SPAM_REVIEW_SCORE, type SpamVerdict } from "./spam"
 export const POLICY_VERSION = "2026-11-26.1"
 
 export type ReportCategory =
-  | "child_exploitation"
-  | "sexual_content"
-  | "graphic_violence"
-  | "malware"
-  | "harassment"
-  | "other"
+  "child_exploitation" | "sexual_content" | "graphic_violence" | "malware" | "harassment" | "other"
 
 export interface Finding {
   category: ReportCategory

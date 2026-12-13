@@ -3,9 +3,11 @@ import "server-only"
 import Anthropic from "@anthropic-ai/sdk"
 import OpenAI from "openai"
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
 import { hit } from "@/lib/rate-limit"
 import { seconds } from "@/lib/time"
+
 import { docsText, loadDocs } from "./docs"
 import { submitReport } from "./intake"
 import { contextLines, MAX_QUESTION_LENGTH, type ReportContext } from "./report"

@@ -1,4 +1,5 @@
 import type { ThemeRegistrationRaw } from "shiki/core"
+
 import { type HighlightRole, highlightRoles } from "./types"
 
 // One Shiki theme whose colours are CSS variables, so light and dark come from the stylesheet

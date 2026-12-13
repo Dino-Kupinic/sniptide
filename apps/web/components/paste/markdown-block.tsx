@@ -4,6 +4,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { toJsxRuntime } from "hast-util-to-jsx-runtime"
 import * as React from "react"
 import { Fragment, jsx, jsxs } from "react/jsx-runtime"
+
 import type { HighlightedLines } from "@/lib/highlight/types"
 import {
   fenceLanguageFromClassName,
@@ -11,6 +12,7 @@ import {
   markdownCodeKey,
   parseMarkdown,
 } from "@/lib/markdown/parse"
+
 import { renderToken } from "./code-block"
 
 function extractText(node: React.ReactNode): string {

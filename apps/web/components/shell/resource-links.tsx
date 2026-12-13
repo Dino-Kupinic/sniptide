@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext } from "react"
+
 import { DEFAULT_RESOURCE_LINKS, type ResourceLinks } from "@/lib/resource-links"
 
 // The account menu is a client component and the configured URLs are read on the server, so the

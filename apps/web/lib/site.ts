@@ -1,6 +1,7 @@
 import "server-only"
 
 import { headers } from "next/headers"
+
 import { getConfig } from "@/lib/config"
 
 let cachedShareRaw = ""

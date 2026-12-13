@@ -2,6 +2,7 @@
 
 import { Input } from "@sniptide/ui/components/input"
 import { useTranslations } from "next-intl"
+
 import { CopyButton } from "./copy-button"
 
 // The Share dialog's Embed section: the iframe code for /<slug>/embed, ready to copy. A paste that

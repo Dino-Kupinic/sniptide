@@ -1,7 +1,10 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { toUsername } from "@workspace/auth/username"
+
 import { getDb } from "@/lib/db"
+
 import { toGeneratedUsername } from "../../../packages/auth/src/generate-username"
 import { hasDatabase, resetDatabase } from "./harness"
 
@@ -66,7 +69,6 @@ describeDb("usernames for accounts created without one", () => {
   function githubUsername(profile: { login: string; name: string | null }) {
     const map = getAuth().options.socialProviders.github?.mapProfileToUser
     if (!map) throw new Error("GitHub sign-in maps no profile fields")
-    // biome-ignore lint/suspicious/noExplicitAny: the test passes only the fields the mapper reads.
     return Promise.resolve(map(profile as any)).then((user) => user.username)
   }
 

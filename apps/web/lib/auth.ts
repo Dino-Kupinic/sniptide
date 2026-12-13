@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { cache } from "react"
+
 import { beforeAccountDelete } from "@/lib/account-deletion"
 import { RETURN_TO_HEADER, signInPath } from "@/lib/auth-redirect"
 import { afterAccountUpdate, optInAtSignUp } from "@/lib/broadcasts/subscription"

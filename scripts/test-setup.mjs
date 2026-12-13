@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os"
 import path from "node:path"
 import { test } from "node:test"
+
 import { runSetup, setEnvValue } from "./setup.mjs"
 
 test("setEnvValue replaces existing keys and appends missing keys", () => {

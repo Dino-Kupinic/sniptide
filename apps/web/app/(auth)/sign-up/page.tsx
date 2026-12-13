@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { AuthScreen } from "@/components/auth/auth-screen"
 import { LegalNotice } from "@/components/auth/legal-notice"
 import { SignUpClosed } from "@/components/auth/sign-up-closed"

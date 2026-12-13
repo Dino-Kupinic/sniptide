@@ -1,6 +1,7 @@
 import "server-only"
 
 import { ZodError } from "zod"
+
 import { clientAddress } from "@/lib/client-ip"
 import { activitySurface } from "@/lib/instance-activity"
 import { bearerChallenge } from "@/lib/oauth/metadata"
@@ -9,6 +10,7 @@ import { hit, type Limit, quotaHeaders, requestQuotas } from "@/lib/rate-limit"
 import { isAdmissionError } from "@/lib/request-admission"
 import { BodyTooLargeError, readBody } from "@/lib/request-body"
 import { seconds } from "@/lib/time"
+
 import { failure } from "./errors"
 import type { Scope } from "./scopes"
 import { admitToken, type TokenOwner, tokenRequestLimit } from "./tokens"
@@ -113,7 +115,7 @@ export async function withToken(
   async function execute() {
     try {
       const admitted = await admitToken(request)
-      if (!admitted) return unauthenticatedResponse(request)
+      if (!admitted) return await unauthenticatedResponse(request)
       const { owner, quota: limit } = admitted
       if (!limit.allowed) {
         return failure(429, "Too many requests. Slow down.", limit.retryAfterSeconds)

@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { notification, paste, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as feedRoute } from "@/app/api/notifications/route"
 import { getDb } from "@/lib/db"
 import { dismiss, markAllRead, markRead } from "@/lib/notifications/actions"
@@ -16,6 +18,7 @@ import { purgeStaleData } from "@/lib/pastes/purge"
 import { leaveShare, sharePaste, unsharePaste } from "@/lib/pastes/shares"
 import { readSharedPaste, revealSharedPaste } from "@/lib/pastes/store"
 import { drainVisits } from "@/lib/pastes/visits"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // The bell's notifications (WRK-136): the events that make them, what the feed returns for whom,

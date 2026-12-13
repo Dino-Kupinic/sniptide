@@ -27,21 +27,23 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { LanguageIcon, LanguageLabel } from "@/components/paste/language-icon"
 import { runAction } from "@/lib/feedback"
 import { formatNumber } from "@/lib/format"
 import { deleteForever, deletePastesForever, emptyTrash, restorePaste } from "@/lib/pastes/actions"
 import {
   DEFAULT_SORT_DIRECTION,
-  PASTE_PAGE_SIZE,
   type PageInfo,
+  PASTE_PAGE_SIZE,
   type PasteListQuery,
-  type PasteSort,
   pasteListSearch,
+  type PasteSort,
   type SortDirection,
   sortDirection,
 } from "@/lib/pastes/list-query"
 import type { TrashRow } from "@/lib/pastes/rows"
+
 import { TrashBulkActions } from "./bulk-actions"
 import { SkeletonListFooter, SkeletonMobileRows, SkeletonTableRows } from "./list-skeleton"
 import { ActionSheet } from "./row-menu"

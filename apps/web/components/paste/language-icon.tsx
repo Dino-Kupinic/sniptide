@@ -1,5 +1,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { getLanguage } from "@/lib/pastes/languages"
+
 import { LanguageIconImage } from "./language-icon-image"
 
 // The language's logo, served from public/languages so a list only downloads the logos it shows

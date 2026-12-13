@@ -6,7 +6,9 @@ import { FormError } from "@sniptide/ui/components/form-error"
 import { FlameIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { track } from "@/lib/analytics"
+
 import { availableKey, EncryptedSharedPaste, KeyForm } from "./encrypted-paste"
 import { GateLayout, PasteGate } from "./paste-gate"
 import { BurnNotice, SharedPasteView, type SharedPasteViewData } from "./shared-paste-view"

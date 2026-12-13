@@ -11,6 +11,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { CodeIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { navigateTabs } from "@/components/tab-navigation"
 import { detectLanguage } from "@/lib/pastes/languages"
@@ -61,7 +62,7 @@ export function FileTabs({
   React.useLayoutEffect(() => {
     if (pendingFocus.current && !renamingId) {
       const index = files.findIndex((file) => file.id === pendingFocus.current)
-      if (index >= 0) document.getElementById(tabId(index))?.focus()
+      if (index >= 0) document.getElementById(`${panelId}-tab-${index}`)?.focus()
       pendingFocus.current = null
     }
   }, [files, renamingId, activeId, panelId])
@@ -96,7 +97,6 @@ export function FileTabs({
               <LanguageIcon language={detectLanguage(file.name).id} />
               {renamingId === file.id ? (
                 <input
-                  // biome-ignore lint/a11y/noAutofocus: renaming starts right after the user asks for it
                   autoFocus
                   aria-label={t("fileName")}
                   defaultValue={file.name}

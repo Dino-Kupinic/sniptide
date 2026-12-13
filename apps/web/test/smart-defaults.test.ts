@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { detectLanguage } from "@/lib/pastes/languages"
 import {
   detectContentLanguage,

@@ -13,6 +13,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { CheckIcon, ChevronDownIcon, UserIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import type { Access } from "@/lib/pastes/types"
 
 // "Can view ⌄" with view, edit and, when `onRemove` is given, a way to take access away.

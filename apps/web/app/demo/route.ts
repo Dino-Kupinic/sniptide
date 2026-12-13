@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+
 import { getSession, isDemoMode } from "@/lib/auth"
 import { enterDemo } from "@/lib/demo/session"
 

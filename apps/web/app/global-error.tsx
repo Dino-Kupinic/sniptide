@@ -3,6 +3,7 @@
 import "@sniptide/ui/globals.css"
 import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { ErrorCode } from "@/components/error/error-code"
 

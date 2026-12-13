@@ -3,6 +3,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { useFormatter, useTranslations } from "next-intl"
 import type { ReactNode } from "react"
+
 import { UserAvatar } from "@/components/people/user-avatar"
 import { useSiteOrigin } from "@/components/site-host"
 import type { AuditEntry, AuditPerson } from "@/lib/env/audit"

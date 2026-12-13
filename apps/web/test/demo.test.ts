@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { DEMO_LOCKED_MESSAGE } from "@workspace/auth/demo"
 import {
@@ -11,12 +12,14 @@ import {
   user,
 } from "@workspace/db/schema"
 import { eq, ne } from "drizzle-orm"
+
 import { agentActivity, listConnectedAgents } from "@/lib/agents"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { DEMO_EMAIL, DEMO_USER_ID, demoPassword } from "@/lib/demo/guest"
 import { resetDemo, viewHistory } from "@/lib/demo/reset"
 import { DEMO_COLLECTIONS, DEMO_PASTES } from "@/lib/demo/seed"
+
 import { hasDatabase, resetDatabase } from "./harness"
 
 // DEMO_MODE: one shared guest account, back to the example data on every reset.

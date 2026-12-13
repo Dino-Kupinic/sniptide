@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { embedCode, embedHeight } from "@/lib/pastes/embed"
 import { readEmbedPaste, readPublicPreview, updateSharing } from "@/lib/pastes/store"
 import nextConfig from "@/next.config"
+
 import {
   hasDatabase,
   pasteRow,

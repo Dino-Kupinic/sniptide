@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next"
+
 import { absoluteUrl } from "@/lib/site"
 
 // Every page may be crawled, and /_next stays open because search engines load its scripts, styles

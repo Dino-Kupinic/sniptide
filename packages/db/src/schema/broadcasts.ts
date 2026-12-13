@@ -3,6 +3,7 @@
 // change or account deletion find the contact to move or remove.
 import { sql } from "drizzle-orm"
 import { bytea, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
 import { user } from "./auth"
 
 export const broadcastSubscription = pgTable("broadcast_subscription", {
@@ -13,7 +14,10 @@ export const broadcastSubscription = pgTable("broadcast_subscription", {
   // The kinds of email the account turned on: "update", "survey" and "guide"
   // (@workspace/email/topics). Rows from before the choice existed hold only "update", the kind
   // their owners agreed to.
-  topics: text("topics").array().notNull().default(sql`ARRAY['update']::text[]`),
+  topics: text("topics")
+    .array()
+    .notNull()
+    .default(sql`ARRAY['update']::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   // When the address last reached the Resend segment. Null while the subscription waits for a
   // verified address, such as an opt-in at email sign-up, or until the backfill script runs for

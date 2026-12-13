@@ -1,13 +1,16 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { authRateLimit } from "@workspace/db/schema"
+
 import {
   PEER_ADDRESS_HEADER,
-  RESOLVED_IP_HEADER,
   recordPeerAddresses,
+  RESOLVED_IP_HEADER,
   withResolvedIp,
 } from "@/lib/client-ip"
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase } from "./harness"
 
 // Better Auth's sign-in limit (3 tries per 10 seconds) must count per visitor, as the configured

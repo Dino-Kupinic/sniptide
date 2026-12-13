@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto"
+
 import { test as base } from "@e2e-dev/web"
 import { createAuth } from "@workspace/auth"
 import { createDb } from "@workspace/db"
 import { onboarding, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 
 // A new account goes through the welcome wizard first and then gets the tour. Tests start on a

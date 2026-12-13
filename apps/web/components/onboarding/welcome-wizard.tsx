@@ -5,9 +5,10 @@ import { Checkbox } from "@sniptide/ui/components/checkbox"
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowLeftIcon, BotIcon, CompassIcon, ServerIcon, Share2Icon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { LifeField } from "@/components/auth/life-field"
 import { track } from "@/lib/analytics"
 import type { ProductEmailOffer } from "@/lib/broadcasts/subscription"
@@ -21,6 +22,7 @@ import {
   type UseCase,
 } from "@/lib/onboarding"
 import { optInToProductEmails, saveSignupSource, saveUseCase } from "@/lib/onboarding-actions"
+
 import { AgentStep } from "./agent-step"
 
 const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }>> = {

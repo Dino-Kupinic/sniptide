@@ -1,12 +1,14 @@
 import { Skeleton } from "@sniptide/ui/components/skeleton"
-import Link from "next/link"
 import { getLocale, getTranslations } from "next-intl/server"
+import Link from "next/link"
+
 import { ViewsBarChart } from "@/components/dashboard/views-chart"
 import { getAccountUsage, USAGE_HISTORY_DAYS } from "@/lib/account/usage"
 import { usageHistory } from "@/lib/account/usage-display"
 import { formatBytes } from "@/lib/format"
 import { accountBudget } from "@/lib/pastes/budget"
 import { DAY } from "@/lib/time"
+
 import { SettingsSection } from "./section"
 import { UsageMeters, type UsageMetric } from "./usage-meters"
 
@@ -54,7 +56,7 @@ export async function UsageSection({ ownerId }: { ownerId: string }) {
   })
   const utc = (value: string) => new Date(`${value}T00:00:00Z`)
   const first = history.days[0]?.date ?? now.toISOString().slice(0, 10)
-  const last = history.days[history.days.length - 1]?.date ?? first
+  const last = history.days.at(-1)?.date ?? first
   const metrics: UsageMetric[] = [
     {
       label: t("storage"),

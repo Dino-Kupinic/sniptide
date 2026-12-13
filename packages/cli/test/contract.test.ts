@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { bundle, type Capture, capture, codeFile, paste } from "../src/contract"
 
 const file = { name: " a.ts ", language: " typescript ", content: "", lines: { start: 1, end: 1 } }

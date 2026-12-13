@@ -1,11 +1,13 @@
 import "server-only"
 
 import type { Database } from "@workspace/db"
-import { apiToken, type EnvAuditDetail, envAudit, oauthClient, user } from "@workspace/db/schema"
+import { apiToken, envAudit, type EnvAuditDetail, oauthClient, user } from "@workspace/db/schema"
 import { and, desc, eq, inArray } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { DEMO_USER_ID } from "@/lib/demo/guest"
 import { initials } from "@/lib/format"
+
 import type { AuditFilter } from "./inputs"
 
 // The audit log of secret groups (env_audit): who read, revealed and edited values, and who
@@ -107,7 +109,9 @@ export async function listAudit(
     .offset((options.page ?? 0) * limit)
   const page = rows.slice(0, limit)
   const people = await findPeople(
-    page.flatMap((row) => [row.actorId, row.detail.personId].filter((id) => id != null)),
+    page.flatMap((row) =>
+      [row.actorId, row.detail.personId].filter((id) => id !== null && id !== undefined),
+    ),
   )
   return {
     entries: page.map(({ actorId, actor, ...row }) => ({

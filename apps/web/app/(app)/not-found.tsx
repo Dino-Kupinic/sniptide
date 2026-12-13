@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { currentViewer } from "@/components/not-found/current-viewer"
 import { NotFoundContent } from "@/components/not-found/not-found-content"
 import { FallbackPageTopBar } from "@/components/shell/page-header"

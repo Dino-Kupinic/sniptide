@@ -14,6 +14,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { EyeIcon, GlobeIcon, LinkIcon, LockIcon, ShareIcon, UsersIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { UserAvatar } from "@/components/people/user-avatar"
 import { useSiteOrigin } from "@/components/site-host"
 import { showUndo } from "@/components/undo-toast"
@@ -22,13 +23,14 @@ import {
   invitePerson,
   removeShare,
   restoreRemovedShare,
-  type ShareResult,
   setShareAccess,
+  type ShareResult,
 } from "@/lib/pastes/actions"
 import { useKeyedUrl } from "@/lib/pastes/keyring"
 import type { SharePerson, Visibility } from "@/lib/pastes/types"
 import type { WebhookTarget } from "@/lib/pastes/webhook-url"
 import { profilePath } from "@/lib/profile-path"
+
 import { LinkCopyContent, useCopyLink } from "./copy-button"
 import { EmbedShare } from "./embed-share"
 import { EncryptionNote } from "./encryption-note"

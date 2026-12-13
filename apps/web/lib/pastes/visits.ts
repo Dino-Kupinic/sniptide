@@ -1,9 +1,11 @@
 import "server-only"
 
 import { performance } from "node:perf_hooks"
+
 import { envInteger } from "@workspace/db/config"
 import { paste, pasteViewDay, pasteVisit } from "@workspace/db/schema"
 import { asc, inArray, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { captureServerError } from "@/lib/error-tracking"
 import { recordNotifications } from "@/lib/notifications/record"

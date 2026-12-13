@@ -13,8 +13,10 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
 import * as React from "react"
+
 import type { Preferences } from "@/lib/preferences"
 import { updatePreferences } from "@/lib/settings-actions"
+
 import { SaveStatus, SettingRow, SettingsSection } from "./section"
 
 // Keeps the controls instant: the local copy changes right away and the server action saves

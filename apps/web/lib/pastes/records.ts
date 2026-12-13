@@ -3,6 +3,7 @@ import "server-only"
 import { allowedPaste } from "@workspace/db/moderation"
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, eq } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 

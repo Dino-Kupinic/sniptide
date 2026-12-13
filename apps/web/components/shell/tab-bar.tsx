@@ -1,10 +1,12 @@
 "use client"
 
 import { SearchIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useTranslations } from "next-intl"
+
 import { useCommandMenu } from "@/components/command-menu/command-menu"
+
 import { isActivePath, mobileTabs } from "./nav-config"
 
 // The tour outlines its target 2px outside it, which a tab at the screen edge has no room for, so

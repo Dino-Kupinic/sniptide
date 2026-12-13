@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test"
+
 import { NextIntlClientProvider } from "next-intl"
 import { createElement } from "react"
 import { renderToString } from "react-dom/server"
+
 import { LocalDateTime } from "@/components/local-date-time"
 
 test("uses a stable UTC fallback before the browser knows its timezone", () => {

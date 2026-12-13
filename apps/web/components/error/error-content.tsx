@@ -3,6 +3,7 @@
 import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import { cn } from "@sniptide/ui/lib/utils"
 import { useTranslations } from "next-intl"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { ErrorCode } from "@/components/error/error-code"
 import { NotFoundButton } from "@/components/not-found/not-found-button"

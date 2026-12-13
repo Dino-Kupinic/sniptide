@@ -1,10 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { collection, paste, pasteRevision } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { updateCapture } from "@/lib/api/pastes"
 import { deleteCollection, restoreCollection } from "@/lib/collections/store"
 import { getDb } from "@/lib/db"
-import { autosavePaste, finishEditing, type SavePasteInput, savePaste } from "@/lib/pastes/actions"
+import { autosavePaste, finishEditing, savePaste, type SavePasteInput } from "@/lib/pastes/actions"
 import { REVISION_WINDOW_MS } from "@/lib/pastes/mutations"
 import {
   getPaste,
@@ -17,6 +19,7 @@ import {
   trashPaste,
   updateSharing,
 } from "@/lib/pastes/store"
+
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // What the editor's auto-save relies on: stale edits are refused instead of overwriting, a burst of

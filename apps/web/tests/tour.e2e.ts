@@ -2,6 +2,7 @@ import { createDb } from "@workspace/db"
 import { onboarding, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 

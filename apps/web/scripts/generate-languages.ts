@@ -9,6 +9,7 @@
 
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
+
 import icons from "@iconify-json/material-icon-theme/icons.json"
 import * as linguist from "linguist-languages"
 import { bundledLanguagesInfo } from "shiki/langs"
@@ -472,7 +473,7 @@ ${loaders.join("\n")}
 )
 
 // Formatted like the hand-written code, so a rerun shows only real changes.
-Bun.spawnSync(["bunx", "biome", "format", "--write", dataFile, loaderFile], {
+Bun.spawnSync(["bun", "fmt", dataFile, loaderFile], {
   stdio: ["inherit", "inherit", "inherit"],
 })
 

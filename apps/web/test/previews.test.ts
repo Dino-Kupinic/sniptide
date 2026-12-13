@@ -1,12 +1,15 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { generateMetadata } from "@/app/[slug]/page"
 import { GET as image } from "@/app/[slug]/preview/route"
 import { getDb } from "@/lib/db"
 import { previewLines, previewMetadata } from "@/lib/pastes/preview"
 import { readPublicPreview } from "@/lib/pastes/store"
 import { DAY } from "@/lib/time"
+
 import {
   hasDatabase,
   pasteRow,

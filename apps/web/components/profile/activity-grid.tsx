@@ -1,5 +1,6 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
+
 import { ACTIVITY_DAYS } from "@/lib/profiles"
 import { DAY } from "@/lib/time"
 

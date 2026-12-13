@@ -1,6 +1,7 @@
 import { rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { parseArgs } from "node:util"
+
 import { version as developmentVersion } from "../package.json"
 import { Api } from "./api"
 import { configPath, normalizeBaseUrl, resolveConfig, saveConfig } from "./config"
@@ -63,7 +64,7 @@ const allowed: Record<string, string[]> = {
   "env run": [],
   "env delete": [],
 }
-const globalOptions = ["base-url", "json", "help", "version"]
+const globalOptions = new Set(["base-url", "json", "help", "version"])
 
 const help = `Sniptide CLI (Node.js 24+)
 
@@ -180,7 +181,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
     for (const token of parsed.tokens) {
       if (
         token.kind === "option" &&
-        !globalOptions.includes(token.name) &&
+        !globalOptions.has(token.name) &&
         !allowed[key]?.includes(token.name)
       ) {
         throw new CliError(`--${token.name} is not supported by ${key}.`)

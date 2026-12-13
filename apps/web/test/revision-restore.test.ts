@@ -1,18 +1,21 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { collection, paste, pasteRevision } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { updateCapture } from "@/lib/api/pastes"
 import { getDb } from "@/lib/db"
 import {
   autosavePaste,
   finishEditing,
   restoreRevision,
-  type SavePasteInput,
   savePaste,
+  type SavePasteInput,
 } from "@/lib/pastes/actions"
 import { sharePaste } from "@/lib/pastes/shares"
 import { SNAPSHOT_LIMIT } from "@/lib/pastes/snapshot"
 import { getPaste, updatePaste } from "@/lib/pastes/store"
+
 import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
 // Rolling a paste back to an earlier revision: its title, description and files return, nothing
@@ -170,9 +173,7 @@ describeDb("restoreRevision", () => {
       async function waitForBlocked(excluded = 0) {
         const deadline = Date.now() + 2000
         while (Date.now() < deadline) {
-          const blocked = await db
-            .select({ pid: sql<number>`pid` })
-            .from(sql`pg_stat_activity`)
+          const blocked = await db.select({ pid: sql<number>`pid` }).from(sql`pg_stat_activity`)
             .where(sql`datname = current_database() AND application_name = 'sniptide'
               AND wait_event_type = 'Lock' AND cardinality(pg_blocking_pids(pid)) > 0
               AND pid <> ${excluded}`)

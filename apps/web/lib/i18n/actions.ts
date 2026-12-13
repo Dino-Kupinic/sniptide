@@ -1,9 +1,11 @@
 "use server"
 
 import { cookies } from "next/headers"
+
 import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { changePreferences } from "@/lib/preference-store"
+
 import { isLocale, localeCookie } from "./config"
 
 export async function setLocale(value: unknown) {

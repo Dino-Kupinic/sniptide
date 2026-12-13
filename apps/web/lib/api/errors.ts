@@ -29,7 +29,9 @@ const categories = {
 } as const satisfies Record<number, { code: string; resolution: string }>
 
 export function errorBody(status: number, message: string) {
-  const category = categories[status as keyof typeof categories] ?? categories[500]
+  const category =
+    (categories as Partial<Record<number, { code: string; resolution: string }>>)[status] ??
+    categories[500]
   return {
     ok: false as const,
     error: message,

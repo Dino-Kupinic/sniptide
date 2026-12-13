@@ -45,7 +45,7 @@ export function highlightWords(value: string, text: string): Segment[] {
     }
   }
   const segments: Segment[] = []
-  for (let from = 0; from < value.length; ) {
+  for (let from = 0; from < value.length;) {
     let to = from + 1
     while (to < value.length && marked[to] === marked[from]) to++
     segments.push({ text: value.slice(from, to), match: marked[from] ?? false })

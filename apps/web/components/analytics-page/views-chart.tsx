@@ -3,10 +3,12 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { DitherBar } from "@/components/charts/dither-bar"
 import { useBarInteraction } from "@/components/charts/use-bar-interaction"
 import { formatNumber } from "@/lib/format"
 import type { SeriesPoint } from "@/lib/pastes/analytics"
+
 import { formatTick, labelIndexes, niceScale } from "./chart-scale"
 
 // Height of the plot in px; bars are drawn against it, so the y axis labels line up with the grid.
@@ -175,7 +177,6 @@ function Chart({
         </div>
 
         <div className="min-w-0 flex-1">
-          {/* biome-ignore lint/a11y/useSemanticElements: a plot of bar buttons, not a form field set. */}
           <div
             role="group"
             aria-label={
@@ -207,7 +208,6 @@ function Chart({
               ))}
             </div>
 
-            {/* biome-ignore lint/a11y/useSemanticElements: chart columns are a group of controls, not form fields. */}
             <div
               role="group"
               aria-label={title}

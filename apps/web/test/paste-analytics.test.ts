@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   analyticsRollup,
   analyticsSalt,
@@ -9,6 +10,7 @@ import {
   pasteStatsDay,
 } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { POST as copyRoute } from "@/app/[slug]/copy/route"
 import SharePage from "@/app/[slug]/page"
 import { GET as rawRoute } from "@/app/[slug]/raw/route"
@@ -22,6 +24,7 @@ import { rollUpAnalytics } from "@/lib/pastes/rollup"
 import { drainVisits } from "@/lib/pastes/visits"
 import { telemetrySnapshot } from "@/lib/telemetry"
 import { DAY, HOUR } from "@/lib/time"
+
 import {
   hasDatabase,
   pasteRow,

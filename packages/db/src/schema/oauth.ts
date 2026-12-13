@@ -2,6 +2,7 @@
 // approves one on the consent screen, and the client trades the one-time code for a personal API
 // token (api_token rows with client_id set). Codes are stored as SHA-256 hashes, like tokens.
 import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core"
+
 import { user } from "./auth"
 
 const time = (name: string) => timestamp(name, { withTimezone: true })

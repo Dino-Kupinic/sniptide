@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+
 import { createDb } from "@workspace/db"
 import {
   apiToken,
@@ -11,8 +12,10 @@ import {
 } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { WIDGETS, widgetSize } from "@/lib/dashboard/widgets"
 import { DAY } from "@/lib/time"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 

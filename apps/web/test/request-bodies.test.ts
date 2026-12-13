@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { POST as unlockPost } from "@/app/[slug]/unlock/route"
 import { POST as authPost } from "@/app/api/auth/[...all]/route"
 import { POST as localePost } from "@/app/api/locale/route"
 import { forwardToPostHog } from "@/lib/analytics-proxy"
 import { readJson } from "@/lib/api/http"
 import { BodyTooLargeError, readBody } from "@/lib/request-body"
+
 import { hasDatabase } from "./harness"
 import { request } from "./request"
 

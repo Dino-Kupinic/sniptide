@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto"
+
 import { broadcast, broadcastImage } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getConfig } from "./config"
 import { getDb } from "./db"
 
@@ -89,8 +91,7 @@ export function publicImageUrl(
 export type UploadError = "notFound" | "alreadySent" | "tooLarge" | "unsupported"
 
 export type UploadResult =
-  | { ok: true; url: string; width: number; height: number }
-  | { ok: false; error: UploadError }
+  { ok: true; url: string; width: number; height: number } | { ok: false; error: UploadError }
 
 // Stores an image for a draft. A sent broadcast is a record of what went out, so it takes no new
 // images.

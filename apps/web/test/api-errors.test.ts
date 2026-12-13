@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { DELETE, GET, HEAD, OPTIONS, PATCH, POST, PUT } from "@/app/api/[[...path]]/route"
 import { GET as me } from "@/app/api/v1/me/route"
 import { failure } from "@/lib/api/errors"

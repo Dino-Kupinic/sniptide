@@ -2,7 +2,7 @@
 // renders it the way it was left and nothing jumps on load. Shared by the server layout and the
 // client shell, so it stays free of server-only imports.
 
-import { WIDGETS, type WidgetId } from "@/lib/dashboard/widgets"
+import { type WidgetId, WIDGETS } from "@/lib/dashboard/widgets"
 import { SIDEBAR_RECENT, SIDEBAR_STARRED } from "@/lib/pastes/types"
 
 export const SIDEBAR_COOKIE = "sidebar"
@@ -131,7 +131,7 @@ function parseWidgetHeights(raw: unknown) {
 
 function parseSidebarShape(raw: unknown): SidebarShape {
   const value = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}
-  const limit = SIDEBAR_LIMITS[SIDEBAR_LIMITS.length - 1] ?? 15
+  const limit = SIDEBAR_LIMITS.at(-1) ?? 15
   const pages =
     value.pages && typeof value.pages === "object" ? (value.pages as Record<string, unknown>) : {}
   return {
@@ -227,7 +227,6 @@ export function parseSidebarState(value: string | undefined): SidebarState {
 
 export function writeSidebarState(state: SidebarState) {
   const value = encodeURIComponent(JSON.stringify(state))
-  // biome-ignore lint/suspicious/noDocumentCookie: one small preference cookie; no store needed.
   document.cookie = `${SIDEBAR_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`
 }
 

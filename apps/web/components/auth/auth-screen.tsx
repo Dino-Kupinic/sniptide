@@ -1,8 +1,10 @@
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import type * as React from "react"
+
 import { LanguageMenu } from "@/components/language-switcher"
 import { getConfig } from "@/lib/config"
+
 import { LifeField } from "./life-field"
 
 export interface Pitch {

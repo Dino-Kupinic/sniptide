@@ -35,11 +35,12 @@ import {
   LinkIcon,
   LockIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { AutosaveStatus, ConflictBanner, DraftNotice } from "@/components/autosave-status"
 import {
   GroupedCanvas,
@@ -101,7 +102,7 @@ const GuestSignInDialog = dynamic(() =>
   import("@/components/paste/guest-sign-in").then((module) => module.GuestSignInDialog),
 )
 
-import { autosavePaste, finishEditing, type SavePasteInput, savePaste } from "@/lib/pastes/actions"
+import { autosavePaste, finishEditing, savePaste, type SavePasteInput } from "@/lib/pastes/actions"
 import { rememberKey } from "@/lib/pastes/keyring"
 import { detectLanguage, getLanguage, renameForLanguage } from "@/lib/pastes/languages"
 import { isCustomLink } from "@/lib/pastes/links"
@@ -612,6 +613,7 @@ export function PasteEditor({
           ?.focus()
       })
     } else setAutoSubmit(true)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- guarded by draftChecked so restoration runs once when draft arrives.
   }, [draft])
 
   // Submits once the restored values have rendered, so the form sends what the guest wrote.

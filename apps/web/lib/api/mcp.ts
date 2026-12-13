@@ -1,7 +1,9 @@
 import "server-only"
 import { type SniptideBackend, ToolError } from "@sniptide/mcp"
 import { ZodError } from "zod"
+
 import { recordAccountRead } from "@/lib/instance-activity"
+
 import { createApiCollection, listApiCollections } from "./collections"
 import { ApiError } from "./http"
 import { meterReads } from "./meter"

@@ -15,13 +15,15 @@ import {
   SmartphoneIcon,
   TerminalIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
+
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { flagSvgDataUri } from "@/lib/flag-svg"
 import { formatNumber } from "@/lib/format"
 import type { CountryRow, DeviceRow, LanguageRow, Referrer, TopPaste } from "@/lib/pastes/analytics"
 import { getLanguage } from "@/lib/pastes/languages"
+
 import { Card, CardEmpty, Meter } from "./card"
 import { Favicon } from "./favicon"
 

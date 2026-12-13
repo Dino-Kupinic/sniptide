@@ -1,6 +1,7 @@
-import { notFound } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
+import { notFound } from "next/navigation"
+
 import { parsePasteListQuery } from "@/lib/pastes/list-query"
 import { parseSharedListQuery } from "@/lib/pastes/shared-list-query"
 

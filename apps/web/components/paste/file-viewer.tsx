@@ -11,13 +11,15 @@ import {
   PrinterIcon,
   WrapTextIcon,
 } from "lucide-react"
-import dynamic from "next/dynamic"
 import { useLocale, useTranslations } from "next-intl"
+import dynamic from "next/dynamic"
 import * as React from "react"
+
 import { navigateTabs } from "@/components/tab-navigation"
 import { byteLength, formatBytes, lineCount } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { isMarkdownLanguage } from "@/lib/markdown/language"
+
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
 import { LanguageIconImage } from "./language-icon-image"

@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+
 import { integrationConnection, paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as callback } from "@/app/api/integrations/[provider]/callback/route"
 import { getDb } from "@/lib/db"
 import {
@@ -11,6 +13,7 @@ import {
 } from "@/lib/integrations/actions"
 import { linearAttachment } from "@/lib/integrations/linear"
 import { listIntegrations } from "@/lib/integrations/store"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // Attaching a paste to a Linear issue through a connected workspace. Only Linear's answers are

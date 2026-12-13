@@ -1,5 +1,6 @@
 import { broadcastImage } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 
 // Images in emails written in the admin app (apps/admin). Mail clients load them from the

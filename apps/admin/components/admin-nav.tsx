@@ -3,6 +3,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+
 import { activeSection, SECTIONS } from "@/lib/sections"
 
 // The section links: a column in the desktop sidebar and a row under the top bar on phones.

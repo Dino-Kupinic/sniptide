@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+
 import { collection, paste, pasteFile } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { byteLength } from "@/lib/format"
 import {
@@ -8,12 +10,13 @@ import {
   importPaste,
   previewImport,
   restorePaste,
-  type SavePasteInput,
   savePaste,
+  type SavePasteInput,
   setPasteCollection,
   trashPaste,
 } from "@/lib/pastes/actions"
 import { changePreferences, readPreferences } from "@/lib/preference-store"
+
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 // The server actions behind the editor and the gist import: the same limits for both, and a

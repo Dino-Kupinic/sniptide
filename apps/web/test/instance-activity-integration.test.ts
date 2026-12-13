@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { accountActivityDay, instanceActivity, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getCapture } from "@/lib/api/pastes"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
@@ -13,6 +15,7 @@ import {
 } from "@/lib/instance-activity"
 import { sendInstanceReport } from "@/lib/instance-telemetry"
 import { createPasteRecord, replacePaste } from "@/lib/pastes/mutations"
+
 import { hasDatabase, resetDatabase, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

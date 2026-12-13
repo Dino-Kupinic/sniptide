@@ -1,9 +1,12 @@
 import { afterEach, expect, test } from "bun:test"
+
 import { NextRequest } from "next/server"
+
 import robots from "@/app/robots"
 import { previewMetadata } from "@/lib/pastes/preview"
 import { DAY } from "@/lib/time"
 import { proxy } from "@/proxy"
+
 import nextConfig from "../next.config"
 
 const demoMode = process.env.DEMO_MODE

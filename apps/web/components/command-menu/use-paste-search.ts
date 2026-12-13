@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+
 import type { PasteSearchResult } from "@/lib/pastes/types"
 
 const DELAY = 120

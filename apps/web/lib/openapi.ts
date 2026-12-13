@@ -7,11 +7,12 @@ import {
   sourceSchema,
 } from "@sniptide/contracts"
 import { z } from "zod"
+
 import { errorBody } from "./api/errors"
-import { SCOPES, type Scope } from "./api/scopes"
+import { type Scope, SCOPES } from "./api/scopes"
 
 function jsonSchema(schema: z.ZodType) {
-  const { $schema, ...fields } = z.toJSONSchema(schema, { io: "input" })
+  const { $schema: _schema, ...fields } = z.toJSONSchema(schema, { io: "input" })
   return fields
 }
 

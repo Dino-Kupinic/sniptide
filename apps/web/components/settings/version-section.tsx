@@ -5,6 +5,7 @@ import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import {
   GroupedLinkRow,
   GroupedList,
@@ -13,6 +14,7 @@ import {
 } from "@/components/lists/grouped-list"
 import type { ReleaseStatus } from "@/lib/release"
 import { RELEASES_URL, UPGRADE_DOCS_URL } from "@/lib/release-links"
+
 import { SettingsSection } from "./section"
 
 const linkClass = "text-link underline-offset-4 hover:underline focus-visible:underline"

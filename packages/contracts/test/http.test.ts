@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { normalizeBaseUrl, ResponseTooLargeError, readJson } from "../src/http"
+
+import { normalizeBaseUrl, readJson, ResponseTooLargeError } from "../src/http"
 
 describe("normalizeBaseUrl", () => {
   test("keeps a path prefix and drops trailing slashes", () => {

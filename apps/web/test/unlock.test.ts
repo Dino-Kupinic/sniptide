@@ -1,8 +1,11 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { rateLimit } from "@workspace/db/schema"
+
 import { POST } from "@/app/[slug]/unlock/route"
 import { getDb } from "@/lib/db"
 import { readSharedPaste } from "@/lib/pastes/store"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { request } from "./request"
 

@@ -4,13 +4,15 @@ import { Badge } from "@sniptide/ui/components/badge"
 import { Button } from "@sniptide/ui/components/button"
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { HistoryIcon, PlusIcon } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import { useState } from "react"
+
 import { GroupedCanvas, GroupedChevron } from "@/components/lists/grouped-list"
 import { ListHeader, SearchField } from "@/components/lists/toolbar"
 import type { SecretSummary } from "@/lib/env/web-store"
-import { ENVIRONMENTS, type Environment } from "./client"
+
+import { type Environment, ENVIRONMENTS } from "./client"
 
 export type SecretListItem = SecretSummary & { updated: string }
 

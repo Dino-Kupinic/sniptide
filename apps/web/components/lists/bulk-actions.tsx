@@ -24,6 +24,7 @@ import {
 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import { withUndo } from "@/components/undo-toast"
@@ -40,6 +41,7 @@ import {
 } from "@/lib/pastes/actions"
 import type { PasteRow } from "@/lib/pastes/rows"
 import type { Visibility } from "@/lib/pastes/types"
+
 import type { RowSelection } from "./selection"
 
 // Undo for a change whose old value differs per row: each group of rows goes back to its own value.

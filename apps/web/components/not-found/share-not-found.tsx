@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { getAppOrigin } from "@/lib/site"
+
 import { NotFoundButton } from "./not-found-button"
 import { Pixel404 } from "./pixel-404"
 

@@ -21,6 +21,7 @@ import {
   Terminal,
 } from "lucide-react"
 import type { MDXComponents } from "mdx/types"
+
 import { Card, Cards } from "@/components/cards"
 import { FeatureCard, FeatureCards } from "@/components/feature-cards"
 import { Callout, File, Files, Folder, Param, Params } from "@/components/prose"

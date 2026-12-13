@@ -17,6 +17,7 @@ import { toast } from "@sniptide/ui/components/toast"
 import { ArrowUpIcon, ImageIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { useResourceLinks } from "@/components/shell/resource-links"
 import {
   contextLines,
@@ -31,6 +32,7 @@ import {
   SCREENSHOT_TYPES,
   type SupportSettings,
 } from "@/lib/support/report"
+
 import { SupportMarkdown } from "./support-markdown"
 
 type Tab = "ask" | "report"

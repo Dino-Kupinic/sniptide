@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
+
 import { fakeInstance, INSTANCE } from "@workspace/oauth-client/testing"
+
 import { CLIENT_NAME, createSessions, type Session, SignedOutError } from "../src/lib/session"
 
 // What asExternalUri gives a desktop editor: its own scheme, with a query Sniptide must keep.

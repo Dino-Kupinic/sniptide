@@ -1,9 +1,10 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import { ImportGistSheet } from "@/components/lists/import-gist"
 import { useSettledShellData } from "@/components/shell/shell-data"
@@ -12,7 +13,8 @@ import { useShortcutsHelp } from "@/components/shortcuts/shortcuts-help"
 import type { Collection } from "@/lib/collections/types"
 import { shouldIgnoreSingleKey } from "@/lib/keyboard"
 import type { SidebarPaste } from "@/lib/pastes/types"
-import { isPlainKey, matchesCombo, SHORTCUTS, type Shortcut, shortcut } from "@/lib/shortcuts"
+import { isPlainKey, matchesCombo, type Shortcut, shortcut, SHORTCUTS } from "@/lib/shortcuts"
+
 import { CommandMenuDialog } from "./command-menu-dialog"
 import { createCommands } from "./commands"
 
