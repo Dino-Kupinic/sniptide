@@ -40,7 +40,6 @@ export function SharedPasteView({
   paste,
   notice,
   viewer,
-  actions,
   after,
 }: {
   slug: string
@@ -50,8 +49,6 @@ export function SharedPasteView({
   notice?: React.ReactNode
   // Replaces the default code card, so the server page can stream highlighting in.
   viewer?: React.ReactNode
-  // Beside the title on desktop and below the details line on phones, such as the owner's Edit.
-  actions?: React.ReactNode
   // Below the code card, such as the sign-up prompt.
   after?: React.ReactNode
 }) {
@@ -118,7 +115,6 @@ export function SharedPasteView({
             ) : null}
           </p>
         </div>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
 
       {notice}

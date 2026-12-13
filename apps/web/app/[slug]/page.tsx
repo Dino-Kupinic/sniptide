@@ -1,4 +1,5 @@
 import { buttonVariants } from "@sniptide/ui/lib/button-variants"
+import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowRightIcon, PencilIcon } from "lucide-react"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
@@ -174,7 +175,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
 
   return (
     <NextIntlClientProvider locale={locale} messages={pickKeys(messages, SHARE_CLIENT_KEYS)}>
-      <Shell signedIn={signedIn}>
+      <Shell signedIn={signedIn} actions={read.owned ? <EditButton slug={slug} /> : undefined}>
         {edgeCached ? <ViewBeacon /> : null}
         <SharedPasteView
           slug={slug}
@@ -188,7 +189,6 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
               </Suspense>
             )
           }
-          actions={read.owned ? <EditButton slug={slug} /> : undefined}
           after={signUp}
         />
       </Shell>
@@ -203,10 +203,11 @@ function EditButton({ slug }: { slug: string }) {
   return (
     <a
       href={`${getAppOrigin()}/pastes/${slug}/edit`}
-      className={buttonVariants({ variant: "outline", size: "lg" })}
+      aria-label={t("edit")}
+      className={cn(buttonVariants({ variant: "outline" }), "max-sm:w-8 max-sm:px-0")}
     >
       <PencilIcon />
-      {t("edit")}
+      <span className="max-sm:hidden">{t("edit")}</span>
     </a>
   )
 }
@@ -237,7 +238,15 @@ function renderServerViewer(
   return <FileViewer {...props} files={clientFiles} />
 }
 
-function Shell({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
+function Shell({
+  signedIn,
+  actions,
+  children,
+}: {
+  signedIn: boolean
+  actions?: React.ReactNode
+  children: React.ReactNode
+}) {
   const t = useTranslations("Abuse")
   return (
     <div className="relative isolate flex min-h-svh flex-col">
@@ -251,7 +260,7 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
         interactive={false}
         className="fixed -z-10 opacity-15 [mask-image:linear-gradient(to_right,black,transparent_calc(50%-520px),transparent_calc(50%+520px),black)] max-lg:hidden dark:opacity-20"
       />
-      <PublicHeader signedIn={signedIn} languageMenu={false} />
+      <PublicHeader signedIn={signedIn} languageMenu={false} actions={actions} />
       <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-4 px-4 pt-4 pb-6 lg:gap-6 lg:pt-12">
         {children}
       </main>
