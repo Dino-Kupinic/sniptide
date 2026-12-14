@@ -3,13 +3,6 @@ import { rm } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-// Bundles the extension into dist/extension.js, the one file the editor loads. The SDK and the
-// OAuth flow are bundled in, and only the editor's own `vscode` module stays outside. `--watch`
-// rebuilds when a source file changes.
-//
-// A release sets SNIPTIDE_POSTHOG_KEY, which turns on the two install and sign-in events. A build
-// without it, such as a development build, sends nothing.
-
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
 const dist = join(root, "dist")
 

@@ -2,7 +2,6 @@ import { parsePasteListQuery } from "@/lib/pastes/list-query"
 import { listPastePage, listSharedPage } from "@/lib/pastes/lists"
 import { parseSharedListQuery } from "@/lib/pastes/shared-list-query"
 
-// The first page of each list as its screen loads it, for tests that check what a viewer sees.
 const firstPage = async (mode: "mine" | "starred" | "trash") =>
   (await listPastePage({ mode }, parsePasteListQuery({}))).pastes
 

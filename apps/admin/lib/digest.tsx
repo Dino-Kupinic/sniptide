@@ -4,23 +4,18 @@ import { render } from "@react-email/render"
 import { EmailFrame, Padded, small, text } from "@workspace/email/frame"
 import { fonts, light } from "@workspace/email/theme"
 import { Heading, Text } from "react-email"
+
 import { type AccountRow, highestShare, listAccountUsage, NEAR_LIMIT, nearLimit } from "./accounts"
 import { getConfig } from "./config"
 import { formatBytes, percent } from "./format"
 import { resendClient } from "./store"
 
-// The weekly email to the operator that lists every account above 80% of any limit. It goes out on
-// Mondays from 08:00 UTC, and the ISO week is its idempotency key, so a restart or a second check
-// in the same hour sends it once.
-
 const number = new Intl.NumberFormat("en-US")
 
-// Monday is day 1. The digest is due during the first hour of Monday's working day in UTC.
 export function digestDue(now: Date) {
   return now.getUTCDay() === 1 && now.getUTCHours() === 8
 }
 
-// The ISO 8601 week of a date, such as "2026-W48".
 export function isoWeek(date: Date) {
   const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
   const weekday = day.getUTCDay() || 7
@@ -75,8 +70,6 @@ function DigestEmail({ rows, week }: { rows: AccountRow[]; week: string }) {
   )
 }
 
-// Sends the digest when one is due and at least one account is close to a limit. Returns what it
-// did, for the log.
 export async function sendLimitsDigest(now = new Date(), options: { force?: boolean } = {}) {
   if (!options.force && !digestDue(now)) return "not_due" as const
   const rows = nearLimit(await listAccountUsage(now)).sort(

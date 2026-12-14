@@ -22,8 +22,9 @@ import {
   StarIcon,
   TerminalIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
+
 import { AgentLogo } from "@/components/onboarding/agent-logos"
 import { usePasteExpired } from "@/components/paste/expiry-status"
 import { LanguageLabel } from "@/components/paste/language-icon"
@@ -34,20 +35,19 @@ import { getLanguage } from "@/lib/pastes/languages"
 import type { PasteSort, SortDirection } from "@/lib/pastes/list-query"
 import type { PasteRow } from "@/lib/pastes/rows"
 import { profilePath } from "@/lib/profile-path"
+
 import { SkeletonTableRows } from "./list-skeleton"
 import { MobileRow } from "./mobile-row"
 import { RowMenu } from "./row-menu"
 import { type RowSelection, SelectAllHead, SelectCell } from "./selection"
 
-// Visibility as a quiet outlined label with an icon, so a column of them doesn't shout. Burn after
-// read keeps the blue, since it is the one that changes what happens to the paste.
 function RowBadge({
   row,
   short = false,
   className,
 }: {
   row: Pick<PasteRow, "visibility" | "burnAfterRead">
-  // The mobile list has room for "Burn" only.
+
   short?: boolean
   className?: string
 }) {
@@ -70,8 +70,6 @@ function RowBadge({
   )
 }
 
-// Visibility folded into a mobile row's meta line: a 12px icon before the slug, named for screen
-// readers. Burn after read keeps its blue flame.
 export function VisibilityIcon({ row }: { row: Pick<PasteRow, "visibility" | "burnAfterRead"> }) {
   const t = useTranslations("Workspace")
   const Icon = row.burnAfterRead
@@ -105,8 +103,6 @@ export function ExpiryLabel({ row }: { row: PasteRow }) {
   return row.expiresLabel
 }
 
-// The logo of the agent that created a paste, or a terminal or plug for the CLI and the API, named
-// for screen readers and on hover. Pastes from the web editor show nothing.
 function CreatorMark({
   createdBy,
   className,
@@ -147,8 +143,6 @@ export interface SortHeadProps {
   onSort: (direction: SortDirection) => void
 }
 
-// The paste table shared by the Pastes, Starred and collection pages and the dashboard. Sorting
-// and row selection are optional, so a short list can show the same columns without them.
 export function PasteTable({
   rows,
   origin,
@@ -161,18 +155,17 @@ export function PasteTable({
   rows: PasteRow[]
   origin: string
   className?: string
-  // While the rows are loading: how many placeholder rows stand in for them.
+
   loadingRows?: number
   sortHead?: (sort: PasteSort) => SortHeadProps
   selection?: RowSelection
-  // Starred lists end each row in a filled star that unstars it.
+
   action?: "menu" | "unstar"
 }) {
   const locale = useLocale()
   const t = useTranslations("Workspace")
   const first = selection ? "pl-0" : undefined
-  // Without sorting the headers need less room, so a dashboard widget fits without scrolling on a
-  // laptop screen.
+
   const compact = !sortHead
 
   const head = (sort: PasteSort, label: string, className?: string, alignEnd = false) =>
@@ -284,9 +277,6 @@ function UnstarButton({ row }: { row: PasteRow }) {
   )
 }
 
-// The same rows on phones: a language logo, the title and one meta line, ending in a menu button.
-// The phone list: iOS rows with the language logo on a tile, the title, and one line with the
-// language and when the paste changed, or how it runs out when that is what matters.
 export function PasteMobileList({
   rows,
   origin,
@@ -318,7 +308,6 @@ function PasteMobileRow({ row, origin }: { row: PasteRow; origin: string }) {
         <>
           <span aria-hidden="true">·</span>
           {row.owner.handle ? (
-            // Above the row's stretched link, so it opens the owner's profile.
             <a
               href={`${origin}${profilePath(row.owner.handle)}`}
               className="relative z-10 min-w-0 truncate hover:underline"

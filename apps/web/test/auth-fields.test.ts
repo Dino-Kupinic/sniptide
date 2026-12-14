@@ -1,13 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { boundUserFields } from "@workspace/auth/user-fields"
 import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { POST } from "@/app/api/auth/[...all]/route"
 import { getDb } from "@/lib/db"
-import { hasDatabase, resetDatabase } from "./harness"
 
-// The settings page bounds names, avatars and preferences, but better-auth's own endpoints accept
-// them too. The same bounds must hold there.
+import { hasDatabase, resetDatabase } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 

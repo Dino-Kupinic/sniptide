@@ -24,8 +24,8 @@ import {
   ChevronRightIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
-  DownloadIcon,
   ChevronsUpDownIcon as ExpandIcon,
+  DownloadIcon,
   FolderIcon,
   GripVerticalIcon,
   KeyRoundIcon,
@@ -38,10 +38,11 @@ import {
   Trash2Icon,
   UsersIcon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CollectionMenu } from "@/components/collections/collection-menu"
 import { CollectionIconPicker } from "@/components/collections/icon-picker"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
@@ -53,6 +54,7 @@ import type { Collection } from "@/lib/collections/types"
 import { setStarred } from "@/lib/pastes/actions"
 import type { SidebarPaste } from "@/lib/pastes/types"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { AccountMenuItems } from "./account-menu"
 import { isActivePath } from "./nav-config"
 import { PasteMenu } from "./paste-menu"
@@ -85,7 +87,7 @@ interface SidebarLayoutProps {
   onReorderSections: (order: SectionId[]) => void
   onReorderCollections: (order: string[]) => void
   onToggleSection: (section: SectionId) => void
-  // What the lists held last time, which their placeholder copies until they arrive.
+
   shape: SidebarShape
   onShape: (shape: SidebarShape) => void
 }
@@ -93,15 +95,12 @@ interface SidebarLayoutProps {
 const rowClass =
   "group/row relative flex h-8 shrink-0 rounded-md items-center gap-0.5 pr-1 pl-2 text-sm text-foreground/80 hover:bg-muted has-data-popup-open:bg-muted data-[active=true]:bg-muted data-[active=true]:font-medium data-[active=true]:text-foreground"
 
-// Reveal row/header controls on hover or focus; touch-only devices always need them visible.
 const revealClass =
   "opacity-0 [@media(hover:none)]:opacity-100 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-has-data-popup-open/row:opacity-100"
 
 const iconButtonClass =
   "relative z-10 flex size-6 shrink-0 rounded-md items-center justify-center text-foreground/75 outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-foreground/10 [&_svg]:size-3.5"
 
-// The frame renders at once: logo, search, New paste, the main links and the account menu. The
-// lists between them wait for the shell's data behind a placeholder of the same shape.
 export function Sidebar({
   viewer,
   onToggleSidebar,
@@ -123,7 +122,6 @@ export function Sidebar({
         <SidebarToggle onToggle={onToggleSidebar} open />
       </div>
 
-      {/* Search and New paste read as one group, so they sit closer than the other groups. */}
       <div className="flex flex-col gap-2">
         <button
           type="button"
@@ -177,7 +175,6 @@ export function Sidebar({
         <SidebarLists {...layout} pathname={pathname} />
       </React.Suspense>
 
-      {/* A hairline across the full sidebar width separates the account menu from the lists. */}
       <div className="-mx-2 shrink-0 border-t border-border px-2 pt-2">
         <DropdownMenu>
           <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted">
@@ -214,7 +211,7 @@ function SidebarLists({
   const { sidebar: data, collections, trashCount } = useShellData()
   const [creating, setCreating] = React.useState(false)
   const { counts } = data
-  // Starred shows while there are stars at all, so a filter that matches none can be cleared.
+
   const visibleSections = sectionOrder.filter((id) => id !== "starred" || counts.starred > 0)
   const byName = views.collections.sort === "name"
   const orderedSlugs = byName
@@ -229,7 +226,6 @@ function SidebarLists({
     onChangeViews({ ...views, [section]: { ...views[section], ...patch } })
   const collectionsBySlug = new Map(collections.map((item) => [item.slug, item]))
 
-  // An empty section still shows one line of text.
   const next: SidebarShape = {
     starred: counts.starred > 0 ? Math.max(1, data.starred.length) : null,
     pastes: Math.max(1, data.recent.length),
@@ -255,8 +251,6 @@ function SidebarLists({
 
   return (
     <>
-      {/* Only the lists scroll, so the account menu stays pinned to the bottom however many
-          items there are. The negative margin keeps focus rings at the edges from clipping. */}
       <div className={listsClass}>
         <DragDropProvider
           onDragEnd={(event) => {
@@ -266,7 +260,7 @@ function SidebarLists({
             if (source.type === "section") {
               const reordered = arrayMove(visibleSections, source.initialIndex, source.index)
               let index = 0
-              // Invisible Starred keeps its place until there are stars to show again.
+
               onReorderSections(
                 sectionOrder.map((id) =>
                   visibleSections.includes(id) ? (reordered[index++] ?? id) : id,
@@ -451,8 +445,6 @@ function SidebarLists({
   )
 }
 
-// The lists' stand-in: the same headings in the same order, and as many rows as each section
-// held last time.
 function SidebarListsPlaceholder({
   closed,
   sectionOrder,
@@ -495,7 +487,6 @@ function SidebarListsPlaceholder({
 
 const rowWidths = [58, 72, 46, 80, 64]
 
-// A top-level page under the logo: icon and label, marked while on that page or below it.
 function NavLink({
   href,
   pathname,
@@ -519,13 +510,12 @@ function NavLink({
   )
 }
 
-// "More" under Analytics: the pages that used to be top-level, in a dropdown.
 function MoreMenu({ pathname }: { pathname: string }) {
   const t = useTranslations("Workspace")
   const shared = useSettledShellData()?.sidebar.counts.shared ?? 0
-  // The import sheet lives outside the menu, which unmounts its items when it closes.
+
   const [importing, setImporting] = React.useState(false)
-  // On one of its pages, the row reads as that page instead of "More".
+
   const current = isActivePath(pathname, "/shared")
     ? t("shared_with_me")
     : isActivePath(pathname, "/trash")
@@ -561,7 +551,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
             <DownloadIcon />
             {t("import")}
           </DropdownMenuItem>
-          {/* Trash stays last. */}
+
           <DropdownMenuItem
             render={<Link href="/trash" />}
             className={cn(isActivePath(pathname, "/trash") && "font-medium")}
@@ -576,7 +566,6 @@ function MoreMenu({ pathname }: { pathname: string }) {
   )
 }
 
-// A sortable group with a separate drag handle so folding and menu actions remain clickable.
 function Section({
   id,
   index,
@@ -668,7 +657,7 @@ function CollectionRow({
   collection: Collection
   index: number
   pathname: string
-  // Sorted by name there is no order to drag.
+
   draggable?: boolean
 }) {
   const t = useTranslations("Workspace")
@@ -718,7 +707,6 @@ const visibilityLabels = {
 } as const
 const sortLabels = { updated: "last_updated", views: "most_viewed", title: "title_a_to_z" } as const
 
-// The paste list with the same filter and sort, for "View all".
 function pasteListHref(view: PasteSectionView) {
   const params = new URLSearchParams()
   if (view.visibility !== "all") params.set("visibility", view.visibility)
@@ -727,7 +715,6 @@ function pasteListHref(view: PasteSectionView) {
   return query ? `/pastes?${query}` : "/pastes"
 }
 
-// A section's filter button. It stays visible, in the link color, while a filter is on.
 function FilterTrigger({ label, active }: { label: string; active: boolean }) {
   return (
     <DropdownMenuTrigger
@@ -810,7 +797,6 @@ function CollectionFilterMenu({
   )
 }
 
-// A section's ⋯ menu: how many items it lists, folding it, its full page and a way to add one.
 function SectionMenu({
   title,
   open,
@@ -878,7 +864,6 @@ function SectionMenu({
   )
 }
 
-// A filter that matches nothing says so, with a way back to the full list.
 function FilteredEmpty({ onClear }: { onClear: () => void }) {
   const t = useTranslations("Workspace")
   return (

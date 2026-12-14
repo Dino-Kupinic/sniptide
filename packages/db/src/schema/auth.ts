@@ -1,5 +1,3 @@
-// Generated from better-auth's core tables plus the username plugin (Postgres, snake_case columns).
-// Regenerate when adding auth plugins.
 import { defineRelationsPart } from "drizzle-orm"
 import { boolean, index, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core"
 
@@ -11,17 +9,15 @@ export const user = pgTable(
     email: text("email").notNull().unique(),
     emailVerified: boolean("email_verified").default(false).notNull(),
     pendingInvitation: boolean("pending_invitation").default(false).notNull(),
-    // True from sign-up until the account's first session, which sends the welcome email once.
-    // Accounts created before this column default to false, so they never get one.
+
     welcomePending: boolean("welcome_pending").default(false).notNull(),
-    // Set by the host `suspend` command (packages/db/src/moderation.ts). A suspended account can't
-    // start a session, and its API and OAuth tokens stop working until `reinstate` clears it.
+
     suspendedAt: timestamp("suspended_at"),
     image: text("image"),
-    // From better-auth's username plugin: the normalized handle behind sniptide.com/@username.
+
     username: text("username"),
     displayUsername: text("display_username"),
-    // JSON blob of editor and paste-default settings (see apps/web/lib/preferences.ts).
+
     preferences: text("preferences"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")

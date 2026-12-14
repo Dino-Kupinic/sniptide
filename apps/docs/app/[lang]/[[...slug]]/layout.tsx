@@ -1,4 +1,5 @@
 import { DocsLayout } from "fumadocs-ui/layouts/notebook"
+
 import { DocsFooter } from "@/components/docs-footer"
 import { DocsHeader } from "@/components/docs-header"
 import { baseOptions } from "@/lib/layout.shared"

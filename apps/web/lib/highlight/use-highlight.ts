@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
+
 import { detectLanguage } from "@/lib/pastes/languages"
+
 import { isLargeEditorContent } from "./editor-limits"
 import { grammarFor } from "./grammars"
 import type { HighlightedLines } from "./types"
@@ -12,10 +14,6 @@ export function editorGrammar(content: string, filename: string) {
   return grammar && !isLargeEditorContent(content) ? grammar : undefined
 }
 
-// Syntax-coloured lines for text being edited, or undefined while the grammar loads, for plain
-// text and for very large files. Tokenizing is synchronous once the grammar is in, and runs on a
-// deferred copy of the text so typing stays responsive. The lines match `content` line for line
-// (a trailing newline gives a trailing empty line, like the textarea shows).
 export function useHighlight(content: string, filename: string): HighlightedLines | undefined {
   const deferred = React.useDeferredValue(content)
   const deferredName = React.useDeferredValue(filename)
@@ -38,9 +36,7 @@ export function useHighlight(content: string, filename: string): HighlightedLine
         const core = await loadGrammar(language)
         if (!cancelled)
           setReady({ grammar: language, highlight: (code) => tokenize(core, code, language) })
-      } catch {
-        // Keep the plain text when the engine or grammar cannot load.
-      }
+      } catch {}
     }
     void load(grammar)
     return () => {

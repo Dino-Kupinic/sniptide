@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test"
+
 import { forwardRequest } from "@/lib/forward-request"
 
-// Next's production build passes route handlers a Proxy around the request, and the Request
-// constructor can't read a proxied request's private state ("Cannot read private member #state"),
-// which turned every /api/auth call into a 500. Bun is more forgiving than Node about that, so
-// these use a stand-in that has a request's url, method, headers and body but nothing the
-// constructor could copy from: forwardRequest has to build from those alone.
 function lookalike(init: { url: string; method?: string; headers?: HeadersInit; body?: string }) {
   const real = new Request(init.url, init)
   return {

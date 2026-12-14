@@ -1,16 +1,17 @@
 import "server-only"
 
 import {
-  type CodeFile as ApiFile,
+  apiCaptureSchema as captureSchema,
   type ApiPaste,
   apiReplacementSchema,
-  apiCaptureSchema as captureSchema,
+  type CodeFile as ApiFile,
   visibilitySchema,
 } from "@sniptide/contracts"
 import { allowedPaste } from "@workspace/db/moderation"
-import { pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile } from "@workspace/db/schema"
 import { and, eq, getTableColumns, sql } from "drizzle-orm"
 import { z } from "zod"
+
 import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
 import { recordAccountRead } from "@/lib/instance-activity"
@@ -29,13 +30,14 @@ import {
 import { parsePasteInput } from "@/lib/pastes/schema"
 import { EXPIRIES, type Visibility } from "@/lib/pastes/types"
 import { hit } from "@/lib/rate-limit"
+
 import { ApiError } from "./http"
 import { type CreateReceipt, createWithReceipt } from "./idempotency"
 import { meterReads } from "./meter"
 import {
   liveOwned,
-  type PasteRecord,
   pasteKey,
+  type PasteRecord,
   shareOrigin,
   toApiFile,
   toSummaryFields,
@@ -47,12 +49,7 @@ export {
   type ApiPasteSummary,
   apiCaptureSchema as captureSchema,
 } from "@sniptide/contracts"
-export {
-  collectionCaptures,
-  listCaptures,
-  listQuerySchema,
-  parseListQuery,
-} from "./pastes-list"
+export { collectionCaptures, listCaptures, listQuerySchema, parseListQuery } from "./pastes-list"
 
 export interface ApiSettings {
   visibility: Visibility
@@ -69,7 +66,7 @@ const settingsSchema = z
     burnAfterRead: z.boolean().optional(),
   })
   .strict()
-  .refine((value) => Object.values(value).some((field) => field !== undefined), {
+  .refine((value) => Object.values(value).some((field: unknown) => field !== undefined), {
     message: "Change at least one of visibility, expiry, password or burnAfterRead.",
   })
 

@@ -40,7 +40,7 @@ export function createJobRunner<Name extends string>(
     now?: () => number
     schedule?: Schedule
     report?: (report: JobReport) => void
-    // Receives what a job threw, for error tracking. The outcome is "failed" either way.
+
     onError?: (name: Name, error: unknown) => void | PromiseLike<void>
   } = {},
 ) {
@@ -114,9 +114,7 @@ export function createJobRunner<Name extends string>(
         failureCode = "execution_failed"
         try {
           await options.onError?.(name, error)
-        } catch {
-          // A failing reporter must not change the job's outcome.
-        }
+        } catch {}
       }
       const finishedAt = now()
       const durationMs = Math.max(0, finishedAt - startedAt)

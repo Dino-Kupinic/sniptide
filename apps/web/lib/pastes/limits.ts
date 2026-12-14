@@ -3,7 +3,6 @@ import "server-only"
 import { hit, type Limit } from "@/lib/rate-limit"
 import { HOUR_SECONDS } from "@/lib/time"
 
-// Per-account limits, so one account can't fill the database or spend the server's GitHub quota.
 export const limits = {
   create: (user: string): Limit => ({
     policy: "paste-create",
@@ -16,7 +15,7 @@ export const limits = {
     max: 240,
     windowSeconds: HOUR_SECONDS,
   }),
-  // Auto-save sends an edit after every pause in typing, so it gets a much larger allowance.
+
   autosave: (user: string): Limit => ({
     key: `paste:autosave:${user}`,
     max: 1800,
@@ -32,8 +31,7 @@ export const limits = {
     max: 20,
     windowSeconds: HOUR_SECONDS,
   }),
-  // Looking up who to invite. Lookups are exact, but a cap still keeps anyone from testing a
-  // long list of addresses for accounts.
+
   personLookup: (user: string): Limit => ({
     key: `paste:person-lookup:${user}`,
     max: 60,
@@ -46,7 +44,6 @@ export const limits = {
   }),
 }
 
-// An error message when any of the checks is used up, otherwise null.
 export async function limited(...checks: Limit[]) {
   const result = await hit(checks)
   if (result.allowed) return null

@@ -10,16 +10,18 @@ import {
   PlusIcon,
   SearchIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { NewCollectionButton } from "@/components/collections/new-collection"
 import { useCommandMenu } from "@/components/command-menu/command-menu"
 import { ImportGistButton } from "@/components/lists/import-gist"
 import { ViewToggle } from "@/components/lists/toolbar"
 import { ShortcutKeys, useShortcutLabel } from "@/components/shortcuts/shortcut-keys"
 import { formatNumber } from "@/lib/format"
+
 import { type Crumb, useBackCrumb } from "./back-crumb"
 import { fallbackCrumb, normalizeAppPath, pageTitle } from "./nav-config"
 import { NotificationsMenu } from "./notifications-menu"
@@ -29,10 +31,6 @@ import { useSettledShellData, useShellData } from "./shell-data"
 const iconButtonClass =
   "rounded-lg inline-flex size-9 shrink-0 items-center justify-center text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 [&_svg]:size-4"
 
-// Desktop top bar (lg and up): the page title on the left, the page's own actions on the right,
-// with notifications at the far right, separated from page actions. The sidebar
-// toggle lives next to the logo, and moves in here only while the sidebar is hidden.
-// Below lg the shell shows MobileTopBar instead.
 export function TopBar({
   onToggleSidebar,
   sidebarOpen,
@@ -42,11 +40,10 @@ export function TopBar({
 }: {
   onToggleSidebar: () => void
   sidebarOpen: boolean
-  // When provided, the page renders its title and actions directly during SSR instead of
-  // portaling them after hydration.
+
   title?: React.ReactNode
   actions?: React.ReactNode
-  // Where the breadcrumb leads when there is no earlier page in the app to go back to.
+
   parent?: Crumb
 }) {
   const t = useTranslations("Workspace")
@@ -70,8 +67,6 @@ export function TopBar({
         </>
       )}
 
-      {/* The crumb before the title leads back to the page the person came from, such as the
-          collection a paste was opened from. Without one it leads to the page's parent. */}
       <nav
         aria-label={t("breadcrumb")}
         className="flex min-w-0 shrink items-center gap-1.5 text-sm"
@@ -96,7 +91,7 @@ export function TopBar({
         ) : (
           <div className="flex min-w-0 items-center gap-2.5 group-has-data-header-title/title:hidden">
             <span className="truncate">{pageTitle(pathname) ? t(pageTitle(pathname)) : ""}</span>
-            {/* The count joins the title when it arrives; nothing sits after it to move. */}
+
             <React.Suspense fallback={null}>
               <TitleCount pathname={pathname} />
             </React.Suspense>
@@ -151,7 +146,6 @@ export function TopBar({
   )
 }
 
-// How many items a list page holds, next to its title.
 function TitleCount({ pathname }: { pathname: string }) {
   const locale = useLocale()
   const { sidebar, collections, trashCount } = useShellData()
@@ -171,7 +165,6 @@ function TitleCount({ pathname }: { pathname: string }) {
   )
 }
 
-// The sidebar's Search button is the usual way in; with the sidebar hidden this field stands in.
 function SearchField() {
   const t = useTranslations("Workspace")
   const { open } = useCommandMenu()

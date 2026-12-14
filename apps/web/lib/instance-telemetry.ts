@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createHmac } from "node:crypto"
+
 import {
   accountActivityDay,
   accountUsage,
@@ -10,6 +11,7 @@ import {
 } from "@workspace/db/schema"
 import { count, eq, sql } from "drizzle-orm"
 import { z } from "zod"
+
 import type { Config } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { flushAccountReads } from "@/lib/instance-activity"
@@ -35,7 +37,6 @@ export function bucket(value: number): (typeof buckets)[number] {
             : "1001+"
 }
 
-// A closed payload prevents custom release labels and unexpected properties becoming data channels.
 const legacyReportSchema = z.strictObject({
   schema: z.literal(1),
   installation: z.union([z.uuid(), z.string().regex(/^[a-f0-9]{64}$/)]),
@@ -174,7 +175,6 @@ async function collect(config: Config): Promise<Report> {
 }
 
 const defaults = {
-  // Shared counter holds across replicas and restarts. A failed attempt waits until the next day.
   claim: async () =>
     (await hit([{ key: "instance-telemetry:send", max: 1, windowSeconds: seconds(86400) }]))
       .allowed,
@@ -184,7 +184,7 @@ const defaults = {
 
 export async function sendInstanceReport(config: Config, deps = defaults): Promise<JobOutcome> {
   if (!config.instanceTelemetry.enabled || config.demoMode) return "completed"
-  // Configuration-only tools and unconfigured development servers have no installation identity.
+
   if (!config.authSecret && !config.instanceTelemetry.id) return "completed"
   try {
     if (!(await deps.claim())) return "contended"
@@ -198,7 +198,6 @@ export async function sendInstanceReport(config: Config, deps = defaults): Promi
     })
     return response.ok ? "completed" : "failed"
   } catch {
-    // Payloads and transport errors can contain operator data; expose only the job outcome.
     return "failed"
   }
 }

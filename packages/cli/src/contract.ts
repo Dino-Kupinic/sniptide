@@ -2,8 +2,8 @@ import {
   type Bundle,
   bundleEnvelopeSchema,
   type Capture,
-  type CodeFile,
   captureFilesEnvelopeSchema,
+  type CodeFile,
   nonemptyStringSchema,
   type Paste,
   responseCaptureSchema,
@@ -71,7 +71,7 @@ export function capture(value: unknown): Capture {
     throw new CliError("Expected a description string.", "INVALID_RESPONSE", 1)
   }
   let source: Capture["source"] = null
-  if (data.source != null) {
+  if (data.source !== null && data.source !== undefined) {
     const raw = record(data.source)
     const parsed = responseSourceSchema.safeParse(raw)
     if (!parsed.success) {

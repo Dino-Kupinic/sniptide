@@ -1,7 +1,9 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { NextRequest } from "next/server"
+
 import ProfilePage, { generateMetadata } from "@/app/%5Fprofile/[handle]/page"
 import { getDb } from "@/lib/db"
 import { DEMO_USER_ID } from "@/lib/demo/guest"
@@ -9,6 +11,7 @@ import { readSharedPaste } from "@/lib/pastes/store"
 import { profilePath } from "@/lib/profile-path"
 import { PROFILE_PAGE_SIZE, readProfile } from "@/lib/profiles"
 import { proxy } from "@/proxy"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -25,7 +28,7 @@ test("the proxy serves /@handle from the profile page and keeps /_profile intern
       /^\/_profile\/(dino|Dino)$/,
     )
   }
-  // Agents asking for Markdown get the same page instead of the share-link Markdown route.
+
   const markdown = proxy(
     new NextRequest("https://sniptide.com/@dino", { headers: { accept: "text/markdown" } }),
   )
@@ -35,7 +38,7 @@ test("the proxy serves /@handle from the profile page and keeps /_profile intern
   const internal = proxy(new NextRequest("https://sniptide.com/_profile/dino"))
   expect(internal.status).toBe(308)
   expect(new URL(internal.headers.get("location") ?? "").pathname).toBe("/@dino")
-  // Deeper paths are custom links under the handle, not the profile.
+
   expect(
     proxy(new NextRequest("https://sniptide.com/@dino/raw")).headers.get("x-middleware-rewrite"),
   ).toBe("https://sniptide.com/dino~raw")
@@ -133,14 +136,13 @@ describeDb("public profiles", () => {
       "pub-new",
       "pub-old",
     ])
-    // A bare wildcard is literal text, not "everything".
+
     expect((await readProfile("dino", { q: "_" }))?.total).toBe(0)
 
     const rust = await readProfile("dino", { language: "rust" })
     expect(rust?.pastes.map((row) => row.slug)).toEqual(["rusty"])
     expect(rust?.languages).toEqual(["rust", "text"])
 
-    // Withheld, private and other hidden pastes never reach the grid either.
     const activity = (await readProfile("dino"))?.activity ?? {}
     expect(Object.values(activity).reduce((sum, value) => sum + value, 0)).toBe(4)
   })

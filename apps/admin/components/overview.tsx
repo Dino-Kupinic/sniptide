@@ -1,10 +1,10 @@
 import Link from "next/link"
+
 import { PageHeader } from "@/components/page-header"
 import { relativeTime } from "@/lib/format"
 
 const number = new Intl.NumberFormat("en-US")
 
-// One figure per row, label on the left and the number aligned right, so the numbers line up.
 function Figure({ label, value, href }: { label: string; value: number; href?: string }) {
   return (
     <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-3">

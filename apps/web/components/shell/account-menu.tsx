@@ -28,11 +28,12 @@ import {
   SunIcon,
   UserIcon,
 } from "lucide-react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { useTour } from "@/components/onboarding/tour"
 import { useResourceLinks } from "@/components/shell/resource-links"
 import { useSupport } from "@/components/shell/support"
@@ -44,11 +45,6 @@ import { setLocale } from "@/lib/i18n/actions"
 import { type Locale, localeNames, locales } from "@/lib/i18n/config"
 import { profilePath } from "@/lib/profile-path"
 
-// Items shared by the sidebar account switcher and the avatar in the mobile top bar, grouped
-// as in the Paper "Account menu open" artboard: account, preferences (with Feedback), resources, log out. The
-// account row opens the public profile, and Usage lives in Settings.
-// A phone has no room for a submenu beside the menu, so `inlineLanguage` links the language to
-// Settings and lists the resources in the menu itself.
 export function AccountMenuItems({
   name,
   email,
@@ -57,7 +53,7 @@ export function AccountMenuItems({
 }: {
   name: string
   email: string
-  // Links the public profile; accounts without a username have none.
+
   username?: string | null
   inlineLanguage?: boolean
 }) {
@@ -104,7 +100,6 @@ export function AccountMenuItems({
     </span>
   )
 
-  // A phone has no room for a submenu, so it lists these inline like the languages.
   const resources = (
     <>
       <ExternalItem href={`${links.homepage}/home`} icon={<HouseIcon />}>
@@ -128,8 +123,6 @@ export function AccountMenuItems({
   return (
     <>
       {username ? (
-        // The account row opens the public profile. A plain <a>: the profile can live on the share
-        // domain, outside the app's router.
         <DropdownMenuItem
           render={<a href={`${origin}${profilePath(username)}`} />}
           aria-label={`${name}, ${t("your_profile")}`}
@@ -165,7 +158,6 @@ export function AccountMenuItems({
       <DropdownMenuSeparator />
       <ThemeRow />
       {inlineLanguage ? (
-        // A phone shows the current language and changes it in Settings, so the menu stays short.
         <DropdownMenuItem render={<Link href="/settings?tab=general" />}>
           <GlobeIcon />
           {t("language")}
@@ -232,7 +224,6 @@ function ExternalItem({
   )
 }
 
-// Not a menu item: picking a theme keeps the menu open so the change can be seen.
 function ThemeRow() {
   const t = useTranslations("Workspace")
   const themeOptions = [
@@ -242,7 +233,7 @@ function ThemeRow() {
   ] as const
 
   const { theme, setTheme } = useTheme()
-  // The theme is only known in the browser; show "system" until mounted.
+
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 

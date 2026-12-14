@@ -1,16 +1,11 @@
 import "server-only"
 
 import { revalidatePath } from "next/cache"
+
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { invalidateTokenAuthCache } from "@/lib/api/token-cache"
 import { getDb } from "@/lib/db"
 import { runBestEffortWork } from "@/lib/request-admission"
-
-// Tells open tabs that an account's data changed, wherever the write came from: the app, the
-// REST API, the MCP server, the CLI or another tab. Writers NOTIFY a Postgres channel with the
-// account id, and every server process LISTENs on it and passes the news to that account's
-// /api/live streams. Postgres carries it between instances, so this needs no extra service.
-// Only the fact that something changed travels; tabs fetch the data again through the router.
 
 const CHANNEL = "sniptide_changes"
 const AUTH_REVOKE_CHANNEL = "sniptide_auth_revoke"
@@ -30,8 +25,6 @@ function registry() {
   return globalLive.__sniptideLive
 }
 
-// Applies an auth revocation or account suspension payload received locally or over Postgres
-// NOTIFY (`u:<userId>` or `t:<tokenId>[:<userId>]`), clearing both token auth and API read caches.
 function applyAuthRevocationPayload(payload: string) {
   if (payload.startsWith("u:")) {
     const userId = payload.slice(2)
@@ -50,9 +43,6 @@ function applyAuthRevocationPayload(payload: string) {
   }
 }
 
-// Evicts cached credentials and owner API entries in this process immediately and notifies
-// other instances over Postgres LISTEN/NOTIFY so revocations and suspensions propagate without
-// waiting for the 5-second cache TTL.
 export async function announceAuthRevoke(payload: string) {
   applyAuthRevocationPayload(payload)
   return runBestEffortWork(async () => {
@@ -77,8 +67,6 @@ export async function startAuthRevocationListener() {
   await live.authListening
 }
 
-// Announces that `userId`'s pastes or collections changed. Best effort: a write never fails
-// because the announcement did.
 export async function announceChange(userId: string) {
   invalidateOwnerApiCache(userId)
   return runBestEffortWork(async () => {
@@ -90,15 +78,11 @@ export async function announceChange(userId: string) {
   })
 }
 
-// What server actions run after a write: re-render this tab and tell the open tabs of every
-// account it touched, such as the person a paste was just shared with.
 export async function revalidateWorkspace(...userIds: string[]) {
   revalidatePath("/", "layout")
   await Promise.all([...new Set(userIds)].map(announceChange))
 }
 
-// Calls `listener` whenever `userId`'s data changes, until the returned function is called.
-// The first subscriber in a process opens the one LISTEN connection; postgres.js reconnects it.
 export async function subscribeToChanges(userId: string, listener: Listener) {
   const live = registry()
   live.listening ??= getDb()

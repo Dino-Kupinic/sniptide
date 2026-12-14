@@ -6,13 +6,14 @@ import {
   KEY_ID_PATTERN,
 } from "@sniptide/contracts/encryption"
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
 import { formatLimit } from "@/lib/format"
+
 import { detectLanguage } from "./languages"
 import type { PasteInput } from "./types"
 import { EXPIRIES, VISIBILITIES } from "./types"
 
-// The most a paste can hold, summed across its files. Set with MAX_PASTE_SIZE (1 MB by default).
 export const maxPasteBytes = () => getConfig().maxPasteBytes
 
 export const pasteSchema = z
@@ -47,9 +48,7 @@ export const pasteSchema = z
     burnAfterRead: z.boolean(),
     encryption: z.object({ keyId: z.string().regex(KEY_ID_PATTERN) }).nullish(),
   })
-  // An encrypted paste is one ciphertext envelope. The server can't check what is inside, so it
-  // checks everything around it: nothing readable rides along, and it is never listed publicly,
-  // where it would show up without its key.
+
   .refine(
     (paste) => {
       if (!paste.encryption) return true
@@ -65,7 +64,6 @@ export const pasteSchema = z
     { error: "That encrypted paste is malformed. Reload the page and try again." },
   )
 
-// Every persistence entry point uses this contract, including imports and future callers.
 export function parsePasteInput(input: PasteInput): PasteInput {
   const data = pasteSchema.parse(input)
   return {

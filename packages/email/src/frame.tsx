@@ -1,16 +1,13 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Container, Head, Hr, Html, Img, Link, Preview, Text } from "react-email"
-import { darkModeCss, fontFaceCss, fonts, light, phoneCss } from "./theme"
 
-// The frame every Sniptide email shares: the document, canvas, card, logo and footer. The app's
-// transactional emails and the product update emails both build on it, so they look the same.
+import { darkModeCss, fontFaceCss, fonts, light, phoneCss } from "./theme"
 
 export interface EmailLink {
   label: string
   href: string
 }
 
-// The Sniptide lockup, served by the instance. Without it the email shows the name as text.
 export interface EmailLogo {
   light: string
   dark: string
@@ -39,7 +36,6 @@ export const small: CSSProperties = {
   color: light.muted,
 }
 
-// The primary action: the raised blue button from the app, with its darker edge.
 export const button: CSSProperties = {
   display: "inline-block",
   padding: "12px 20px",
@@ -54,7 +50,6 @@ export const button: CSSProperties = {
   textDecoration: "none",
 }
 
-// One block of the card. The class lets phones swap the 24px sides for the 16px gutter.
 export function Padded({ padding, children }: { padding: string; children: ReactNode }) {
   return (
     <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} border={0}>
@@ -69,9 +64,6 @@ export function Padded({ padding, children }: { padding: string; children: React
   )
 }
 
-// The Sniptide lockup as two images: the blue mark with the dark wordmark, and the white version
-// that clients with dark mode support swap in. Images that are blocked or missing show the alt text,
-// and without an app URL the name is set as text.
 function Brand({ logo }: { logo: EmailLogo | undefined }) {
   if (!logo)
     return (
@@ -110,8 +102,6 @@ function Brand({ logo }: { logo: EmailLogo | undefined }) {
   )
 }
 
-// The document, canvas and card every Sniptide email shares, with the logo at the top. The
-// content and footer go inside the card.
 export function EmailFrame({
   locale,
   subject,
@@ -136,8 +126,7 @@ export function EmailFrame({
         <style>{`${fontsUrl ? fontFaceCss(fontsUrl) : ""}${phoneCss}${darkModeCss}`}</style>
       </Head>
       <Preview useTitleTag={false}>{preview}</Preview>
-      {/* A plain body instead of React Email's Body, which repeats the background on an inner cell
-          where the dark-mode class can't reach it. */}
+
       <body className="st-canvas" style={{ margin: 0, padding: 0, backgroundColor: light.canvas }}>
         <table
           role="presentation"
@@ -173,7 +162,6 @@ export function EmailFrame({
   )
 }
 
-// Why the reader got the email, its links (such as a way out) and who sent it.
 export function EmailFooter({ reason, links, sender }: EmailFooterContent) {
   return (
     <Padded padding="0 24px 24px">

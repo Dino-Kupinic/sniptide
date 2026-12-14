@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+
 import { createDb } from "@workspace/db"
 import {
   apiToken,
@@ -11,8 +12,10 @@ import {
 } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { WIDGETS, widgetSize } from "@/lib/dashboard/widgets"
 import { DAY } from "@/lib/time"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 
@@ -28,7 +31,7 @@ test("a new account starts from the Agents template", async ({ app, browser, scr
     screen.getByText(/^Requests from your agents show up here once one connects/),
   ).toBeVisible()
   await expect(screen.getByRole("heading", "Agent pastes")).toBeVisible()
-  // Figures and the chart moved to Analytics.
+
   await expect(screen.getByRole("radio", "7 days")).toHaveCount(0)
   await app.screenshot("dashboard-new-account")
 
@@ -75,7 +78,7 @@ test("customizing adds, reorders and clears widgets, and templates fill it again
   await expect
     .poll(order)
     .toEqual(["agents", "agent_activity", "agent_pastes", "recent_pastes", "secrets"])
-  // The drag handle works from the keyboard: pick up, move one place up, drop.
+
   const handle = screen.getByRole("button", "Move Secrets")
   await handle.focus()
   await handle.press("Space")
@@ -113,7 +116,7 @@ test("the dashboard fits a phone without horizontal scrolling", async ({
   expect(
     await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBe(true)
-  // Customize sits at the leading edge of the top bar.
+
   await expect(screen.getByRole("button", "Customize", { visible: true })).toBeVisible()
   await app.screenshot("dashboard-phone")
 })
@@ -125,7 +128,7 @@ test("every widget has saved small and large sizes and templates can undo sizes"
   screen,
 }) => {
   const db = createDb(databaseUrl())
-  // Browser tests run without TEMPLATES_URL, so the Paste templates widget is never offered.
+
   const shown = WIDGETS.filter((widget) => widget !== "templates")
   const names = [
     "Agents",

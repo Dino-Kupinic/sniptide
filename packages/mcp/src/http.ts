@@ -1,10 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js"
+
 import { createSniptideServer, type SniptideBackend } from "./server"
 
-// Building a server registers every tool and prompt, which costs about as much as answering a
-// call. Idle servers are kept and lent to one request at a time. A lent server reads its backend
-// from the request it is serving, and forgets it before it is lent again, so no request can reach
-// another account's backend.
 interface Lease {
   server: ReturnType<typeof createSniptideServer>
   backend: SniptideBackend | null
@@ -42,7 +39,7 @@ export async function handleMcpRequest(request: Request, backend: SniptideBacken
     return response
   } finally {
     lent.backend = null
-    // A server that failed mid-request, or that won't close, is dropped instead of reused.
+
     const closed = await lent.server.close().then(
       () => true,
       () => false,

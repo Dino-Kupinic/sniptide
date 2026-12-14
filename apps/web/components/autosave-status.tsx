@@ -3,6 +3,7 @@
 import { Button } from "@sniptide/ui/components/button"
 import { cn } from "@sniptide/ui/lib/utils"
 import { createTranslator, useLocale, useNow, useTranslations } from "next-intl"
+
 import type { AutosaveState } from "@/lib/autosave/autosaver"
 import { timeAgo } from "@/lib/format"
 import en from "@/messages/en/core.json"
@@ -46,7 +47,6 @@ export function autosaveLabel(
   }
 }
 
-// One line in the editor's header that says whether the last edit has reached the server.
 export function AutosaveStatus({ state, className }: { state: AutosaveState; className?: string }) {
   const t = useTranslations("Core")
   const locale = useLocale()
@@ -72,7 +72,6 @@ export function AutosaveStatus({ state, className }: { state: AutosaveState; cla
   )
 }
 
-// Shown when the paste changed in another tab or on another device while this one had edits.
 export function ConflictBanner({
   onLoadLatest,
   onKeepMine,
@@ -99,7 +98,6 @@ export function ConflictBanner({
   )
 }
 
-// Shown after a draft kept on this device was put back, or when it needs a decision.
 export function DraftNotice({
   message,
   actions,

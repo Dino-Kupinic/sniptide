@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { existsSync } from "node:fs"
 import path from "node:path"
+
 import { grammarLoaders } from "@/lib/highlight/grammar-loaders"
 import {
   detectLanguage,
@@ -11,8 +12,6 @@ import {
   popularLanguageIds,
   renameForLanguage,
 } from "@/lib/pastes/languages"
-
-// Picking a language in the editor renames the file, since the language comes from its name.
 
 describe("renameForLanguage", () => {
   test("swaps the extension and keeps the name", () => {

@@ -15,7 +15,7 @@ function replaceSelection(current: Snapshot, text: string, caret = text.length):
 function indentLines(current: Snapshot, unit: string, outdent: boolean): Snapshot {
   const { value, selectionStart, selectionEnd } = current
   const start = value.slice(0, selectionStart).lastIndexOf("\n") + 1
-  // A selection ending at the next line's start doesn't include that line.
+
   const last =
     selectionEnd > selectionStart && value[selectionEnd - 1] === "\n"
       ? selectionEnd - 1
@@ -58,7 +58,6 @@ function escaped(value: string, at: number) {
   return slashes % 2 === 1
 }
 
-// Null leaves the key to the browser. The caller filters shortcuts and composition first.
 export function editorEdit(
   current: Snapshot,
   key: string,
@@ -111,7 +110,7 @@ export function editorEdit(
     const next = replaceSelection(current, key + value.slice(start, end) + closing)
     return { ...next, selectionStart: start + 1, selectionEnd: end + 1 }
   }
-  // Don't pair apostrophes in words, escaped quotes, or openers before existing text.
+
   if (quote && (escaped(value, start) || /[\p{L}\p{N}_]/u.test(before.at(-1) ?? ""))) return null
   if (after && !/^[\s\]})>,;:]/.test(after)) return null
   return replaceSelection(current, key + closing, 1)

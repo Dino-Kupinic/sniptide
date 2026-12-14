@@ -3,6 +3,7 @@
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
+
 import { CollectionsView } from "@/components/collections/collections-view"
 import { Dashboard } from "@/components/dashboard/dashboard"
 import { PasteList } from "@/components/lists/paste-list"
@@ -19,16 +20,14 @@ import { WIDGETS } from "@/lib/dashboard/widgets"
 import {
   type Dataset,
   datasets,
-  type StressScreen,
   screens,
   type stressData,
+  type StressScreen,
 } from "@/lib/dev/ui-stress-data"
 import { timeAgo } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import type { PageInfo, PasteListQuery } from "@/lib/pastes/list-query"
 
-// Long titles, descriptions and file names, and an entry without artwork, for the Paste templates
-// widget. One promise for the module, so the widget reads it once.
 const STRESS_TEMPLATES = {
   list: Promise.resolve(
     Array.from({ length: 6 }, (_, index) => ({
@@ -69,7 +68,7 @@ export function UiStress({
   const host = "paste.platform-infrastructure.example.com"
   const origin = `https://${host}`
   const start = (pagination.page - 1) * 10
-  // One promise per dataset, so the shell reads it without suspending again on every render.
+
   const shell = useMemo(
     () =>
       Promise.resolve({

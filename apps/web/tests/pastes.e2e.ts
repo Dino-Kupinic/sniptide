@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
+
 import type { App, Screen } from "e2e"
 import { expect, secrets } from "e2e"
+
 import { test } from "./fixtures"
 
 async function draft(app: App, screen: Screen, title: string, content: string) {
@@ -27,7 +29,7 @@ test("create, edit, and share a snippet with an anonymous reader", async ({
   await screen.getByLabel("Contents of untitled.txt").fill("edited browser fixture")
   await screen.getByRole("button", /^Done/).tap()
   await expect(browser).toHaveURL(`/pastes/${slug}`)
-  // The owner's share page leads back into the editor.
+
   await app.open(`/${slug}`)
   await screen.getByRole("link", "Edit").tap()
   await expect(browser).toHaveURL(`/pastes/${slug}/edit`)

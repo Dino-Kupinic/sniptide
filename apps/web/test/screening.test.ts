@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { abuseReport, moderationEvent, moderationScan, paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { chunk, extractUrls, screeningInput } from "@/lib/moderation/content"
@@ -10,10 +12,8 @@ import { MAX_ATTEMPTS, retryDelay, runScreening, screen } from "@/lib/moderation
 import { SPAM_REVIEW_SCORE, spamVerdict } from "@/lib/moderation/spam"
 import { createPaste, updatePaste, updateSharing } from "@/lib/pastes/store"
 import type { PasteInput } from "@/lib/pastes/types"
-import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
-// Every fixture is synthetic. Classifier responses are scripted, so no test sends anything to a
-// provider and no prohibited material is needed to exercise the rules.
+import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const PNG = Buffer.concat([
   Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),

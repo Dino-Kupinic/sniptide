@@ -27,21 +27,23 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { ArchiveRestoreIcon, Trash2Icon } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { LanguageIcon, LanguageLabel } from "@/components/paste/language-icon"
 import { runAction } from "@/lib/feedback"
 import { formatNumber } from "@/lib/format"
 import { deleteForever, deletePastesForever, emptyTrash, restorePaste } from "@/lib/pastes/actions"
 import {
   DEFAULT_SORT_DIRECTION,
-  PASTE_PAGE_SIZE,
   type PageInfo,
+  PASTE_PAGE_SIZE,
   type PasteListQuery,
-  type PasteSort,
   pasteListSearch,
+  type PasteSort,
   type SortDirection,
   sortDirection,
 } from "@/lib/pastes/list-query"
 import type { TrashRow } from "@/lib/pastes/rows"
+
 import { TrashBulkActions } from "./bulk-actions"
 import { SkeletonListFooter, SkeletonMobileRows, SkeletonTableRows } from "./list-skeleton"
 import { ActionSheet } from "./row-menu"
@@ -64,7 +66,7 @@ function ConfirmDelete({
   confirmLabel: string
   successMessage: string
   onConfirm: () => Promise<void>
-  // Without a trigger the caller opens it, as the mobile row sheet does.
+
   trigger?: React.ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -140,8 +142,6 @@ function RestoreButton({ slug, className }: { slug: string; className?: string }
   )
 }
 
-// A mobile trash row's ⋯ sheet: Restore, and Delete forever behind the same confirmation as the
-// desktop table's button.
 function TrashRowMenu({ row }: { row: TrashRow }) {
   const t = useTranslations("Workspace")
   const [confirming, setConfirming] = React.useState(false)
@@ -192,7 +192,6 @@ export function TrashList({
   pagination,
   loading,
 }: {
-  // While the page's data loads: how many rows to hold room for.
   loading?: number
   rows: TrashRow[]
   sizeLabel: string
@@ -206,11 +205,10 @@ export function TrashList({
   const slugs = React.useMemo(() => rows.map((row) => row.slug), [rows])
   const selection = useRowSelection(slugs)
   const [deletingSelected, setDeletingSelected] = React.useState(false)
-  // Kept while the confirmation is open, so its count doesn't change under it.
+
   const [deleting, setDeleting] = React.useState<string[]>([])
   const start = (pagination.page - 1) * PASTE_PAGE_SIZE
-  // The trash sorts by title, language and deletion time. "Deleted" and "Gone for good" are the
-  // same order, so both headers share the one sort and show the same arrow.
+
   const sort: PasteSort =
     query.sort === "title" || query.sort === "language" ? query.sort : "updated"
   const direction = sortDirection({ sort, dir: query.dir })
@@ -255,7 +253,6 @@ export function TrashList({
         mobileActions={empty ? null : emptyButton("mobile")}
       />
 
-      {/* An empty trash shows its one sentence and nothing to search. */}
       {empty ? null : (
         <div className="flex flex-col gap-3 lg:hidden">
           <SearchField

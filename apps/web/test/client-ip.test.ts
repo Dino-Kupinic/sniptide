@@ -1,15 +1,13 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test"
+
 import {
   clientAddress,
   clientIpConfig,
   PEER_ADDRESS_HEADER,
-  RESOLVED_IP_HEADER,
   recordPeerAddresses,
+  RESOLVED_IP_HEADER,
   withResolvedIp,
 } from "@/lib/client-ip"
-
-// The address the rate limits key on: the one the configured source vouches for, never one the
-// client can choose.
 
 const env = { ...process.env }
 beforeAll(recordPeerAddresses)
@@ -80,7 +78,7 @@ describe("clientAddress", () => {
     test("TRUSTED_PROXY_HOPS counts proxies from the right", () => {
       use({ CLIENT_IP_SOURCE: "x-forwarded-for", TRUSTED_PROXY_HOPS: "2" })
       expect(from({ "x-forwarded-for": "6.6.6.6, 203.0.113.11, 10.0.0.3" })).toBe("203.0.113.11")
-      // Fewer entries than proxies: the request skipped one, so only the peer is certain.
+
       expect(from({ ...peer("10.0.0.2"), "x-forwarded-for": "203.0.113.12" })).toBe("10.0.0.2")
     })
 

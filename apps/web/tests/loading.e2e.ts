@@ -1,5 +1,6 @@
 import { createDb } from "@workspace/db"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 
@@ -15,7 +16,7 @@ test("slow page navigation shows the next screen's frame at once and fills it in
   await screen.getByLabel("Contents of untitled.txt").fill("const ready = true")
   await screen.getByRole("button", /^Create paste/).tap()
   await expect(browser).toHaveURL(/\/pastes\/[^/]+$/)
-  // Remembers how many rows the list has, the way a returning visit does.
+
   await app.open("/pastes")
   await expect(
     screen.getByRole("link", "Navigation fixture", { visible: true }).last(),
@@ -35,8 +36,7 @@ test("slow page navigation shows the next screen's frame at once and fills it in
         .getByRole("region", "Recent pastes")
         .getByRole("link", "View all", { exact: true })
         .tap()
-      // The list's own title, view switch and column headers are there before any row is.
-      // The account has one paste, so one row waits for it.
+
       await expect(browser.locator("main tbody tr [data-slot=skeleton]").first()).toBeVisible()
       await expect(browser.locator("main tbody tr")).toHaveCount(1)
       await expect(screen.getByRole("radio", "Grid", { visible: true })).toBeVisible()
@@ -233,8 +233,6 @@ test("opening a collection or a paste shows its own loading state and never the 
   await screen.getByRole("button", /^Create paste/).tap()
   await expect(browser).toHaveURL(/\/pastes\/[^/]+$/)
 
-  // Holds the click's server response, so the screen shows what the router drew from its
-  // prefetch alone. Prefetches pass, because the router draws from them.
   const holdNavigation = async (path: RegExp) => {
     const state = { prefetched: false, release: () => {} }
     const released = new Promise<void>((resolve) => {
@@ -259,7 +257,7 @@ test("opening a collection or a paste shows its own loading state and never the 
   ]) {
     const navigation = await holdNavigation(target.path)
     await app.open("/dashboard")
-    // A person sees a link for a moment before clicking it, and the router prefetches it then.
+
     await expect.poll(() => navigation.prefetched).toBe(true)
     await screen.getByRole("link", target.link, { visible: true }).first().tap()
     await expect(browser.locator("main [data-slot=loading]").first()).toBeAttached()

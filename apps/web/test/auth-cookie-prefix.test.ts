@@ -1,12 +1,11 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
-import { hasDatabase, resetDatabase } from "./harness"
 
-// A preview under the same parent domain as production gets production's session cookie (via
-// COOKIE_DOMAIN), which it can't verify. A cookie prefix gives it a name of its own, so the two
-// never meet.
+import { hasDatabase, resetDatabase } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -37,7 +36,6 @@ async function signUp(auth: ReturnType<typeof makeAuth>) {
   )
 }
 
-// The `name=value` pairs of a response's Set-Cookie headers, as a browser would send them back.
 function cookieHeader(response: Response) {
   return response.headers
     .getSetCookie()

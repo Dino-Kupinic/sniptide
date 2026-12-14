@@ -1,8 +1,6 @@
-// The iframe code the Share dialog hands out for /<slug>/embed. Its height fits the first file up
-// to MAX_LINES, and the embed scrolls past that, so a long paste doesn't take over the host page.
 const MAX_LINES = 20
 const LINE_HEIGHT = 22
-// Header bar, the code's vertical padding and the 1px border on each side.
+
 const CHROME = 44 + 32 + 2
 const TAB_ROW = 44
 

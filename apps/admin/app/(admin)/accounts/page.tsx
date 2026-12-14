@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { connection } from "next/server"
+
 import { AccountsTable } from "@/components/accounts-table"
-import { type AccountSort, listAccountUsage, nearLimit, SORTS, sortAccounts } from "@/lib/accounts"
+import { type AccountSort, listAccountUsage, nearLimit, sortAccounts, SORTS } from "@/lib/accounts"
 import { getConfig } from "@/lib/config"
 
 export const metadata: Metadata = { title: "Accounts · Sniptide admin" }

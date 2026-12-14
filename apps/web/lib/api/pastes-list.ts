@@ -2,7 +2,7 @@ import "server-only"
 
 import { type ApiPaste, type ApiPasteSummary, apiTagSchema, MAX_TAGS } from "@sniptide/contracts"
 import { allowedPaste } from "@workspace/db/moderation"
-import { collection as collectionTable, pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { collection as collectionTable, paste as pasteTable, pasteFile } from "@workspace/db/schema"
 import {
   and,
   arrayContains,
@@ -21,16 +21,18 @@ import {
   sql,
 } from "drizzle-orm"
 import { z } from "zod"
+
 import { getDb } from "@/lib/db"
 import { unexpiredWhere } from "@/lib/pastes/lifecycle"
 import { matchesQuery } from "@/lib/pastes/search"
+
 import { ApiError } from "./http"
 import {
   liveOwned,
   type PasteRecord,
   shareOrigin,
-  type Transaction,
   toSummaryFields,
+  type Transaction,
   UUID,
   withFiles,
 } from "./pastes-shared"
@@ -40,7 +42,7 @@ const COLLECTION_PAGE_SIZE = 50
 const pasteColumns = getTableColumns(pasteTable)
 const EXPIRED_FILTERS = ["exclude", "include", "only"] as const
 type ExpiredFilter = (typeof EXPIRED_FILTERS)[number]
-type TimestampColumn = typeof pasteTable.updatedAt | typeof pasteTable.createdAt
+type TimestampColumn = typeof pasteTable.updatedAt
 
 interface Cursor {
   at: string
@@ -103,14 +105,19 @@ function decodeCursor(value: string | null): Cursor | null {
   if (!value) return null
   try {
     if (value.length > 256) throw new Error()
-    const cursor = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Cursor
+    const raw = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<
+      string,
+      unknown
+    >
     const validAt =
-      typeof cursor.at === "string" &&
-      !Number.isNaN(Date.parse(cursor.at)) &&
-      (cursor.v === undefined ||
-        (cursor.v === 2 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(cursor.at)))
-    if (!validAt || typeof cursor.id !== "string" || !UUID.test(cursor.id)) throw new Error()
-    return cursor
+      typeof raw.at === "string" &&
+      !Number.isNaN(Date.parse(raw.at)) &&
+      (raw.v === undefined ||
+        (raw.v === 2 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(raw.at)))
+    if (!validAt || typeof raw.id !== "string" || !UUID.test(raw.id)) throw new Error()
+    return raw.v === 2
+      ? { v: 2, at: raw.at as string, id: raw.id }
+      : { at: raw.at as string, id: raw.id }
   } catch {
     throw new ApiError(400, "The cursor isn't valid. Start again without it.")
   }

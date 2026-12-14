@@ -4,6 +4,7 @@ import { lstat, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } fro
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { promisify } from "node:util"
+
 import { version } from "../package.json"
 import type { Capture } from "../src/contract"
 
@@ -37,7 +38,6 @@ beforeAll(async () => {
   await exec("bun", ["run", "build"], { cwd: path.resolve(import.meta.dir, "..") })
 })
 beforeEach(async () => {
-  // The CLI reports real paths, and on macOS the temp directory is a symlink into /private.
   root = await realpath(await mkdtemp(path.join(tmpdir(), "sniptide-cli-")))
   source = path.join(root, "source")
   target = path.join(root, "target")
@@ -750,7 +750,6 @@ describe("env sync", () => {
     const filename = path.join(target, ".env")
     expect(await readFile(filename, "utf8")).toStartWith("# sniptide env my-app revision 2\n")
 
-    // Pushing from the pulled file sends its revision and records the new one in the file.
     expect((await cli(["env", "push", "my-app"], target)).code).toBe(0)
     expect(requests.at(-1)?.body).toEqual({ variables, revision: 2 })
     const stamped = await readFile(filename, "utf8")
@@ -758,7 +757,6 @@ describe("env sync", () => {
     expect(stamped.match(/# sniptide env/g)).toHaveLength(1)
     expect((await lstat(filename)).mode & 0o777).toBe(0o600)
 
-    // Someone else pushes; the old copy is now stale.
     revision = 5
     const stale = await cli(["env", "push", "my-app", "--json"], target)
     expect(stale.code).toBe(1)

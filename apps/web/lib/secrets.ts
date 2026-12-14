@@ -1,5 +1,3 @@
-// Patterns for credentials people paste by accident. Deliberately specific to keep false
-// alarms rare; it's a warning in the editor, not a gate.
 const patterns: { name: string; pattern: RegExp }[] = [
   { name: "a private key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   { name: "an AWS access key", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },

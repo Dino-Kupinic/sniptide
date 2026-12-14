@@ -4,7 +4,6 @@ import { join } from "node:path"
 
 const targets = ["cli", "container", "extension", "raycast", "sdk", "shared", "vscode", "web"]
 
-// These paths have known consumers. Shared code, config and new paths use the full matrix.
 const isolated = [
   ["apps/admin/", ["web"]],
   ["apps/docs/content/docs/", []],

@@ -5,6 +5,7 @@ import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import {
   GroupedLinkRow,
   GroupedList,
@@ -13,11 +14,11 @@ import {
 } from "@/components/lists/grouped-list"
 import type { ReleaseStatus } from "@/lib/release"
 import { RELEASES_URL, UPGRADE_DOCS_URL } from "@/lib/release-links"
+
 import { SettingsSection } from "./section"
 
 const linkClass = "text-link underline-offset-4 hover:underline focus-visible:underline"
 
-// A build without a release shows its commit, shortened the way GitHub shows it.
 function useInstalledLabel(status: ReleaseStatus) {
   const t = useTranslations("Settings.version")
   if (status.current) return { label: t("installed"), value: status.current }
@@ -80,8 +81,6 @@ function DesktopVersion({ status }: { status: ReleaseStatus }) {
   )
 }
 
-// The Version section at the end of the General tab. The latest release arrives after the page,
-// so a slow or offline check never holds up Settings.
 export function VersionSection({ status }: { status: Promise<ReleaseStatus> }) {
   const t = useTranslations("Settings.version")
   return (
@@ -137,7 +136,6 @@ function PhoneVersionLoaded({ status }: { status: Promise<ReleaseStatus> }) {
   )
 }
 
-// The Version group on the phone's Settings list, above Sign out.
 export function PhoneVersionList({ status }: { status: Promise<ReleaseStatus> }) {
   const t = useTranslations("Settings.version")
   return (

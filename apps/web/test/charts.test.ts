@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test"
+
 import { NextIntlClientProvider } from "next-intl"
 import { createElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
+
 import { ViewsChart } from "@/components/analytics-page/views-chart"
 import { ViewsBarChart } from "@/components/dashboard/views-chart"
 import { ViewsSparkline } from "@/components/paste/views-chart"

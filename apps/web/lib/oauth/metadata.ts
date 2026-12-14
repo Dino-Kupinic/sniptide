@@ -1,10 +1,5 @@
 import { SCOPES } from "@/lib/api/scopes"
 
-// Discovery documents for OAuth: authorization server metadata (RFC 8414) and protected resource
-// metadata (RFC 9728). The app is both the authorization server and the resource server, so the
-// issuer, the resource and every endpoint share one origin: BETTER_AUTH_URL when it's set, as on
-// app.sniptide.com and most self-hosted instances, otherwise the origin the request came to.
-
 export const ACCESS_TOKEN_SECONDS = 60 * 60
 export const REFRESH_TOKEN_DAYS = 30
 export const CODE_SECONDS = 60 * 10
@@ -24,8 +19,6 @@ export const oauthPaths = {
   protectedResource: "/.well-known/oauth-protected-resource",
 }
 
-// The protected resource metadata URL for a resource path: the root document for the API as a
-// whole, and /.well-known/oauth-protected-resource/api/mcp for the MCP endpoint (RFC 9728 3.1).
 function resourceMetadataUrl(origin: string, resourcePath = "") {
   return `${origin}${oauthPaths.protectedResource}${resourcePath}`
 }
@@ -60,7 +53,6 @@ export function protectedResourceMetadata(origin: string, resourcePath = "") {
   }
 }
 
-// The WWW-Authenticate challenge on a 401 or a 403 from the API or MCP (RFC 9728 5.1, RFC 6750 3).
 export function bearerChallenge(
   requestUrl: string,
   error?: { code: "invalid_token" | "insufficient_scope"; scope?: string },

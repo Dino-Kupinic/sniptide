@@ -17,8 +17,8 @@ import {
   SheetBody,
   SheetContent,
   SheetHeader,
-  SheetTrigger,
   sheetRowClass,
+  SheetTrigger,
 } from "@sniptide/ui/components/sheet"
 import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { Spinner } from "@sniptide/ui/components/spinner"
@@ -37,6 +37,7 @@ import {
 } from "lucide-react"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { HeaderActions, HeaderTitle } from "@/components/shell/page-header"
 import { TruncatedText } from "@/components/truncated-text"
 import { formatNumber } from "@/lib/format"
@@ -101,7 +102,6 @@ export interface FilterOption {
   label: React.ReactNode
 }
 
-// Dashed "+ Language" style chip that opens a multi-select. Shows the picked count when active.
 export function FilterMenu({
   label,
   options,
@@ -207,13 +207,8 @@ export interface FilterGroup {
   onChange: (selected: string[]) => void
 }
 
-// The sheet's option rows: 48px sheet rows at regular weight, with their own icon colors (the
-// blue check of the chosen sort, the checkbox's own check).
 const sheetOptionClass = cn(sheetRowClass, "font-normal")
 
-// The phone's way to the desktop's Sort menu and filter chips: a button at the end of the chip
-// row that opens a bottom sheet with the same options. Every pick navigates at once, like the
-// desktop menus, so the sheet's button can show how many pastes the filters leave.
 export function MobileFilterSheet<Sort extends string>({
   sort,
   filters,
@@ -230,7 +225,7 @@ export function MobileFilterSheet<Sort extends string>({
   filters: FilterGroup[]
   total: number
   pending?: boolean
-  // Resets the sort and every filter in the sheet in one navigation.
+
   onClear: () => void
 }) {
   const t = useTranslations("Workspace")
@@ -273,7 +268,6 @@ export function MobileFilterSheet<Sort extends string>({
               </h3>
               <div role="radiogroup" aria-labelledby={`${id}-sort`} className="flex flex-col">
                 {sort.options.map((option) => (
-                  // biome-ignore lint/a11y/useSemanticElements: full-width rows acting as a radio group
                   <button
                     key={option.value}
                     type="button"
@@ -297,7 +291,6 @@ export function MobileFilterSheet<Sort extends string>({
                 {group.label}
               </h3>
               {group.options.map((option) => (
-                // biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox inside is the control
                 <label
                   key={option.value}
                   className={cn(sheetOptionClass, "[&_svg]:size-3 [&_svg]:text-primary-foreground")}
@@ -357,7 +350,6 @@ export function ViewToggle({
           { value: "grid", label: t("grid"), icon: LayoutGridIcon },
         ] as const
       ).map((option) => (
-        // biome-ignore lint/a11y/useSemanticElements: icon toggle acting as a radio group
         <button
           key={option.value}
           type="button"
@@ -390,7 +382,6 @@ export function Pagination({
   const t = useTranslations("Workspace")
   if (pageCount <= 1) return null
 
-  // First, last, and the current page with its neighbours; gaps become an ellipsis.
   const pages = [...new Set([1, page - 1, page, page + 1, pageCount])]
     .filter((candidate) => candidate >= 1 && candidate <= pageCount)
     .sort((a, b) => a - b)
@@ -446,10 +437,6 @@ export function Pagination({
   )
 }
 
-// Page title row: the title with its count beside it. On desktop the title and count also name
-// the top bar, and the page's actions move up into it. Phones have no top bar slot, so the
-// actions sit at the end of the title row instead: `mobileActions` when the page has a compact
-// version of them, otherwise `actions` as they are.
 export function ListHeader({
   title,
   count,
@@ -459,9 +446,8 @@ export function ListHeader({
   headerActions = actions,
   topBar = true,
 }: {
-  // False while the list loads: the top bar keeps the title it already shows for the route.
   topBar?: boolean
-  // Empty while the title is still loading, which holds its place with a placeholder.
+
   title: string
   count?: number
   description?: React.ReactNode

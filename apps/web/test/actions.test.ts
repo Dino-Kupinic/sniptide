@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+
 import { collection, paste, pasteFile } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { byteLength } from "@/lib/format"
 import {
@@ -8,16 +10,14 @@ import {
   importPaste,
   previewImport,
   restorePaste,
-  type SavePasteInput,
   savePaste,
+  type SavePasteInput,
   setPasteCollection,
   trashPaste,
 } from "@/lib/pastes/actions"
 import { changePreferences, readPreferences } from "@/lib/preference-store"
-import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The server actions behind the editor and the gist import: the same limits for both, and a
-// bound on how much one account can create.
+import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -28,7 +28,6 @@ const realFetch = globalThis.fetch
 
 let fetched: string[] = []
 
-// Answers the gist API with `body` and raw file URLs from `raw`; anything else is a 404.
 function serveGist(body: unknown, raw: Record<string, string> = {}, status = 200) {
   fetched = []
   globalThis.fetch = mock(async (url: string | URL | Request) => {
@@ -48,7 +47,6 @@ const file = (name: string, content: string) => ({
   content,
 })
 
-// What GitHub sends for a file over 1 MB: the size, a raw URL, and a cut-off preview.
 const truncated = (name: string, bytes: number, rawUrl = `${RAW}/${name}`) => ({
   filename: name,
   size: bytes,
@@ -151,7 +149,7 @@ describeDb("paste actions", () => {
         { name: "small.txt", size: 2, skipped: null, sensitive: false },
         { name: "huge.json", size: 2048 * KB, skipped: "Over the 1 MB limit.", sensitive: true },
       ])
-      // Nothing is downloaded just to say it's too big.
+
       expect(fetched).toEqual([`https://api.github.com/gists/${GIST}`])
     })
 
@@ -291,7 +289,7 @@ describeDb("paste actions", () => {
         error: "Pastes are limited to 1 MB.",
       })
       expect(await pasteCount()).toBe(0)
-      // One of them on its own is fine.
+
       expect((await importPaste(choose("a.txt"))).ok).toBe(true)
     })
 
@@ -306,7 +304,6 @@ describeDb("paste actions", () => {
     })
 
     test("gist and editor saves reject non-ASCII content above the byte limit", async () => {
-      // 600K characters, 1.2 MB of UTF-8: under the limit as text, over it as bytes.
       const big = "é".repeat(600 * KB)
       serveGist(gist({ "a.txt": file("a.txt", big) }))
       const result = await previewImport("github", GIST)
@@ -320,7 +317,7 @@ describeDb("paste actions", () => {
 
     test("fetches a truncated file's full text from its raw URL when it fits", async () => {
       process.env.MAX_PASTE_SIZE = "2MB"
-      const full = "line\n".repeat(300 * KB) // 1.5 MB, which GitHub marks truncated
+      const full = "line\n".repeat(300 * KB)
       serveGist(gist({ "log.txt": truncated("log.txt", byteLength(full)) }), {
         [`${RAW}/log.txt`]: full,
       })
@@ -450,7 +447,6 @@ describeDb("paste actions", () => {
       expect(limited.ok).toBe(false)
       expect(await pasteCount()).toBe(30)
 
-      // Another account has its own allowance.
       await seedUser("other")
       signInAs("other")
       expect((await savePaste(input("other's paste"))).ok).toBe(true)
@@ -465,7 +461,6 @@ describeDb("paste actions", () => {
   })
 })
 
-// Every destructive action leaves what the Undo toast needs to put it back.
 describeDb("undoing paste actions", () => {
   afterAll(resetDatabase)
   beforeEach(async () => {
@@ -498,7 +493,6 @@ describeDb("undoing paste actions", () => {
   })
 
   test("a move or removal is undone by filing it back where it was", async () => {
-    // Moving needs a real collection; the undo target here is the previous one or none.
     await getDb()
       .insert(collection)
       .values([

@@ -19,10 +19,11 @@ import {
   Share2Icon,
   XIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
 import { Skeleton as MeasuredSkeleton } from "skullet/react"
+
 import { timeAgo } from "@/lib/format"
 import { dismiss, markAllRead, markRead } from "@/lib/notifications/actions"
 import { NotificationReader } from "@/lib/notifications/reader"
@@ -31,6 +32,7 @@ import {
   type NotificationFeed,
   type NotificationKind,
 } from "@/lib/notifications/types"
+
 import { createStore, type Store, useStore } from "./store"
 
 const icons: Record<NotificationKind, LucideIcon> = {
@@ -60,14 +62,10 @@ function useNotifications() {
   return { ...value, feed, unread }
 }
 
-// The account's notifications from /api/notifications, shared by the desktop bell and the mobile
-// one so only one copy polls. It asks again every 30 seconds while the page is in view, when the
-// tab comes back into view and whenever a bell opens, so new ones appear without a reload.
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const locale = useLocale()
   const t = useTranslations("Workspace")
-  // The feed arrives while a screen can still be streaming, so it lives in a store and the
-  // context value stays the same.
+
   const [feed] = React.useState(() => createStore<Feed>(null))
   const currentLocale = React.useRef(locale)
   currentLocale.current = locale
@@ -107,10 +105,7 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
     }
   }, [load, locale, reader])
 
-  // The same object until the locale changes, so a new feed never re-renders the screen.
   const actions = React.useMemo<Notifications>(() => {
-    // Marks locally first, so the badge and the list answer right away, then tells the server and
-    // asks for the real state.
     function mark(
       change: (current: NotificationFeed) => NotificationFeed,
       save: () => Promise<{ ok: boolean }>,
@@ -177,7 +172,6 @@ function UnreadBadge({ unread }: { unread: number }) {
   )
 }
 
-// The bell in the desktop top bar. Opening one goes to its page and marks it read.
 export function NotificationsMenu({ className }: { className?: string }) {
   const locale = useLocale()
   const t = useTranslations("Workspace")
@@ -217,13 +211,11 @@ export function NotificationsMenu({ className }: { className?: string }) {
             {loaded.items.map((item) => {
               const Icon = icons[item.kind]
               return (
-                // The x sits beside the row's link rather than inside it, and only shows on hover
-                // or focus (always on touch screens).
                 <div key={item.id} className="group/notification relative">
                   <DropdownMenuItem
                     render={<Link href={item.href} />}
                     onClick={() => markOne(item.id)}
-                    // Full-width rows: the list runs edge to edge, so these skip the inset menu highlight.
+
                     className="h-auto items-start gap-2.5 rounded-none py-2.5 pr-10"
                   >
                     <Icon className="mt-0.5" />
@@ -262,8 +254,6 @@ export function NotificationsMenu({ className }: { className?: string }) {
   )
 }
 
-// The bell in the mobile top bar. The feed opens as a bottom sheet, with rows big enough to tap
-// and the remove button always showing.
 export function NotificationsSheet() {
   const locale = useLocale()
   const t = useTranslations("Workspace")

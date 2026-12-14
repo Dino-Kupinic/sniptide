@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test"
+
 import { GET as authorization } from "@/app/.well-known/oauth-authorization-server/route"
 import { GET as resource } from "@/app/.well-known/oauth-protected-resource/[[...path]]/route"
 

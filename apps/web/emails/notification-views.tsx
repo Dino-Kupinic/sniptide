@@ -9,7 +9,7 @@ export default function PasteViews(props: Props) {
 
 PasteViews.PreviewProps = {
   to: "dana@example.com",
-  // The logo loads from a running app (bun dev).
+
   appUrl: "http://localhost:3000",
   url: "https://sniptide.com/analytics",
   settingsUrl: "https://sniptide.com/settings?tab=notifications",

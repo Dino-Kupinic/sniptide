@@ -1,7 +1,5 @@
 export type DiffLine = { kind: "same" | "added" | "removed"; text: string }
 
-// Edit-distance ceiling for Myers diff so degenerate huge completely-rewritten inputs stay
-// strictly bounded while realistic edits on multi-thousand-line files compute an exact minimal diff.
 const MAX_EDIT_DISTANCE = 2048
 
 interface DiffSlice {

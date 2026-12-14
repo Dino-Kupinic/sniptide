@@ -2,23 +2,11 @@ import { timingSafeEqual } from "node:crypto"
 import { type IncomingMessage, Server } from "node:http"
 import { BlockList, isIP } from "node:net"
 
-// Where the visitor's address comes from, for rate limits. Set CLIENT_IP_SOURCE to match what
-// sits in front of the app (see apps/web/.env.example):
-//
-// - direct: nothing; the TCP peer is the visitor. The default, because no header can fake it.
-//   Behind a proxy it names the proxy, so every visitor shares one limit until it's changed.
-// - x-forwarded-for: a reverse proxy that appends to X-Forwarded-For (nginx, Caddy, Traefik).
-//   TRUSTED_PROXIES or TRUSTED_PROXY_HOPS says which entries the proxies wrote.
-// - x-real-ip: a reverse proxy that sets X-Real-IP to the address it saw.
-// - cloudflare: Cloudflare's CF-Connecting-IP, for an origin that only Cloudflare can reach.
-//
-// Each falls back to the TCP peer when its header is missing or isn't an address.
 const CLIENT_IP_SOURCES = ["direct", "x-forwarded-for", "x-real-ip", "cloudflare"] as const
 type ClientIpSource = (typeof CLIENT_IP_SOURCES)[number]
 
-// Set by this server on every request (see recordPeerAddresses), never taken from the client.
 export const PEER_ADDRESS_HEADER = "x-sniptide-peer-address"
-// The resolved address, set by the auth route for better-auth's own limits.
+
 export const RESOLVED_IP_HEADER = "x-sniptide-resolved-ip"
 
 const PRIVATE_RANGES = [
@@ -53,9 +41,6 @@ function addRange(list: BlockList, range: string) {
   list.addSubnet(address, bits, type)
 }
 
-// The client-IP settings from the environment. Throws on a value it doesn't understand, so a typo
-// fails startup (every request, the health check included, errors) instead of quietly trusting the
-// wrong header.
 export function clientIpConfig(): ClientIpConfig {
   const { CLIENT_IP_SOURCE, TRUSTED_PROXY_HOPS, TRUSTED_PROXIES } = process.env
   const key = `${CLIENT_IP_SOURCE}|${TRUSTED_PROXY_HOPS}|${TRUSTED_PROXIES}`
@@ -90,7 +75,6 @@ export function clientIpConfig(): ClientIpConfig {
   return config
 }
 
-// A valid address in its plain form ("::ffff:192.0.2.1" becomes "192.0.2.1"), or null.
 function normalize(value: string | null | undefined) {
   const address = value?.trim()
   if (!address) return null
@@ -103,9 +87,6 @@ function isTrusted(list: BlockList, address: string) {
   return list.check(address, isIP(address) === 4 ? "ipv4" : "ipv6")
 }
 
-// Next.js doesn't hand route handlers the socket, and only fills in X-Forwarded-For when the
-// client sent none, so the TCP peer is recorded here instead: every request the server receives
-// gets PEER_ADDRESS_HEADER set (overwriting anything the client sent). Called once at startup.
 const installed = Symbol.for("sniptide.peerAddresses")
 export function recordPeerAddresses() {
   const state = globalThis as typeof globalThis & { [installed]?: boolean }
@@ -127,10 +108,6 @@ function peerAddress(headers: Headers) {
   return state[installed] ? normalize(headers.get(PEER_ADDRESS_HEADER)) : null
 }
 
-// The address X-Forwarded-For vouches for. With TRUSTED_PROXIES, walk the chain (ending with the
-// TCP peer) from the right and take the first address that isn't a trusted proxy; a peer that
-// isn't trusted means the request didn't come through one, so it's the visitor. Otherwise take
-// the TRUSTED_PROXY_HOPS-th entry from the right, one per proxy that appended to the header.
 function forwardedAddress(headers: Headers, config: ClientIpConfig, peer: string | null) {
   const chain = (headers.get("x-forwarded-for") ?? "").split(",").map(normalize)
 
@@ -146,9 +123,6 @@ function forwardedAddress(headers: Headers, config: ClientIpConfig, peer: string
   return chain.length >= config.hops ? (chain[chain.length - config.hops] ?? null) : null
 }
 
-// The share domain's own site proxies share pages to this app, so on those requests every
-// header above names the site's server. When SHARE_PROXY_SECRET is set, the site can pass the
-// visitor's address in X-Sniptide-Client-IP, proven by the same secret in X-Sniptide-Proxy-Secret.
 function proxiedAddress(headers: Headers) {
   const secret = process.env.SHARE_PROXY_SECRET
   const sent = headers.get("x-sniptide-proxy-secret")
@@ -161,7 +135,6 @@ function proxiedAddress(headers: Headers) {
   return address
 }
 
-// Who is asking, as far as the configured source can tell, or "unknown".
 export function clientAddress(headers: Headers) {
   const proxied = proxiedAddress(headers)
   if (proxied) return proxied
@@ -179,8 +152,6 @@ export function clientAddress(headers: Headers) {
   return fromSource ?? peer ?? "unknown"
 }
 
-// Request headers for better-auth, carrying the resolved address in RESOLVED_IP_HEADER (and
-// dropping any copy the client sent), since better-auth can't apply the rules above itself.
 export function withResolvedIp(headers: Headers) {
   const result = new Headers(headers)
   result.delete(RESOLVED_IP_HEADER)

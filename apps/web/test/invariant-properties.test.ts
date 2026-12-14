@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test"
+
 import { isValidUsername } from "@workspace/auth/username"
 import fc from "fast-check"
+
 import { slugify } from "@/lib/collections/store"
 import { isLive, pasteState, restoredFields } from "@/lib/pastes/lifecycle"
 import {
@@ -12,9 +14,6 @@ import {
   routeSegment,
   slugFromRoute,
 } from "@/lib/pastes/links"
-
-// Property tests for rules the paste and collection code relies on without stating them. Each
-// property runs on generated inputs, so a counterexample is the smallest input fast-check finds.
 
 const date = fc.option(fc.date({ min: new Date(0), max: new Date(4e12), noInvalidDate: true }), {
   nil: null,
@@ -87,7 +86,7 @@ test("a collection link is what the API's collection field and the restore check
       const slug = slugify(name)
       expect(slug).toMatch(/^[a-z0-9-]{1,40}$/)
       expect(slug.startsWith("-") || slug.endsWith("-")).toBe(false)
-      // Suffixed links (`<base>-2`) stay inside the same 40 characters.
+
       expect(`${slug.slice(0, 36)}-${20}`).toMatch(/^[a-z0-9-]{1,40}$/)
     }),
   )

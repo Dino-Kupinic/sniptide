@@ -7,11 +7,12 @@ import {
   sourceSchema,
 } from "@sniptide/contracts"
 import { z } from "zod"
+
 import { errorBody } from "./api/errors"
-import { SCOPES, type Scope } from "./api/scopes"
+import { type Scope, SCOPES } from "./api/scopes"
 
 function jsonSchema(schema: z.ZodType) {
-  const { $schema, ...fields } = z.toJSONSchema(schema, { io: "input" })
+  const { $schema: _schema, ...fields } = z.toJSONSchema(schema, { io: "input" })
   return fields
 }
 
@@ -104,7 +105,6 @@ const fileProperties = {
   },
 }
 
-// A capture names its files and nothing else: the language comes from the name.
 const { language: _language, ...captureFileProperties } = fileProperties
 
 const slugParameter = {
@@ -142,7 +142,6 @@ const idempotencyParameter = {
   schema: { type: "string", minLength: 1, maxLength: 128, pattern: "^[!-~]+$" },
 } as const
 
-// Either a personal API token, or an OAuth access token granted `scope` (lib/oauth).
 const tokenAccess = (scope: Scope) => ({
   security: [{ apiToken: [] }, { oauth: [scope] }],
   "x-required-scopes": [scope],
@@ -1586,7 +1585,7 @@ export const internalRoutes = [
   "/api/abuse",
   "/.well-known/openai-apps-challenge",
   "/.well-known/api-catalog",
-  // OAuth follows its RFCs and is discovered from these metadata documents instead (lib/oauth).
+
   "/.well-known/oauth-authorization-server",
   "/.well-known/oauth-protected-resource/[[...path]]",
   "/api/oauth/authorize",
@@ -1602,12 +1601,12 @@ export const internalRoutes = [
   "/api/analytics",
   "/api/analytics/[...path]",
   "/api/auth/[...all]",
-  // Where a provider sends the browser back after a user connects an integration.
+
   "/api/auth/callback/github/integration",
   "/api/integrations/[provider]/callback",
-  // Slack's signed link_shared events, for link previews (lib/integrations/slack-unfurl.ts).
+
   "/api/integrations/[provider]/events",
-  // Images in emails written in the admin app (apps/admin), loaded by mail clients.
+
   "/api/email-images/[file]",
   "/api/favicon",
   "/api/notifications",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
+
 import { NewSecretGroup } from "@/components/secrets/new-secret-group"
 import { getSession } from "@/lib/auth"
 

@@ -1,5 +1,3 @@
-// Auto-save folds edits close together into one revision. An edit that rewrites most of a paste is
-// worth its own entry in the history, so this measures how much one save changed.
 const LARGE_EDIT_SHARE = 0.5
 const LARGE_EDIT_MIN_CHARS = 300
 
@@ -30,7 +28,6 @@ function diffFileContents(beforeList: string[], afterList: string[]): number {
   return changed
 }
 
-// Each line weighs `line.length + 1`, so a file's total weight is always `content.length + 1`.
 function indexFiles(files: Text[]) {
   const byName = new Map<string, string[]>()
   let total = 0
@@ -49,8 +46,6 @@ function sumWeights(contents: string[]) {
   return sum
 }
 
-// True when at least half of the lines across both versions are not in the other one, and that is
-// more than a few words. Moving a line is cheap, so only lines that really appear or disappear count.
 export function isLargeEdit(before: Text[], after: Text[]): boolean {
   if (before === after) return false
   const old = indexFiles(before)

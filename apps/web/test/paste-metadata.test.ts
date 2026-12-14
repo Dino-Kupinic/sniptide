@@ -1,7 +1,10 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, pasteFile } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

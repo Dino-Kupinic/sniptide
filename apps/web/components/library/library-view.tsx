@@ -12,10 +12,11 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import {
@@ -23,9 +24,9 @@ import {
   GroupedLinkRow,
   GroupedList,
   GroupedRowBody,
-  GroupedRowIcon,
   groupedRowBodyClass,
   groupedRowClass,
+  GroupedRowIcon,
 } from "@/components/lists/grouped-list"
 import { ImportGistSheet } from "@/components/lists/import-gist"
 import { ListHeader } from "@/components/lists/toolbar"
@@ -44,14 +45,10 @@ export interface LibraryCounts {
   trash: number
 }
 
-// Everything beyond Home and Pastes on a phone, as the Library tab: the viewer's other lists,
-// their collections, then the tools and the account. Desktop reaches the same pages from the
-// sidebar, and this page lists them there too.
 export function LibraryView({
   counts,
   collections,
 }: {
-  // Null while the route loads: the rows that need no data render, and the rest hold their place.
   counts: LibraryCounts | null
   collections: Collection[] | null
 }) {
@@ -195,7 +192,6 @@ export function LibraryView({
   )
 }
 
-// The Library route's loading state: the same page with its counts and collections still out.
 export function LibraryLoading() {
   return <LibraryView counts={null} collections={null} />
 }

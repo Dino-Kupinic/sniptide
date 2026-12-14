@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto"
-import { and, eq, isNotNull, type SQLWrapper, sql } from "drizzle-orm"
+
+import { and, eq, isNotNull, sql, type SQLWrapper } from "drizzle-orm"
 import { z } from "zod"
+
 import type { Database } from "./index"
 import { moderationEvent, moderationState, paste, safetyEvent, session, user } from "./schema"
 
@@ -29,9 +31,6 @@ export const moderationCommandSchema = z.strictObject({
   caseReference: z.uuid(),
 })
 
-// The moves an operator may make, and why. Any restricted state can be released or tightened, but
-// a removed paste only comes back through an appeal or a correction, and a command that would
-// leave the state as it is is refused instead of writing an empty audit event.
 function moderationTransitionError(
   from: ModerationState,
   to: ModerationState,
@@ -143,10 +142,6 @@ const suspensionCommandSchema = z.strictObject({
   caseReference: z.uuid(),
 })
 
-// Places a legal hold on a restricted paste. The hold keeps the paste and its files and revisions
-// from being deleted (a trigger refuses every DELETE), and a held paste can't be released to
-// `allowed` or `pending`, so neither its owner nor the public can reach or edit it. Quarantine or
-// remove the paste first. Placing the same hold again changes nothing.
 export async function placeLegalHold(db: Database, input: unknown, hostActor: string) {
   const command = legalHoldCommandSchema.parse(input)
   const actor = actorSchema.parse(hostActor)
@@ -178,8 +173,6 @@ export async function placeLegalHold(db: Database, input: unknown, hostActor: st
   })
 }
 
-// Ends a legal hold. The paste stays in its moderation state and follows the normal lifecycle
-// again, so an expired, trashed or removed paste becomes eligible for deletion.
 export async function releaseLegalHold(db: Database, input: unknown, hostActor: string) {
   const command = legalHoldCommandSchema.parse(input)
   const actor = actorSchema.parse(hostActor)
@@ -206,8 +199,6 @@ export async function releaseLegalHold(db: Database, input: unknown, hostActor: 
   })
 }
 
-// Whether any of the account's pastes is under a legal hold. Account deletion is refused while one
-// is, because deleting the account would delete the paste.
 export async function hasHeldPastes(db: Pick<Database, "select">, userId: string) {
   const [row] = await db
     .select({ id: paste.id })
@@ -217,9 +208,6 @@ export async function hasHeldPastes(db: Pick<Database, "select">, userId: string
   return Boolean(row)
 }
 
-// Suspends an account: it signs out everywhere, can't sign in again, and its API and OAuth tokens
-// stop working. Its pastes keep their moderation state, so restricting content stays a separate
-// `transition`. Suspending a suspended account changes nothing.
 export async function suspendAccount(db: Database, input: unknown, hostActor: string) {
   const command = suspensionCommandSchema.parse(input)
   const actor = actorSchema.parse(hostActor)
@@ -245,7 +233,6 @@ export async function suspendAccount(db: Database, input: unknown, hostActor: st
   })
 }
 
-// Lifts a suspension. The account signs in again and its unexpired tokens work again.
 export async function reinstateAccount(db: Database, input: unknown, hostActor: string) {
   const command = suspensionCommandSchema.parse(input)
   const actor = actorSchema.parse(hostActor)

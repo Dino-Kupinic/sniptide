@@ -1,20 +1,19 @@
 "use client"
 
 import { cn } from "@sniptide/ui/lib/utils"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import type * as React from "react"
+
 import { renderToken } from "@/components/paste/code-block"
 import { ExpiredBadge } from "@/components/paste/expiry-status"
 import { LanguageLabel } from "@/components/paste/language-icon"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import type { PasteRow } from "@/lib/pastes/rows"
+
 import { VisibilityIcon } from "./paste-table"
 import { RowMenu } from "./row-menu"
 
-// A paste in the grid view, drawn like its link preview image: the title large, and a panel with
-// the first lines of code that runs off the bottom edge of the card. Lists that show other facts
-// pass their own `label` after the language and `detail` in the panel header.
 export function PasteCard({
   row,
   lines,
@@ -71,7 +70,6 @@ export function PasteCard({
         {lines ? (
           <pre aria-hidden="true" className="overflow-hidden px-3.5 pt-2.5 font-mono text-xs/5">
             {lines.map((tokens, index) => (
-              // Lines are fixed for the card's life, so their position is a stable key.
               <div key={index} className="flex whitespace-pre">
                 <span className="w-6.5 shrink-0 text-muted-foreground/60 select-none">
                   {index + 1}

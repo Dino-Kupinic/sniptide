@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto"
+
 import { expect, secrets } from "e2e"
+
 import { test } from "./fixtures"
 
 test("create, edit, reveal and revoke an encrypted env group", async ({ app, browser, screen }) => {

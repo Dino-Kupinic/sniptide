@@ -13,11 +13,10 @@ import {
 } from "@sniptide/ui/components/combobox"
 import { useTranslations } from "next-intl"
 import type * as React from "react"
+
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { getLanguage, type Language, matchesLanguage, pickerGroups } from "@/lib/pastes/languages"
 
-// Picks one of every language Sniptide highlights: the popular ones first, a hairline, then the
-// rest by name, with a search field on top that also matches extensions ("rs" finds Rust).
 export function LanguagePicker({
   value,
   onValueChange,
@@ -30,11 +29,11 @@ export function LanguagePicker({
 }: {
   value: string
   onValueChange: (id: string) => void
-  // The trigger's look and content.
+
   className?: string
   children: React.ReactNode
   side?: "top" | "bottom"
-  // Lets another control open the list, like Change language on a phone's file tab.
+
   open?: boolean
   onOpenChange?: (open: boolean) => void
   "aria-label": string

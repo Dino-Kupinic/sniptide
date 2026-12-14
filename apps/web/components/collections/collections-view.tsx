@@ -23,10 +23,11 @@ import {
 } from "@sniptide/ui/components/table"
 import { cn } from "@sniptide/ui/lib/utils"
 import { PlusIcon, Trash2Icon } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { SkeletonTableRows } from "@/components/lists/list-skeleton"
 import {
   SelectAllHead,
@@ -42,6 +43,7 @@ import { deleteCollections, restoreCollections } from "@/lib/collections/actions
 import type { Collection } from "@/lib/collections/types"
 import { runAction } from "@/lib/feedback"
 import { formatNumber, timeAgo } from "@/lib/format"
+
 import { CollectionMenu } from "./collection-menu"
 import { CollectionIcon } from "./icon"
 import { NewCollectionDialog } from "./new-collection"
@@ -58,22 +60,18 @@ const FIRST_DIRECTION: Record<CollectionSort, SortDirection> = {
 function compare(a: Collection, b: Collection, sort: CollectionSort) {
   if (sort === "name") return a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
   if (sort === "pastes") return a.pasteCount - b.pasteCount
-  // Empty collections have no date and sort as the oldest.
+
   return (a.updatedAt ?? 0) - (b.updatedAt ?? 0)
 }
 
-// The Collections page: every collection with its paste count, and the way to make a new one.
-// It is also where phones, which have no sidebar, manage and reorder collections. The desktop table
-// starts in the sidebar's order, and its headers sort it in place without touching that order.
 export function CollectionsView({
   collections,
   updatedLabels,
   loading,
 }: {
-  // While the collections load: how many rows to hold room for.
   loading?: number
   collections: Collection[]
-  // "3 days ago" per collection slug, worked out on the server so both renders agree.
+
   updatedLabels: Record<string, string>
 }) {
   const t = useTranslations("Workspace")
@@ -81,7 +79,7 @@ export function CollectionsView({
   const [creating, setCreating] = React.useState(false)
   const updateSidebar = useSidebarUpdate()
   const [order, setOrder] = React.useState(() => collections.map((item) => item.slug))
-  // Follow the server when collections are added, renamed or removed.
+
   React.useEffect(() => setOrder(collections.map((item) => item.slug)), [collections])
   const bySlug = new Map(collections.map((item) => [item.slug, item]))
   const ordered = order.flatMap((slug) => bySlug.get(slug) ?? [])
@@ -93,7 +91,6 @@ export function CollectionsView({
     : ordered
   const selection = useRowSelection(sorted.map((item) => item.slug))
 
-  // A third click on a header goes back to the sidebar's order.
   const headProps = (by: CollectionSort) => ({
     direction: sort?.by === by ? sort.direction : null,
     firstDirection: FIRST_DIRECTION[by],
@@ -107,7 +104,7 @@ export function CollectionsView({
     if (!item) return
     next.splice(index + offset, 0, item)
     setOrder(next)
-    // A move switches the sidebar to "Your order", since the order it shows is the one edited.
+
     updateSidebar((state) => ({
       ...state,
       collectionOrder: next,
@@ -264,7 +261,7 @@ export function CollectionsView({
                       <TablePinnedCell className="text-center">
                         <CollectionMenu
                           collection={collection}
-                          // Moving only makes sense in the order it changes.
+
                           onMove={
                             sort
                               ? undefined
@@ -298,14 +295,12 @@ export function CollectionsView({
   )
 }
 
-// The selection bar's Delete: one confirmation for every checked collection, then an Undo that
-// brings them all back with their pastes.
 function DeleteSelected({ collections }: { collections: Collection[] }) {
   const t = useTranslations("Workspace")
   const feedbackT = useTranslations("Core")
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
-  // Kept while the confirmation is open, so its count doesn't change under it.
+
   const [deleting, setDeleting] = React.useState<Collection[]>([])
   const [pending, startTransition] = React.useTransition()
 
@@ -366,9 +361,6 @@ function DeleteSelected({ collections }: { collections: Collection[] }) {
   )
 }
 
-// The Collections page before its own data arrives. The shell already lists the collections, so
-// once it has them this is the finished page. Before that it holds a row for each collection the
-// sidebar last listed.
 export function CollectionsLoading() {
   const locale = useLocale()
   const sidebar = useSidebarState()

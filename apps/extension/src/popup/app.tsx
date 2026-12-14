@@ -3,6 +3,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@sniptide/ui/components/tabs
 import { Toaster } from "@sniptide/ui/components/toast"
 import { ExternalLinkIcon, SettingsIcon } from "lucide-react"
 import { useEffect, useState } from "react"
+
 import { messages } from "../lib/messages"
 import type { State } from "../lib/protocol"
 import { Compose } from "./compose"
@@ -22,7 +23,6 @@ export function App() {
     void ask({ type: "state" }).then(setState)
   }, [])
 
-  // The worker answers within a frame, so an empty popup of the right width avoids a flash.
   if (!state) return <div className="h-40" />
   const { account, settings } = state
   if (!account) return <SignIn onState={setState} />

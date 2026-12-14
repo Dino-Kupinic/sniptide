@@ -1,6 +1,3 @@
-// Display helpers for paste metadata. Relative times can be computed once per server render
-// and handed to client components as strings.
-
 import { editorLineCount } from "@/lib/highlight/editor-limits"
 import type { Locale } from "@/lib/i18n/config"
 import { DAY, HOUR, MINUTE } from "@/lib/time"
@@ -39,7 +36,6 @@ function plural(count: number, unit: string) {
   return `${count} ${unit}${count === 1 ? "" : "s"}`
 }
 
-// "2 min ago", "1 hour ago", "Yesterday", "3 days ago", "1 week ago", then a date.
 export function timeAgo(time: number, now = Date.now(), locale: string = "en") {
   if (locale !== "en") {
     const elapsed = Math.max(0, now - time)
@@ -65,7 +61,6 @@ export function timeAgo(time: number, now = Date.now(), locale: string = "en") {
   return formatDate(time)
 }
 
-// "in 14 hours", "in 6 days", "in 2 months". Callers handle `null` (never) themselves.
 export function timeUntil(time: number, now = Date.now(), locale: Locale = "en") {
   if (locale !== "en") {
     const remaining = time - now
@@ -102,7 +97,6 @@ export function formatDate(time: number, locale: string = "en") {
   ).format(time)
 }
 
-// "November 2026", for when an account joined.
 export function formatMonthYear(time: number, locale: string = "en") {
   return cached(
     monthYearFormats,
@@ -155,13 +149,10 @@ export function formatBytes(bytes: number, locale: string = "en") {
   return `${number.format(bytes / 1024 / 1024)} MB`
 }
 
-// A size limit as people write it: "1 MB", "512 KB", "1.5 MB".
 export function formatLimit(bytes: number) {
   return formatBytes(bytes).replace(".0 ", " ")
 }
 
-// Read Buffer dynamically off globalThis so client bundlers never inject a browser Buffer polyfill
-// while Node/Bun servers still use native C++ Buffer.byteLength.
 const nodeBuffer = (
   globalThis as typeof globalThis & {
     Buffer?: { byteLength?: (input: string, encoding: string) => number }
@@ -193,8 +184,6 @@ export function byteLength(text: string) {
   return bytes
 }
 
-// "JD" for "Jane Doe" or "jane.doe", "JA" for "jane": first and last word, else the first two
-// letters.
 const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" })
 const WORD_SPLIT_RE = /[\s._-]+/
 const SUFFIX_RE = /^(jr|sr|ii|iii|iv|v)$/i

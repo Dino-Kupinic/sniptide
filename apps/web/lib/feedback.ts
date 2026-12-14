@@ -1,8 +1,5 @@
 import { toast } from "@sniptide/ui/components/toast"
 
-// Shared feedback for actions that have no button or form of their own to report on, like menu
-// items. Every such action ends in a success or an error toast, never silence.
-
 export async function copyText(
   text: string,
   messages: { success: string; error: string },
@@ -17,8 +14,6 @@ export async function copyText(
   }
 }
 
-// Runs a server action and reports either way. A failure is a throw or an `{ ok: false, error }`
-// result; the result's own message wins over the generic one.
 export async function runAction<T>(
   action: () => Promise<T>,
   messages: { success?: string; error: string },

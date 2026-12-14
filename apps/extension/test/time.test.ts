@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { relativeTime } from "../src/lib/time"
 
 const now = Date.parse("2026-11-13T12:00:00Z")

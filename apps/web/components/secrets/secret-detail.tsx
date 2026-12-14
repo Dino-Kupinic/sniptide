@@ -31,19 +31,21 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import { type ReactNode, useState } from "react"
 import { z } from "zod"
+
 import { ListHeader, SearchField } from "@/components/lists/toolbar"
 import type { AuditEntry } from "@/lib/env/audit"
 import type { SecretDetail as Detail } from "@/lib/env/web-store"
 import { copyText } from "@/lib/feedback"
+
 import { AuditLog } from "./audit-log"
 import {
-  ENVIRONMENTS,
   type Environment,
+  ENVIRONMENTS,
   SecretRequestError,
   useSecretRequest,
   useSecretValues,
@@ -60,11 +62,6 @@ type Change = {
   environment?: Environment
 }
 
-// One secret group, laid out like Vercel's environment variables page: a form to add variables
-// at the top, then every variable with its value masked, revealed or copied in place, edited
-// inline and deleted after a confirmation. Someone with view access gets the variables alone, and
-// edit access adds the form and the row menu. Settings, access, links, activity and deleting are
-// the owner's.
 export function SecretDetail({ group, activity }: { group: Detail; activity: AuditEntry[] }) {
   const t = useTranslations("Secrets")
   const coreT = useTranslations("Core")

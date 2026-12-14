@@ -2,8 +2,6 @@ import "server-only"
 
 import { z } from "zod"
 
-// Keep only the location. URL queries and fragments can carry passwords or encryption keys.
-// No user URL is fetched, and a missing/private paste gets the same intake response.
 export function abuseTarget(value: unknown, origins: string[]) {
   const input = z.string().max(2048).parse(value)
   const url = new URL(input)

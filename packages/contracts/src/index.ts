@@ -41,7 +41,6 @@ const repositorySchema = z
       const url = new URL(value)
       return !url.username && !url.password
     } catch {
-      // scp-style remotes like git@github.com:org/repo.git aren't URLs.
       return true
     }
   }, "Leave credentials out of the repository URL.")
@@ -66,10 +65,7 @@ export const apiCaptureSchema = z.object({
     .nullable()
     .default(null),
   files: z
-    .array(
-      // The language always comes from the file name, as in the editor.
-      fileSchema.omit({ language: true }).extend({ lines: lineRangeSchema.optional() }),
-    )
+    .array(fileSchema.omit({ language: true }).extend({ lines: lineRangeSchema.optional() }))
     .min(1, "A paste needs at least one file.")
     .max(MAX_FILES, "A paste can hold up to 10 files."),
 })

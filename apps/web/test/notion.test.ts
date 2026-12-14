@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+
 import { integrationConnection } from "@workspace/db/schema"
+
 import { GET as callback } from "@/app/api/integrations/[provider]/callback/route"
 import { getDb } from "@/lib/db"
 import {
@@ -10,9 +12,8 @@ import {
 } from "@/lib/integrations/actions"
 import { batches, notionLanguage, notionPage } from "@/lib/integrations/notion"
 import { listIntegrations } from "@/lib/integrations/store"
-import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// Saving a paste as a Notion page through a connected workspace. Only Notion's answers are faked.
+import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 process.env.BETTER_AUTH_SECRET = "test-secret-that-is-long-enough-for-better-auth"
 

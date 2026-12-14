@@ -15,9 +15,6 @@ import * as React from "react"
 
 const ALL = "all"
 
-// Search and language for a profile's paste list. Each change is a full page load of the new
-// address, since the profile can be served on the share domain where the app's client router
-// can't fetch (see getAppOrigin).
 export function ProfileFilters({
   path,
   q,

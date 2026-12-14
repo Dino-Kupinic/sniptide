@@ -1,10 +1,8 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { PlugIcon } from "lucide-react"
 import type * as React from "react"
-import type { AgentClient } from "@/lib/onboarding"
 
-// Monochrome client marks from Lobe Icons (MIT, github.com/lobehub/lobe-icons). They draw in
-// currentColor, so they follow the text color in light and dark like the app's other icons.
+import type { AgentClient } from "@/lib/onboarding"
 
 type LogoProps = React.SVGProps<SVGSVGElement>
 
@@ -69,7 +67,6 @@ const LOGOS: Record<AgentClient, React.ComponentType<{ className?: string }>> = 
   other: PlugIcon,
 }
 
-// The mark for an agent client, with a plug for clients that have no logo of their own.
 export function AgentLogo({ client, className }: { client: AgentClient; className?: string }) {
   const Logo = LOGOS[client]
   return <Logo aria-hidden="true" className={cn("size-4 shrink-0", className)} />

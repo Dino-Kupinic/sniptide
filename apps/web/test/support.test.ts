@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import type Anthropic from "@anthropic-ai/sdk"
 import type OpenAI from "openai"
+
 import { getConfig } from "@/lib/config"
 import { answer, conversationSchema, refusalFallback, transcript } from "@/lib/support/assistant"
 import { docsText, loadDocs, pageUrl, parsePage } from "@/lib/support/docs"
@@ -11,8 +13,8 @@ import {
   githubDraftUrl,
   isHostedInstance,
   MAX_QUESTION_LENGTH,
-  type ReportContext,
   redactUrl,
+  type ReportContext,
   reportMarkdown,
   reportTitle,
   routePattern,
@@ -74,7 +76,6 @@ describe("report contents", () => {
   })
 })
 
-// A fake Linear GraphQL endpoint that records what was asked.
 function fakeLinear(options: { existing?: boolean } = {}) {
   const calls: { query: string; variables: Record<string, unknown> }[] = []
   const original = globalThis.fetch
@@ -263,7 +264,6 @@ describe("support assistant", () => {
     process.env = { ...saved }
   })
 
-  // Replies in order; records each request.
   function fakeClaude(responses: Partial<Anthropic.Beta.BetaMessage>[]) {
     const requests: Record<string, unknown>[] = []
     const api = {
@@ -338,7 +338,7 @@ describe("support assistant", () => {
     expect(body.fallbacks).toBeUndefined()
     expect(body.system[0]?.cache_control).toEqual({ type: "ephemeral" })
     expect(body.system[0]?.text).toContain("<documentation>")
-    // The per-request context sits after the cache breakpoint, so the cached prefix never changes.
+
     expect(body.system[0]?.text).not.toContain("user_1")
     expect(body.system[1]?.text).toContain("User ID: user_1")
   })
@@ -422,7 +422,6 @@ describe("support assistant", () => {
     })
   })
 
-  // Replies in order; records each request.
   function fakeOpenAI(messages: Partial<OpenAI.Chat.ChatCompletionMessage>[]) {
     const requests: Record<string, unknown>[] = []
     const api = {

@@ -26,20 +26,18 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { showUndo } from "@/components/undo-toast"
 import { deleteCollection, restoreCollection, setCollectionIcon } from "@/lib/collections/actions"
 import type { Collection } from "@/lib/collections/types"
 import { runAction } from "@/lib/feedback"
+
 import { IconOptions } from "./icon-picker"
 import { RenameCollectionDialog } from "./rename-collection"
 
-// Rename, icon and delete for one collection. `afterDelete` is where to go once it's gone: a
-// collection's own page has nothing left to show, while the Collections page just refreshes.
-// `onMove` adds Move up and Move down on phones, which have no sidebar to drag collections in;
-// a direction it leaves out is the end of the list.
 export function CollectionMenu({
   collection,
   afterDelete,
@@ -159,8 +157,6 @@ export function CollectionMenu({
   )
 }
 
-// The icon and color picker in a dialog, for touch and for the collection's own page. Every pick
-// saves at once, like the sidebar's picker.
 function ChangeIconDialog({
   collection,
   onOpenChange,

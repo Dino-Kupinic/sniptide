@@ -1,20 +1,18 @@
 import "server-only"
 
 import { allowedParent } from "@workspace/db/moderation"
-
 import { notification, paste, user } from "@workspace/db/schema"
 import { and, desc, eq, isNull, sql } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import type { Locale } from "@/lib/i18n/config"
+
 import { describeNotification } from "./describe"
 import type { NotificationFeed } from "./types"
 
-// How many notifications the bell lists. Older ones are still counted as unread, and the
-// retention job removes them in time.
 export const NOTIFICATION_LIMIT = 20
 
-// The signed-in account's notifications, newest first, or null without a session.
 export async function listNotifications(
   now = Date.now(),
   locale: Locale = "en",
@@ -82,8 +80,6 @@ export async function listNotifications(
   }
 }
 
-// Marks one of the viewer's notifications read. Reading it twice, or someone else's, changes
-// nothing.
 export async function markNotificationRead(id: string) {
   const viewer = (await getSession())?.user.id
   if (!viewer) return false
@@ -117,9 +113,6 @@ export async function markAllNotificationsRead() {
   return true
 }
 
-// Removes one of the viewer's notifications from the bell. The row stays (hidden from the bell and
-// marked read) so a pending email still goes out, and the maintenance job deletes it with the
-// other read ones. Someone else's notification, or one already removed, changes nothing.
 export async function dismissNotification(id: string) {
   const viewer = (await getSession())?.user.id
   if (!viewer) return false

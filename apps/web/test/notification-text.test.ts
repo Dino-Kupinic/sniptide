@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { describeNotification, viewMilestone } from "@/lib/notifications/describe"
 
 const HOUR = 3_600_000

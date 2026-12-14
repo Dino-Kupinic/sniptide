@@ -1,4 +1,3 @@
-// Reject invalid limits at startup rather than silently using an unlimited budget.
 export function envInteger(name: string, fallback: number, min: number, max: number) {
   const value = process.env[name]
   if (value === undefined || value === "") return fallback

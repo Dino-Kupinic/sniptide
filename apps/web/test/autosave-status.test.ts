@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
+
 import { createTranslator } from "next-intl"
+
 import { autosaveLabel } from "@/components/autosave-status"
 import type { AutosaveState } from "@/lib/autosave/autosaver"
 import de from "@/messages/de/core.json"

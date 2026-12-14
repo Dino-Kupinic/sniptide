@@ -1,5 +1,3 @@
-// English formatting for the admin pages, which only the operator reads.
-
 export function people(count: number) {
   return `${new Intl.NumberFormat("en-US").format(count)} ${count === 1 ? "person" : "people"}`
 }
@@ -26,12 +24,10 @@ export function relativeTime(date: Date, now: Date) {
   return format.format(0, "second")
 }
 
-// A share of a limit, such as "84%". Shares above 100% show as they are.
 export function percent(share: number) {
   return `${Math.round(share * 100)}%`
 }
 
-// Bytes in binary units, the same as the app shows: "512 KB", "84.2 MB".
 export function formatBytes(bytes: number) {
   const units = ["B", "KB", "MB", "GB", "TB"]
   let value = bytes

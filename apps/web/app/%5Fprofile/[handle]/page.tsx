@@ -1,9 +1,10 @@
 import { Button } from "@sniptide/ui/components/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import type { Metadata } from "next"
-import { notFound, permanentRedirect } from "next/navigation"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import { notFound, permanentRedirect } from "next/navigation"
+
 import { currentViewer } from "@/components/not-found/current-viewer"
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { UserAvatar } from "@/components/people/user-avatar"
@@ -21,8 +22,6 @@ import { getSiteOrigin } from "@/lib/site"
 type Props = PageProps<"/_profile/[handle]">
 type Search = Awaited<Props["searchParams"]>
 
-// ?page=2 and up, ?q=<search> and ?language=<id>. A page that isn't a whole number is a 404; a
-// malformed search or language is ignored.
 function queryOf(search: Search): ProfileQuery | null {
   const { page, q, language } = search
   let pageNumber = 1
@@ -66,21 +65,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: t("metaTitle", who),
     description: t("metaDescription", who),
-    // Searches and filters are views of the same list, so they point at the plain page.
+
     alternates: discovery
       ? {
           canonical: `${(await getSiteOrigin()).origin}${hrefOf(profile.username, { page: profile.page })}`,
         }
       : undefined,
-    // Profiles stay out of search results until moderation tooling can act on a whole account.
-    // Their public pastes are indexable on their own pages, so crawlers may follow the links.
+
     robots: { index: false, follow: discovery },
   }
 }
 
-// The public profile at sniptide.com/@<handle> (proxy.ts rewrites it here): who the account is, a
-// year of public activity, and the pastes it made public, newest first, with search and a
-// language filter. Everything shown is already public on its own link.
 export default async function Page(props: Props) {
   const { handle, query, profile } = await load(props)
   if (!profile || !query) notFound()
@@ -155,8 +150,6 @@ export default async function Page(props: Props) {
                   >
                     <LanguageIcon language={paste.language} />
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {/* The whole row opens the paste; a plain <a>, since this page can be served
-                        on the share domain (see getAppOrigin). */}
                       <a
                         href={`/${paste.slug}`}
                         title={paste.title}

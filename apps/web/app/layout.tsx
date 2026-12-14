@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next"
-import { Archivo, Inter } from "next/font/google"
-import localFont from "next/font/local"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import { Archivo, Inter } from "next/font/google"
+import localFont from "next/font/local"
 
 import "@sniptide/ui/globals.css"
 import { Toaster } from "@sniptide/ui/components/toast"
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { AuthMarkerCleaner } from "@/components/auth-marker-cleaner"
 import { ThemeProvider } from "@/components/theme-provider"
 import { getConfig } from "@/lib/config"
@@ -29,12 +30,10 @@ const fontMono = localFont({
   variable: "--font-mono",
 })
 
-// Name shown when the app is added to an iOS home screen.
 export const metadata: Metadata = {
   other: { "apple-mobile-web-app-title": "Sniptide" },
 }
 
-// viewport-fit=cover lets the mobile tab bar pad itself past the home indicator.
 export const viewport: Viewport = {
   viewportFit: "cover",
 }

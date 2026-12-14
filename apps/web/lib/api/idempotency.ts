@@ -1,11 +1,14 @@
 import "server-only"
 
 import { createHash } from "node:crypto"
+
 import type { Database } from "@workspace/db"
 import { apiReceipt } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
+
 import { ApiError } from "./http"
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
@@ -18,13 +21,13 @@ export interface CreateReceipt {
 
 export function parseIdempotencyKey(value: string | null): string | undefined {
   if (value === null) return undefined
-  if (!/^[\x21-\x7e]{1,128}$/.test(value))
+  if (!/^[\u0021-\u007e]{1,128}$/.test(value))
     throw new ApiError(400, "Idempotency-Key must contain 1 to 128 visible ASCII characters.")
   return value
 }
 
 function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, item) =>
+  return JSON.stringify(value, (_key: string, item: unknown): unknown =>
     item && typeof item === "object" && !Array.isArray(item)
       ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
       : item,

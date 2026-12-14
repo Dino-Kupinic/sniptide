@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from "bun:test"
+
 import { NextRequest } from "next/server"
+
 import {
   CDN_CACHE_HEADER,
   EDGE_CACHE_HEADER,
@@ -91,7 +93,7 @@ test("the proxy leaves app pages, Markdown and signed-in visits unmarked", () =>
 
 test("the proxy drops a visitor's own copy of the beacon header", () => {
   const off = proxy(request("/k7Qe2x", { [EDGE_CACHE_HEADER]: "1" }))
-  // Next replaces the request's headers with the overridden set, which leaves this one out.
+
   expect(off.headers.get("x-middleware-override-headers")).not.toContain(EDGE_CACHE_HEADER)
   expect(off.headers.get("x-middleware-override-headers")).toContain("accept-language")
   expect(off.headers.get(`x-middleware-request-${EDGE_CACHE_HEADER}`)).toBeNull()

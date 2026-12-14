@@ -1,4 +1,5 @@
 import type { AbstractIntlMessages } from "next-intl"
+
 import type { Locale } from "./config"
 
 const cache = new Map<Locale, AbstractIntlMessages>()
@@ -23,8 +24,6 @@ export async function loadMessages(locale: Locale): Promise<AbstractIntlMessages
   return merged
 }
 
-// Selects top-level namespaces (or specific keys within a namespace) so client pages only
-// serialize the translations their client components actually read.
 export function pickMessages(
   messages: AbstractIntlMessages,
   namespaces: readonly string[],

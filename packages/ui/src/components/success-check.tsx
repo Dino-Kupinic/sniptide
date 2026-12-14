@@ -1,6 +1,5 @@
 import { cn } from "cn"
 
-// The success mark: a check that draws itself in. Reduced motion shows it fully drawn at once.
 function SuccessCheck({ className, ...props }: Omit<React.ComponentProps<"svg">, "children">) {
   return (
     <svg

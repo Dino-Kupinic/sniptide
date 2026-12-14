@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
+
 import { github } from "@/lib/integrations/github"
 import { importTitle, readImportFiles } from "@/lib/integrations/imports"
-
-// Reading gists through the GitHub adapter, for the import sheet and for "Open in editor". No
-// database needed: only GitHub's answers are faked.
 
 const source = github.imports
 if (!source) throw new Error("The GitHub adapter imports gists.")

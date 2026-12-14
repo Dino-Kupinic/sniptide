@@ -2,10 +2,6 @@ import { getSession } from "@/lib/auth"
 import { hit } from "@/lib/rate-limit"
 import { HOUR_SECONDS } from "@/lib/time"
 
-// Referrer favicons for the analytics page, fetched by the server from Google's favicon service.
-// The browser only talks to this app, so a visitor's IP address never reaches Google (the same
-// reason fonts are self-hosted). Signed in only, so it can't serve as an open proxy.
-
 const HOSTNAME = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 const MAX_BYTES = 64 * 1024
 

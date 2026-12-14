@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import {
   canRedo,
   canUndo,
@@ -13,15 +14,12 @@ import {
   undo,
 } from "@/lib/editor-history"
 
-// The editor's own undo stack: how edits group into steps, and that undo/redo walk them.
-
 const at = (value: string, caret = value.length): Snapshot => ({
   value,
   selectionStart: caret,
   selectionEnd: caret,
 })
 
-// Types `text` one character at a time, `gap` ms apart, from the end of the current value.
 function type(history: History, text: string, start = 1000, gap = 50) {
   let current = history
   let value = history.present.value
@@ -55,7 +53,7 @@ describe("editor history", () => {
 
   test("moving the caret before typing starts a new step", () => {
     let history = type(createHistory(""), "abc")
-    // Click to the start, then type "X" right away.
+
     history = record(history, { value: "Xabc", selectionStart: 1, selectionEnd: 1 }, "insert", 1300)
     expect(history.past).toHaveLength(2)
     expect(undo(history).present.value).toBe("abc")

@@ -3,6 +3,7 @@ import { constants } from "node:fs"
 import { glob, lstat, mkdir, open, readFile, realpath } from "node:fs/promises"
 import path from "node:path"
 import { promisify } from "node:util"
+
 import type { Capture, CodeFile } from "./contract"
 import { CliError, isMissing } from "./errors"
 
@@ -162,7 +163,6 @@ export async function collectFiles(
     "**/.env.*",
   ]
   for (const pattern of patterns) {
-    // Check the non-glob prefix before traversing, including absolute paths and ../ escapes.
     if (
       path.isAbsolute(pattern) ||
       pattern.split(/[\\/]/).includes("..") ||
@@ -203,7 +203,7 @@ export async function collectFiles(
       exclude: exclusions,
     })) {
       const name = entry.split(path.sep).join("/")
-      // Globs skip sensitive/ignored material; literal sensitive names fail above.
+
       try {
         safeName(name)
       } catch {
@@ -229,7 +229,6 @@ export async function collectFiles(
   const files: CodeFile[] = []
   let bytes = 0
   for (const name of [...names].sort()) {
-    // Recheck just before opening and refuse a leaf symlink even if it changed since the scan.
     const info = await inspect(root, name)
     if (!info?.isFile() || info.size > maxBytes)
       throw new CliError(`File is unavailable or exceeds 1 MiB: ${name}.`)
@@ -295,7 +294,6 @@ export async function restoreFiles(
   return writeFiles(directory, files, force, dryRun)
 }
 
-// Writes every file under one root, or none of them when a path is unsafe or already taken.
 export async function writeFiles(
   directory: string,
   files: { name: string; content: string }[],
@@ -319,7 +317,7 @@ export async function writeFiles(
         throw new CliError("Output files conflict with a folder path.", "PATH_CONFLICT")
     }
   }
-  // Preflight the complete collection before writing the first file.
+
   for (const file of files) {
     const existing = await inspect(directory, file.name)
     if (existing && (!existing.isFile() || !force)) {

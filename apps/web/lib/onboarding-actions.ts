@@ -2,6 +2,7 @@
 
 import { apiToken, oauthClient, onboarding } from "@workspace/db/schema"
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { optInAtWelcome } from "@/lib/broadcasts/subscription"
 import { getDb } from "@/lib/db"
@@ -17,9 +18,6 @@ import { changePreferences } from "@/lib/preference-store"
 
 type Result = { ok: true } | { ok: false; error: string }
 
-// Stores where the account heard about Sniptide, or "skipped". The first answer wins, so going
-// back in the wizard or a second tab never rewrites it. Writing the row also ends the redirect
-// to the wizard.
 export async function saveSignupSource(answer: string): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: await actionError("signInSettings") }
@@ -36,9 +34,6 @@ export async function saveSignupSource(answer: string): Promise<Result> {
   return { ok: true }
 }
 
-// Stores what the account wants to use Sniptide for. Unlike the source, a later answer replaces
-// an earlier one, since going back to change it is a correction. The answer also sets the paste
-// defaults that suit it (preferencesForUseCase).
 export async function saveUseCase(answer: string): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: await actionError("signInSettings") }
@@ -63,9 +58,6 @@ export async function saveUseCase(answer: string): Promise<Result> {
   return { ok: true }
 }
 
-// Records that the tour started for the account, so it never starts by itself again. The first
-// time wins. An account without a row is older than the welcome wizard and never gets the tour
-// unasked, so there is nothing to record for it.
 export async function markTourSeen(): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: await actionError("signInSettings") }
@@ -81,8 +73,6 @@ export async function markTourSeen(): Promise<Result> {
   return { ok: true }
 }
 
-// The newest agent the account connected through OAuth, so the wizard can confirm the connection
-// as soon as the agent's consent screen is allowed. Null until one connects.
 export async function getAgentConnection(): Promise<{ client: AgentClient } | null> {
   const session = await getSession()
   if (!session) return null
@@ -96,8 +86,6 @@ export async function getAgentConnection(): Promise<{ client: AgentClient } | nu
   return row ? { client: agentClientFromName(row.name) } : null
 }
 
-// The welcome wizard's product email box, ticked. Only accounts the box is offered to are
-// subscribed (offerWelcomeOptIn), and a Resend failure never stops the wizard.
 export async function optInToProductEmails(): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: await actionError("signInSettings") }

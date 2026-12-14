@@ -1,4 +1,5 @@
 import { cookies } from "next/headers"
+
 import { clientAddress } from "@/lib/client-ip"
 import { slugFromRoute } from "@/lib/pastes/links"
 import { verifyPassword } from "@/lib/pastes/passwords"
@@ -10,13 +11,9 @@ import { HOUR_SECONDS, seconds } from "@/lib/time"
 
 export const dynamic = "force-dynamic"
 
-// The longest password a paste can have (see the save schema) and the most this route will read.
 const MAX_PASSWORD_LENGTH = 200
 const MAX_BODY_BYTES = 1024
 
-// Each attempt counts before the password is checked, so simultaneous guesses can't outrun the
-// limit, and is given back when the password turns out to be right. One limit is per visitor and
-// paste, the other per paste for everyone, which also bounds guessing spread across many visitors.
 function limitsFor(slug: string, client: string): Limit[] {
   return [
     { key: `unlock:client:${slug}:${client}`, max: 8, windowSeconds: seconds(15 * 60) },
@@ -30,11 +27,6 @@ function fail(status: number, error: string, headers?: HeadersInit) {
   return Response.json({ ok: false, error }, { status, headers: responseHeaders })
 }
 
-// Password gate on the public page. The cookie holds a hash of the slug and the stored password
-// hash, so it stops working when the password changes and can't be minted from outside.
-//
-// A route handler rather than a server action: on sniptide.com the page is proxied from the app,
-// and Next rejects a server action whose Origin (sniptide.com) differs from the app's host.
 export async function POST(request: Request, { params }: RouteContext<"/[slug]/unlock">) {
   const slug = slugFromRoute((await params).slug)
 
@@ -54,7 +46,7 @@ export async function POST(request: Request, { params }: RouteContext<"/[slug]/u
   if (password.length > MAX_PASSWORD_LENGTH) return fail(400, "That password is too long.")
 
   const hash = await getUnlockHash(slug)
-  // Pastes that can't be unlocked answer the same as a wrong password, and cost no hashing.
+
   if (!hash) return fail(401, "That password isn't right.")
 
   const limits = limitsFor(slug, clientAddress(request.headers))

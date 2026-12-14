@@ -3,13 +3,8 @@
 import { useRouter } from "next/navigation"
 import * as React from "react"
 
-// Several writes in a row, like an agent saving a batch of pastes, become one refresh.
 const SETTLE_MS = 400
 
-// Keeps every signed-in screen current when data changes somewhere else: a paste saved through
-// the MCP server, the API or the CLI, or an edit in another tab. The server announces changes on
-// /api/live and the page fetches its server data again, keeping client state such as drafts.
-// A hidden tab waits until it is shown, and a tab that lost the stream refreshes when it is back.
 export function LiveUpdates() {
   const router = useRouter()
 
@@ -35,7 +30,7 @@ export function LiveUpdates() {
     source.addEventListener("error", () => {
       dropped = true
     })
-    // Changes made while the stream was down were missed, so refresh once it is back.
+
     source.addEventListener("open", () => {
       if (!dropped) return
       dropped = false

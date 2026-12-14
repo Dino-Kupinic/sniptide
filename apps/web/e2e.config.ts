@@ -1,5 +1,6 @@
 import { web } from "@e2e-dev/web"
 import type { E2EConfig } from "e2e"
+
 import { databaseUrl } from "./tests/environment"
 
 const url = "http://localhost:3100"

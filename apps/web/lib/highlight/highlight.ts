@@ -1,12 +1,15 @@
 import "server-only"
 import { createHash } from "node:crypto"
+
 import { envInteger } from "@workspace/db/config"
 import { highlightCache } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { highlightMarkdown, isMarkdownLanguage } from "@/lib/markdown/parse"
 import type { PasteFile } from "@/lib/pastes/types"
 import { observe, recordMetric } from "@/lib/telemetry"
+
 import { editorLineCount } from "./editor-limits"
 import { grammarFor } from "./grammars"
 import { loadGrammar, tokenize } from "./shiki"
@@ -14,13 +17,6 @@ import { type HighlightedLines, type HighlightRole, highlightRoles } from "./typ
 
 export { grammarFor }
 
-// Server-side syntax highlighting for the paste pages. Shiki tokenizes with TextMate grammars, so
-// the browser only gets coloured spans and no highlighter code. Colours are CSS variables (see
-// ./theme.ts), which is what lets one pass serve both the light and the dark theme. The editors
-// highlight in the browser instead (./use-highlight.ts).
-
-// Past this the payload to the browser (and the time to tokenize) outweighs the colours, so the
-// file renders as plain text.
 const maxLines = 2000
 const maxBytes = 200_000
 
@@ -29,9 +25,7 @@ interface Entry {
   bytes: number
   expires: number
 }
-// Only derived tokens are cached, in this process and for larger files in the database. Every
-// caller must authorize and read current content first; cache entries cannot be addressed by slug
-// or fetched through an endpoint.
+
 const entries = new Map<string, Entry>()
 const inFlight = new Map<string, Promise<HighlightedLines | undefined>>()
 let residentBytes = 0
@@ -50,16 +44,13 @@ const runInFlight = new Map<string, Promise<string | undefined>>()
 const markdownCodeEntries = new Map<string, MarkdownCodeEntry>()
 let residentRunBytes = 0
 const rendererVersion = "syntax-v1"
-// Code this size or larger keeps its result in the database, where a restart or another instance
-// finds it. Tokenizing takes about 2 ms per KB of TypeScript on the request thread, so below this
-// the lookup would cost about as much as the work it saves.
+
 const STORE_FROM_BYTES = 2048
 
 const roleIndex = Object.fromEntries(
   highlightRoles.map((role, index) => [role, index + 1]),
 ) as Record<HighlightRole, number>
 
-// Single-char run codes indexed by role number (0 = plain 'a', 1..11 = highlightRoles).
 const RUN_CODES = ["a", "k", "s", "c", "f", "t", "p", "m", "u", "h", "l", "i"] as const
 
 interface PreparedFile {
@@ -69,8 +60,6 @@ interface PreparedFile {
   contentBytes: number
 }
 
-// Memoizes grammar/size/SHA-256 preparation per PasteFile object so repeat renders of a cached
-// paste snapshot do not re-hash or recount lines on every request.
 const preparedFiles = new WeakMap<PasteFile, PreparedFile | null>()
 
 function prepareFile(file: PasteFile): PreparedFile | null {
@@ -81,7 +70,7 @@ function prepareFile(file: PasteFile): PreparedFile | null {
     preparedFiles.set(file, null)
     return null
   }
-  // Same trailing-newline handling as the code view, so the lines line up.
+
   const code = file.content.endsWith("\n") ? file.content.slice(0, -1) : file.content
   const contentBytes = Buffer.byteLength(code, "utf8")
   if (contentBytes > maxBytes || editorLineCount(code, maxLines) > maxLines) {
@@ -98,8 +87,6 @@ function prepareFile(file: PasteFile): PreparedFile | null {
   return prepared
 }
 
-// A stored result holds run lengths and colour numbers, never text (see the schema). The text
-// comes back from the code the caller already read, which is also what the key was made from.
 export function packRuns(lines: HighlightedLines): number[][] {
   const out: number[][] = []
   for (const line of lines) {
@@ -116,7 +103,6 @@ export function packRuns(lines: HighlightedLines): number[][] {
   return out
 }
 
-// Null when the runs don't fit the code, so a damaged row is treated as a miss.
 export function unpackRuns(code: string, runs: number[][]): HighlightedLines | null {
   if (!Array.isArray(runs)) return null
   const lines: HighlightedLines = new Array(runs.length)
@@ -161,8 +147,6 @@ export function unpackRuns(code: string, runs: number[][]): HighlightedLines | n
   return lineIndex === runs.length ? lines : null
 }
 
-// Converts DB-stored packed runs directly into the compact CodeBlock run string while validating
-// line count and run lengths against `code`, avoiding intermediate HighlightedLines allocations.
 export function packedToRunString(code: string, runs: number[][]): string | null {
   if (!Array.isArray(runs)) return null
   const out: string[] = new Array(runs.length)
@@ -238,9 +222,7 @@ async function storedOrTokenizedRuns(
         recordMetric("highlight:stored", 0)
         return runStr
       }
-    } catch {
-      // Fall back to tokenizing when the DB cache is unreachable.
-    }
+    } catch {}
   }
   const lines = tokenize(await loadGrammar(grammar), code, grammar)
   if (kept) {
@@ -273,9 +255,7 @@ async function storedOrTokenized(key: string, grammar: string, code: string, con
         recordMetric("highlight:stored", 0)
         return lines
       }
-    } catch {
-      // The database is only a shortcut here; without it the code is tokenized as before.
-    }
+    } catch {}
   }
   const lines = tokenize(await loadGrammar(grammar), code, grammar)
   if (kept) {
@@ -452,10 +432,6 @@ async function highlightMarkdownCached(
   return code
 }
 
-// Synchronous fast-path for compact syntax runs: returns highlighted files immediately when every
-// file is plain text, above highlight limits, or already present in the in-process run cache (and
-// any Markdown file's fenced code blocks are cached). Lets warm share pages skip Suspense streaming
-// while cold unhighlighted pastes still stream immediately.
 export function highlightFilesRunsCached<F extends PasteFile>(
   files: F[],
 ): HighlightedRunFile<F>[] | null {
@@ -491,8 +467,6 @@ export function highlightFilesRunsCached<F extends PasteFile>(
   return out
 }
 
-// Compact-runs counterpart of `highlightFiles` for code viewers: avoids allocating
-// HighlightedLines tuple trees on highlight_cache hits and stores 10x smaller strings in RAM.
 export async function highlightFilesRuns<F extends PasteFile>(
   files: F[],
 ): Promise<HighlightedRunFile<F>[]> {
@@ -525,9 +499,6 @@ export type HighlightedFile<F extends PasteFile = PasteFile> = F & {
   markdownCode?: Record<string, HighlightedLines>
 }
 
-// Synchronous fast-path: returns already-cached highlighted files when every file is either
-// plain text, above highlight limits, or present in the in-process highlight cache (and no file
-// needs Markdown fence highlighting). Lets the share page skip the Suspense fallback double-render.
 export function highlightFilesCached<F extends PasteFile>(files: F[]): HighlightedFile<F>[] | null {
   const now = Date.now()
   const out: HighlightedFile<F>[] = []
@@ -549,9 +520,6 @@ export function highlightFilesCached<F extends PasteFile>(files: F[]): Highlight
   return out
 }
 
-// Adds `lines` to every file that can be highlighted, and `markdownCode` for fenced code blocks
-// inside Markdown files. A grammar failing must never take a paste down with it, so those files
-// come back unchanged and render as plain text.
 export async function highlightFiles<F extends PasteFile>(
   files: F[],
 ): Promise<HighlightedFile<F>[]> {

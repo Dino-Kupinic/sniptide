@@ -1,14 +1,13 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { collectionsOf, createCollectionFor } from "@/lib/collections/store"
 import { type Collection, MAX_COLLECTIONS, MAX_NAME_LENGTH } from "@/lib/collections/types"
 import { announceChange } from "@/lib/live/changes"
+
 import { ApiError } from "./http"
 import { type CreateReceipt, createWithReceipt } from "./idempotency"
-
-// Collections over the token API, so the CLI and agents can see where pastes can be filed and
-// make a new place for them. Renaming and deleting stay in the app.
 
 export interface ApiCollection {
   slug: string

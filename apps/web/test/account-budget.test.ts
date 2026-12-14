@@ -1,14 +1,13 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { PUT as updateCapture } from "@/app/api/v1/pastes/[id]/route"
 import { POST as createCapture } from "@/app/api/v1/pastes/route"
 import { createToken } from "@/lib/api/tokens"
 import { DEFAULT_ACCOUNT_PASTES, DEFAULT_ACCOUNT_STORAGE_BYTES, getConfig } from "@/lib/config"
-import { deleteForever, type SavePasteInput, savePaste, trashPaste } from "@/lib/pastes/actions"
+import { deleteForever, savePaste, type SavePasteInput, trashPaste } from "@/lib/pastes/actions"
 import { storageUsage } from "@/lib/pastes/budget"
-import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
-// What one account may keep, set with ACCOUNT_PASTE_LIMIT and ACCOUNT_STORAGE_BYTES: the paste
-// count and the combined size of current content, in the editor and through the token API.
+import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { absoluteUrl, ogImagePath, siteUrl } from "./site"
 
 const original = process.env.SITE_URL

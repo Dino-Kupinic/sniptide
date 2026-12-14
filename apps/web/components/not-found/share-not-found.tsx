@@ -1,12 +1,11 @@
 import { useTranslations } from "next-intl"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { getAppOrigin } from "@/lib/site"
+
 import { NotFoundButton } from "./not-found-button"
 import { Pixel404 } from "./pixel-404"
 
-// The 404 for a missing, expired or burned share link, from the Paper marketing "Not found"
-// artboards. Share links are served on the marketing domain through a proxy, so every link here
-// is a plain <a>, and the sign-in link goes to the app's own origin.
 export function ShareNotFound() {
   const t = useTranslations("NotFound")
   const appOrigin = getAppOrigin()

@@ -1,5 +1,6 @@
 import { mock } from "bun:test"
 import assert from "node:assert/strict"
+
 import { paste, pasteFile, pasteRevision, pasteShare, user } from "@workspace/db/schema"
 
 const scenario = process.argv[2]

@@ -1,6 +1,7 @@
 import { rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { parseArgs } from "node:util"
+
 import { version as developmentVersion } from "../package.json"
 import { Api } from "./api"
 import { configPath, normalizeBaseUrl, resolveConfig, saveConfig } from "./config"
@@ -63,7 +64,7 @@ const allowed: Record<string, string[]> = {
   "env run": [],
   "env delete": [],
 }
-const globalOptions = ["base-url", "json", "help", "version"]
+const globalOptions = new Set(["base-url", "json", "help", "version"])
 
 const help = `Sniptide CLI (Node.js 24+)
 
@@ -142,9 +143,7 @@ async function getCollection(api: Api, slug: string): Promise<Paste[]> {
   return pastes
 }
 
-// Returns an exit status rather than exiting, so tests and embedding tools share the real flow.
 export async function run(argv: string[], ctx: Context): Promise<number> {
-  // Everything after `--` belongs to the command `env run` starts, not to this CLI.
   const separator = argv.indexOf("--")
   const args = separator === -1 ? argv : argv.slice(0, separator)
   const rest = separator === -1 ? [] : argv.slice(separator + 1)
@@ -180,7 +179,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
     for (const token of parsed.tokens) {
       if (
         token.kind === "option" &&
-        !globalOptions.includes(token.name) &&
+        !globalOptions.has(token.name) &&
         !allowed[key]?.includes(token.name)
       ) {
         throw new CliError(`--${token.name} is not supported by ${key}.`)
@@ -212,8 +211,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
       if (action === "push") {
         const text = await readEnvText(filename)
         const variables = parseDotenv(text)
-        // A file pulled from this group names its revision, so a push of a stale copy is refused.
-        // --force replaces the group whatever changed since.
+
         const revision = values.force ? undefined : readRevision(text, group)
         const listed = variables.map((variable) => variable.name)
         if (values["dry-run"]) {
@@ -242,7 +240,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
         if (!program) throw new CliError("Usage: sniptide env run <group> -- <command> [args...]")
         return await runWith(program, programArgs, ctx.cwd, ctx.env, variables)
       }
-      // env pull
+
       if (values.stdout) {
         if (json) emit({ group, variables }, "")
         else ctx.stdout(serializeDotenv(variables))
@@ -424,7 +422,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
     })
     if (data.nextCursor !== null && typeof data.nextCursor !== "string")
       throw new CliError("Invalid list cursor.", "INVALID_RESPONSE", 1)
-    // Keep all server-provided summary metadata in JSON output; human output stays brief.
+
     emit(
       data,
       `${entries.map((entry) => `${displayText(entry.id)}\t${displayText(entry.title)}`).join("\n") || "No pastes found."}${data.nextCursor ? `\nNext cursor: ${displayText(String(data.nextCursor))}` : ""}`,

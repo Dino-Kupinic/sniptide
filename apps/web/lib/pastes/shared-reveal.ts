@@ -1,20 +1,22 @@
 import "server-only"
 
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { pasteFile, paste as pasteTable, pasteViewDay, user } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile, pasteViewDay, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { recordAccountRead } from "@/lib/instance-activity"
 import { recordNotifications } from "@/lib/notifications/record"
+
 import { recordPasteEvent } from "./events"
 import { recordExpired, viewerId } from "./records"
 import {
   canOpenLink,
   notLive,
   type PasteRecord,
-  type Transaction,
   toSharedPaste,
+  type Transaction,
   utcDay,
 } from "./shared-access"
 import type { SharedRead } from "./shared-read"

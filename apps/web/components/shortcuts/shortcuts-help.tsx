@@ -9,11 +9,13 @@ import {
 } from "@sniptide/ui/components/dialog"
 import { Kbd } from "@sniptide/ui/components/kbd"
 import { XIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { shouldIgnoreSingleKey } from "@/lib/keyboard"
 import { isPlainKey, SHORTCUT_GROUPS, SHORTCUTS } from "@/lib/shortcuts"
+
 import { ShortcutKeys } from "./shortcut-keys"
 
 const shortcutMessages = {
@@ -41,14 +43,10 @@ const shortcutMessages = {
 
 const ShortcutsContext = React.createContext<{ open: () => void }>({ open: () => {} })
 
-// Opens the shortcut sheet from the ⌘K menu and the account menu.
 export function useShortcutsHelp() {
   return React.useContext(ShortcutsContext)
 }
 
-// Owns the shortcut sheet and the app-wide single-key shortcuts that aren't tied to the command
-// menu: ? opens the sheet (and closes it again) and N starts a new paste. Like every single-key
-// shortcut they stay quiet while you type or while a dialog is open.
 export function ShortcutsProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
@@ -57,7 +55,6 @@ export function ShortcutsProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (isPlainKey(event, "?")) {
-        // The sheet is itself the open dialog, so it has to let ? through to close.
         if (open && !event.repeat) {
           event.preventDefault()
           setOpen(false)

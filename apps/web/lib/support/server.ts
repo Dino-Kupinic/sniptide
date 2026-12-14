@@ -1,10 +1,9 @@
 import "server-only"
 
 import { getConfig } from "@/lib/config"
+
 import { type InstanceType, isHostedInstance, type SupportSettings } from "./report"
 
-// The release this server runs, embedded at build time (next.config.ts) because the runtime image
-// has no build environment.
 export function deploymentVersion() {
   return process.env.DEPLOYMENT_VERSION || "development"
 }

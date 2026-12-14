@@ -1,5 +1,6 @@
 import { test as anonymousTest } from "@e2e-dev/web"
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 anonymousTest(
@@ -8,7 +9,6 @@ anonymousTest(
     await app.open("/sign-in")
     await browser.locator('input[name="email"]').fill("reader@example.test")
 
-    // The menu button is named after the language label and the current language, both localized.
     let current = "Language: English"
     for (const [locale, name, button, heading] of [
       ["de", "Deutsch", "Sprache: Deutsch", "Bei Sniptide anmelden"],

@@ -1,6 +1,7 @@
 import "server-only"
 
 import { ZodError } from "zod"
+
 import { clientAddress } from "@/lib/client-ip"
 import { activitySurface } from "@/lib/instance-activity"
 import { bearerChallenge } from "@/lib/oauth/metadata"
@@ -9,22 +10,18 @@ import { hit, type Limit, quotaHeaders, requestQuotas } from "@/lib/rate-limit"
 import { isAdmissionError } from "@/lib/request-admission"
 import { BodyTooLargeError, readBody } from "@/lib/request-body"
 import { seconds } from "@/lib/time"
+
 import { failure } from "./errors"
 import type { Scope } from "./scopes"
 import { admitToken, type TokenOwner, tokenRequestLimit } from "./tokens"
 
 export { failure } from "./errors"
 
-// Shared plumbing for the token API under /api/v1: bearer authentication, scope checks, rate
-// limits and JSON responses. Errors use the same `{ ok: false, error }` shape as the rest of the
-// public API, and nothing a client sent is echoed back in them.
-
 const headers = { "cache-control": "private, no-store" }
 
 export const apiLimits = {
   request: tokenRequestLimit,
-  // Requests without a valid token, per address, so nobody can guess tokens at full speed. An
-  // agent that forgot its token still learns the quota from the RateLimit headers on the 401.
+
   unauthenticated: (address: string): Limit => ({
     policy: "api-unauthenticated",
     key: `api:unauthenticated:${address}`,
@@ -47,7 +44,6 @@ export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers })
 }
 
-// Reads a JSON body of at most `maxBytes`, or throws a 400/413.
 export async function readJson(request: Request, maxBytes: number): Promise<unknown> {
   try {
     return JSON.parse(new TextDecoder().decode(await readBody(request, maxBytes)))
@@ -113,7 +109,7 @@ export async function withToken(
   async function execute() {
     try {
       const admitted = await admitToken(request)
-      if (!admitted) return unauthenticatedResponse(request)
+      if (!admitted) return await unauthenticatedResponse(request)
       const { owner, quota: limit } = admitted
       if (!limit.allowed) {
         return failure(429, "Too many requests. Slow down.", limit.retryAfterSeconds)

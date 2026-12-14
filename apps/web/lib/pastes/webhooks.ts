@@ -14,7 +14,7 @@ export async function sendWebhook(
   if (!isWebhookUrl(endpoint, target))
     return { ok: false, error: "That webhook isn't configured correctly." }
   const url = `${origin}/${encodeURIComponent(paste.slug)}`
-  // Escape Slack's special tokens so a paste title cannot turn into a mention or link.
+
   const slackTitle = paste.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   const body =
     target === "slack"
@@ -39,8 +39,7 @@ export async function sendWebhook(
     signal: AbortSignal.timeout(10_000),
     cache: "no-store",
   }).catch(() => null)
-  // Never return provider bodies: they may contain the secret URL. Don't retry an ambiguous
-  // timeout automatically, since a channel may already have received the message.
+
   if (!response?.ok)
     return {
       ok: false,

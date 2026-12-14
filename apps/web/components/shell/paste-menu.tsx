@@ -31,9 +31,10 @@ import {
   StarOffIcon,
   Trash2Icon,
 } from "lucide-react"
-import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import { usePasteExpired } from "@/components/paste/expiry-status"
@@ -52,8 +53,6 @@ import {
 import { keyedUrl } from "@/lib/pastes/keyring"
 import type { SidebarPaste } from "@/lib/pastes/types"
 
-// The ⋯ menu on a sidebar paste row. Renaming, filing and deleting only apply to the viewer's own
-// pastes; a starred paste someone else owns gets Star, Share and Copy link.
 export function PasteMenu({
   paste,
   collections,
@@ -73,8 +72,6 @@ export function PasteMenu({
   const [creating, setCreating] = React.useState(false)
   const [, startTransition] = React.useTransition()
 
-  // Files the paste in `collection`, or takes it out of its current one with null. Undo puts it
-  // back where it was.
   function fileIn(collection: string | null) {
     const previous = paste.collection
     const nameOf = (slug: string | null) =>
@@ -194,7 +191,7 @@ export function PasteMenu({
                         if (onItsPage) router.push(`/pastes/${paste.slug}`)
                       },
                     })
-                    // Its own page has nothing left to show.
+
                     if (result.ok && onItsPage) router.push("/pastes")
                   })
                 }

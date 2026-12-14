@@ -2,10 +2,10 @@ import { createDb } from "@workspace/db"
 import { onboarding, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 
-// Test accounts start with the tour seen. This puts one back to a new account's state.
 async function tourSeen(email: string, seen: boolean | "read") {
   const db = createDb(databaseUrl())
   try {
@@ -73,7 +73,6 @@ test("Escape and Skip end the tour, and the account menu starts it again", async
   await browser.keyboard.press("Escape")
   await expect(screen.getByRole("dialog")).toHaveCount(0)
 
-  // From another page the menu item goes to the dashboard first.
   await app.open("/settings")
   await screen.getByRole("button", new RegExp(account.email.split("@")[0] ?? "")).tap()
   await screen.getByRole("menuitem", "Take the tour").tap()
@@ -98,7 +97,6 @@ test("leaving the dashboard ends the tour, and a removed widget drops its step",
   const tour = screen.getByRole("dialog")
   await expect(tour.getByText("1 of 3")).toBeVisible()
 
-  // A window narrowed past the sidebar takes the step's target away, which ends the tour.
   await browser.setViewport({ width: 390, height: 844 })
   await expect(screen.getByRole("dialog")).toHaveCount(0)
   await browser.setViewport({ width: 1280, height: 900 })
@@ -106,7 +104,6 @@ test("leaving the dashboard ends the tour, and a removed widget drops its step",
   await screen.getByRole("menuitem", "Take the tour").tap()
   await expect(tour.getByText("1 of 3")).toBeVisible()
 
-  // The page stays usable beside the tour.
   await screen.getByRole("link", "Analytics", { visible: true }).first().tap()
   await expect(browser).toHaveURL(/\/analytics$/)
   await expect(screen.getByRole("dialog")).toHaveCount(0)

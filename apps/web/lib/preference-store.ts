@@ -2,7 +2,9 @@ import "server-only"
 
 import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
+
 import type { Preferences } from "./preferences"
 import { parsePreferences } from "./preferences-schema"
 

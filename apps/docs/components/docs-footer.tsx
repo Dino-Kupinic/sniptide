@@ -1,14 +1,13 @@
 import { ArrowUpRightIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
+
 import grid from "@/assets/footer-grid.png"
 import { LogoMark, Wordmark } from "@/components/brand"
 import { ThemeSwitch } from "@/components/theme-switch"
 import { getMessages } from "@/lib/messages"
 import { footerColumns, legalLinks } from "@/lib/nav"
 
-// Moonlit in dark mode; light mode sets the logo in blue and black (sniptide-web
-// components/site-footer.tsx).
 const markStops: [number, string][] = [
   [0, "#E4E3FF"],
   [0.5, "#8F8CFF"],
@@ -21,8 +20,6 @@ const wordmarkStops: [number, string][] = [
   [1, "#8F8CFF"],
 ]
 
-// The marketing site's footer (sniptide-web components/site-footer.tsx) in the docs' tokens: the
-// dithered grid, the pitch line, the same link columns, the large logo and the legal row.
 export function DocsFooter({ lang }: { lang: string }) {
   const t = getMessages(lang)
   return (

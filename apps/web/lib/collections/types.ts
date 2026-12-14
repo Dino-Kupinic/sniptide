@@ -1,7 +1,3 @@
-// Shapes the collection screens read, built from the collection table in ./store.ts.
-
-// The square icons a collection can wear, drawn by components/collections/icon.tsx. Names are
-// stored in collection.icon, so keep existing ones when adding more.
 export const ICONS = [
   "square",
   "outline",
@@ -19,8 +15,6 @@ export const ICONS = [
 
 export type CollectionIcon = (typeof ICONS)[number]
 
-// The colors an icon can take, stored in collection.hue. "ink" and "blue" follow the theme's
-// foreground and primary; the rest are fixed.
 export const HUES = [
   "ink",
   "blue",
@@ -36,7 +30,6 @@ export const HUES = [
 
 export type Hue = (typeof HUES)[number]
 
-// New collections start as a solid square, each in the next hue, so neighbors tell apart.
 export const defaultHue = (existing: number): Hue => HUES[(existing + 1) % HUES.length] ?? "blue"
 
 export interface Collection {
@@ -44,9 +37,9 @@ export interface Collection {
   name: string
   icon: CollectionIcon
   hue: Hue
-  // Pastes in it, not counting the trash.
+
   pasteCount: number
-  // When a paste in it last changed, in milliseconds, or null while it is empty.
+
   updatedAt: number | null
 }
 

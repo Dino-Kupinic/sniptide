@@ -1,10 +1,10 @@
 import "server-only"
 
 import { allowedPaste } from "@workspace/db/moderation"
-
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, asc, desc, eq, gt, isNull, lte, ne, type SQL, sql } from "drizzle-orm"
 import { union } from "drizzle-orm/pg-core"
+
 import { type AgentActivity, agentActivity } from "@/lib/agents"
 import { getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
@@ -14,28 +14,26 @@ import { getDb } from "@/lib/db"
 import { listSecrets, type SecretSummary } from "@/lib/env/web-store"
 import type { Locale } from "@/lib/i18n/config"
 import { DAY } from "@/lib/time"
+
 import { parsePasteListQuery } from "./list-query"
 import { listPastePage } from "./lists"
 import { type PasteRow, toRows } from "./rows"
 import { summarizePastes } from "./store"
 
-// Each list widget shows this many rows and links to the full page for the rest.
 const WIDGET_ROWS = 5
-// How far ahead the dashboard warns about an expiry, matching the expiring-paste notification.
+
 const EXPIRING_WINDOW_MS = 2 * DAY
 
 type DashboardSecret = Pick<SecretSummary, "id" | "slug" | "environment" | "count">
 
 export interface DashboardData {
-  // Live pastes whose links stop working within EXPIRING_WINDOW_MS.
   expiringSoon: number
-  // Pastes whose expiry passed and that wait for the purge job (lib/pastes/lifecycle.ts).
+
   expired: number
-  // The rows of each widget on the layout. A widget that isn't on it is left out.
-  // Recent pastes holds at most five rows for each of its tabs.
+
   recent?: PasteRow[]
   starred?: PasteRow[]
-  // The newest pastes an agent, the CLI or the API created.
+
   agentPastes?: PasteRow[]
   expiring?: PasteRow[]
   popular?: PasteRow[]

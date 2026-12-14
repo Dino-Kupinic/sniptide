@@ -2,10 +2,6 @@ import "server-only"
 
 import { createHash } from "node:crypto"
 
-// Files reports in Linear through its GraphQL API: a new issue in the team's Triage state with the
-// Bug or Feedback label, or a comment on the open issue that already carries the same report key.
-// Only used when LINEAR_API_KEY and LINEAR_TEAM_ID are set (lib/config.ts).
-
 const ENDPOINT = "https://api.linear.app/graphql"
 const TIMEOUT_MS = 10_000
 
@@ -61,7 +57,6 @@ interface Workspace {
   labels: Partial<Record<"bug" | "feedback", string>>
 }
 
-// The team, its Triage state and the two labels rarely change, so each process looks them up once.
 const workspaces = new Map<string, Promise<Workspace>>()
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -89,7 +84,7 @@ async function lookUpWorkspace(settings: LinearSettings): Promise<Workspace> {
     }`,
     { team: teamId },
   )
-  // A team's own label wins over a workspace label of the same name.
+
   const label = (name: string) => {
     const matches = data.issueLabels.nodes.filter((node) => node.name === name)
     return (matches.find((node) => node.team?.id === teamId) ?? matches.find((node) => !node.team))
@@ -107,7 +102,7 @@ function workspace(settings: LinearSettings) {
   let pending = workspaces.get(key)
   if (!pending) {
     pending = lookUpWorkspace(settings)
-    // A failed lookup is retried on the next report instead of being cached.
+
     pending.catch(() => workspaces.delete(key))
     workspaces.set(key, pending)
   }
@@ -118,7 +113,6 @@ export function reportKey(source: string) {
   return createHash("sha256").update(source).digest("hex").slice(0, 16)
 }
 
-// Uploads a screenshot to Linear's storage and returns the address to embed in the issue.
 export async function uploadToLinear(settings: LinearSettings, file: File): Promise<string> {
   const data = await request<{
     fileUpload: {
@@ -150,8 +144,6 @@ export async function uploadToLinear(settings: LinearSettings, file: File): Prom
 
 const ISSUE_FIELDS = "id identifier url"
 
-// Files one report. The key line in the body lets a repeat find the open issue it belongs to; a
-// repeat becomes a comment there instead of a second issue.
 export async function fileInLinear(
   settings: LinearSettings,
   report: {
@@ -199,7 +191,7 @@ export async function fileInLinear(
         teamId: space.teamId,
         title: report.title,
         description: `${report.body}\n\n${keyLine}`,
-        // Medium for bugs so they sort above untriaged ideas; feedback starts without a priority.
+
         priority: report.kind === "bug" ? 3 : 0,
         ...(labelId ? { labelIds: [labelId] } : {}),
         ...(settings.project ? { projectId: settings.project } : {}),
@@ -210,7 +202,6 @@ export async function fileInLinear(
   return { issue: created.issueCreate.issue, duplicate: false }
 }
 
-// For tests: forget the cached team lookups.
 export function resetLinearCache() {
   workspaces.clear()
 }

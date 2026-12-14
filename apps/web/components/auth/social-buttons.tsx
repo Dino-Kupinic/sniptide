@@ -4,6 +4,7 @@ import { Badge } from "@sniptide/ui/components/badge"
 import { Button } from "@sniptide/ui/components/button"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { track, withAuthMarker } from "@/lib/analytics"
 import type { SocialProvider } from "@/lib/auth"
 import { authClient } from "@/lib/auth-client"
@@ -36,8 +37,6 @@ export function GoogleIcon() {
   )
 }
 
-// The sign-in method this browser used last, so the auth screens can mark it "Last used". Kept in
-// localStorage only; a private window or blocked storage simply shows no badge.
 const lastMethodKey = "sniptide-last-sign-in"
 
 export function rememberSignInMethod(method: SocialProvider | "email") {
@@ -61,8 +60,6 @@ const providers = [
   { id: "google", name: "Google", icon: GoogleIcon },
 ] as const
 
-// Social sign-in buttons for the providers that have OAuth credentials on the server. The
-// forms leave out the buttons and the divider when none do.
 export function SocialButtons({
   enabled,
   verb,
@@ -81,8 +78,7 @@ export function SocialButtons({
   async function signIn(provider: SocialProvider) {
     setPending(provider)
     rememberSignInMethod(provider)
-    // The account is created after the provider's redirect; this marks the attempt. The result
-    // is reported on return: new accounts land on newUserCallbackURL, the rest on callbackURL.
+
     if (verb === "Sign up") track("sign_up_started", { method: provider })
     const { error } = await authClient.signIn
       .social({

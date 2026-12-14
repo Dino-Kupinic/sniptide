@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { NotificationReader } from "@/lib/notifications/reader"
 import type { NotificationFeed } from "@/lib/notifications/types"
 

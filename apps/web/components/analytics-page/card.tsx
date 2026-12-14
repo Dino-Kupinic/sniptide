@@ -1,8 +1,6 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import type * as React from "react"
 
-// A bordered panel with a title-only header, as on the Analytics artboards. `action` sits at the
-// right of the header ("View all").
 export function Card({
   title,
   action,
@@ -35,7 +33,6 @@ export function Card({
   )
 }
 
-// What a card shows when its period has no data: one sentence, and an action where one helps.
 export function CardEmpty({
   children,
   action,
@@ -51,7 +48,6 @@ export function CardEmpty({
   )
 }
 
-// Horizontal bar on a track: `value` is 0 to 1. Decorative; the number next to it says it in text.
 export function Meter({
   value,
   tone = "link",

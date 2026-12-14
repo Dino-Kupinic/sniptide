@@ -17,12 +17,6 @@ import {
 } from "lucide-react"
 import type { ReactNode } from "react"
 
-// Diagrams for the docs, drawn with the app's tokens and components so they follow the theme,
-// light and dark, and reflow on phones. The miniature screens are pictures: they are hidden from
-// assistive technology and can't be focused, and the text beside them carries the meaning.
-// Keep their wording in step with apps/web/messages/en and with the page each one illustrates.
-
-/** A button as a picture: the app's styles on a span, so it can't be focused or pressed. */
 function FakeButton({
   variant = "default",
   size = "sm",
@@ -41,7 +35,6 @@ function FakeButton({
   )
 }
 
-/** The frame of one miniature screen. Every stage in a figure is the same height. */
 function Stage({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
@@ -57,7 +50,6 @@ function Stage({ children, className }: { children: ReactNode; className?: strin
   )
 }
 
-/** Steps that happen in order, joined by arrows: three columns, or one column on phones. */
 function Sequence({ label, children }: { label: string; children: ReactNode }) {
   return (
     <figure aria-label={label} className="not-prose my-8">
@@ -92,7 +84,6 @@ function Step({
   )
 }
 
-/** One line of highlighted code, from parts of [text, token] where token names a --syntax-* colour. */
 type Token = "keyword" | "string" | "function" | "type" | "punctuation" | "comment" | "property"
 const tokenClass: Record<Token, string> = {
   keyword: "text-(--syntax-keyword)",
@@ -129,12 +120,10 @@ function Code({ lines }: { lines: (string | [string, Token])[][] }) {
   )
 }
 
-/** A collection's square icon, as in the app's sidebar. */
 function CollectionIcon({ className }: { className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-[1px] bg-primary", className)} />
 }
 
-/** The link field from the paste's Sharing panel. */
 function LinkField() {
   return (
     <div className="flex h-8 items-center gap-2 rounded-lg border border-input bg-background pr-1 pl-2.5">
@@ -315,7 +304,6 @@ export function BurnAfterReadVisual() {
   )
 }
 
-/** One way in or out of a paste, in the overview diagram. */
 function Route({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
     <li className="flex items-start gap-2.5 text-sm text-foreground">
@@ -404,7 +392,6 @@ export function HowItFitsVisual() {
   )
 }
 
-/** One line of a terminal session: a prompt, a tool call or a result. */
 function TermLine({
   kind,
   children,
@@ -483,7 +470,6 @@ export function AgentLoopVisual() {
   )
 }
 
-/** A box in the self-hosting diagram: a name, one line on what it is, and what it listens on. */
 function Node({
   icon,
   title,

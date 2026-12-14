@@ -1,9 +1,7 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
-// The editing rules (indent stops, brace pairs, closers, selections and undo steps) are covered
-// case by case in test/editor-editing.test.ts. This test checks that the real textarea routes
-// Tab, Shift+Tab, brace keys, Enter and undo through those rules and keeps focus.
 test("the editor indents, pairs braces and undoes its own edits", async ({ app, screen }) => {
   await app.open("/new")
   const editor = screen.getByLabel(/^Contents of /)

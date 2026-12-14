@@ -1,4 +1,5 @@
 import { normalizeBaseUrl as normalize, readJson } from "@sniptide/contracts/http"
+
 import {
   type Capture,
   type CollectionPage,
@@ -39,7 +40,7 @@ export class TokenApiBackend implements SniptideBackend {
         headers: {
           authorization: `Bearer ${this.token}`,
           accept: "application/json",
-          // Lets the server record that a paste came through the MCP server.
+
           "x-sniptide-client": "mcp",
           ...(body ? { "content-type": "application/json" } : {}),
         },
@@ -80,7 +81,7 @@ export class TokenApiBackend implements SniptideBackend {
     if (input.query) params.set("q", input.query)
     for (const tag of input.tags ?? []) params.append("tag", tag)
     for (const key of ["language", "collection", "limit", "cursor", "expired"] as const)
-      if (input[key] != null) params.set(key, String(input[key]))
+      if (input[key] !== null && input[key] !== undefined) params.set(key, String(input[key]))
     return this.request(`pastes?${params}`)
   }
   read(id: string) {

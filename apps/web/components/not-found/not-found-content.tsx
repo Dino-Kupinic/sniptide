@@ -1,12 +1,12 @@
 import { useTranslations } from "next-intl"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { NotFoundButton } from "./not-found-button"
 import { Pixel404 } from "./pixel-404"
 import { SwitchAccount } from "./switch-account"
 
-// Everything under the header in the Paper "Not found" artboards. Shared by the full-page 404
-// (app/not-found.tsx) and the one shown inside the app shell (app/(app)/not-found.tsx).
 export function NotFoundContent({ viewer }: { viewer: ViewerSummary | null }) {
   const t = useTranslations("NotFound")
   return (

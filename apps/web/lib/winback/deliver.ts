@@ -3,6 +3,7 @@ import "server-only"
 import { envInteger } from "@workspace/db/config"
 import { winbackEmail as winbackLog } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { winbackEmail } from "@/lib/email/content"
@@ -10,6 +11,7 @@ import { renderEmail } from "@/lib/email/render"
 import { createMailSender } from "@/lib/mail"
 import { createUnsubscribeToken } from "@/lib/notifications/unsubscribe"
 import { parsePreferences } from "@/lib/preferences-schema"
+
 import {
   DORMANT_AFTER,
   EARLY_UNTIL,
@@ -32,8 +34,6 @@ interface Row {
   next_expiry: number | null
 }
 
-// Accounts that could be due a step: young enough for the first two steps, or quiet for 30 days
-// without the last one. The step itself is chosen in nextWinbackStep.
 async function candidates(now: Date, after: string) {
   const ms = (value: ReturnType<typeof sql>) => sql`(extract(epoch from ${value}) * 1000)::float8`
   return getDb().execute<Row>(sql`
@@ -85,8 +85,6 @@ function candidate(row: Row): WinbackCandidate {
   }
 }
 
-// Sends the steps that are due, at most WINBACK_EMAIL_BATCH emails per run, so the first run on an
-// instance with many quiet accounts spreads its emails over several hours.
 export async function deliverWinbackEmails(now = new Date()) {
   const { smtp, appUrl, legal, winback, demoMode, resourceLinks } = getConfig()
   const totals = { sent: 0, failed: 0 }
@@ -146,7 +144,6 @@ export async function deliverWinbackEmails(now = new Date()) {
           })
           totals.sent++
         } catch {
-          // Forget the claim, so the next run tries this step again while it is still due.
           await getDb()
             .delete(winbackLog)
             .where(and(eq(winbackLog.userId, row.id), eq(winbackLog.step, step)))
@@ -155,7 +152,7 @@ export async function deliverWinbackEmails(now = new Date()) {
         }
       }
       if (rows.length < PAGE) break
-      after = rows[rows.length - 1]?.id ?? after
+      after = rows.at(-1)?.id ?? after
     }
   } finally {
     sender.close()

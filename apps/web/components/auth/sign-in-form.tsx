@@ -3,22 +3,20 @@
 import { Button } from "@sniptide/ui/components/button"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { track } from "@/lib/analytics"
 import type { SocialProvider } from "@/lib/auth"
 import { authClient } from "@/lib/auth-client"
+
 import { authInputClass, authSubmitClass, FormError, inlineLinkClass, SwitchPrompt } from "./fields"
 import { PasswordInput } from "./password-input"
 import { EmailDivider, rememberSignInMethod, SocialButtons } from "./social-buttons"
 import { VerificationNotice } from "./verification-notice"
 
-// `socialProviders` lists the configured GitHub and Google logins.
-// `signUpClosed` hides the link to the sign-up page while sign-up is closed.
-// `initialError` explains a failed GitHub or Google sign-in, `notice` confirms a password reset.
-// `redirectTo` is where a signed-in visitor goes next (lib/auth-redirect.ts).
 export function SignInForm({
   socialProviders,
   signUpClosed = false,

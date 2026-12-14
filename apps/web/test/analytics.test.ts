@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { GET as analyticsConfig } from "@/app/api/analytics/route"
 import { readAuthMarker, scrubPath, scrubUrl, withAuthMarker, withCountry } from "@/lib/analytics"
 import {
@@ -9,8 +10,6 @@ import {
   upstreamUrl,
 } from "@/lib/analytics-proxy"
 import { getConfig } from "@/lib/config"
-
-// PostHog: events must never carry slugs or query strings, and the proxy only runs with a key.
 
 describe("scrubPath", () => {
   test("replaces share-link slugs", () => {

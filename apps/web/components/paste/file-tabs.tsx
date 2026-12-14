@@ -11,6 +11,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { CodeIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { navigateTabs } from "@/components/tab-navigation"
 import { detectLanguage } from "@/lib/pastes/languages"
@@ -21,9 +22,6 @@ export interface EditorFile {
   content: string
 }
 
-// The paste editor's file tabs: pick, rename (double-click, or right after adding), remove and add.
-// Touch has no reliable double-click, so tapping the tab that is already open shows a menu with
-// Rename, Change language and Remove.
 export function FileTabs({
   files,
   activeId,
@@ -41,18 +39,17 @@ export function FileTabs({
   onSelect: (id: string) => void
   onRename: (id: string, name: string) => void
   onRemove: (id: string) => void
-  // Adds a file and returns its id, which then opens for renaming.
+
   onAdd: () => string
-  // Opens the language picker for the active file (from the touch menu).
+
   onChangeLanguage?: () => void
-  // Pinned to the right end of the bar (the side panel toggle).
+
   trailing?: React.ReactNode
 }) {
   const t = useTranslations("Paste")
   const [renamingId, setRenamingId] = React.useState<string | null>(null)
   const [menuId, setMenuId] = React.useState<string | null>(null)
-  // The pointer behind the last press, so a tap on the open tab can show its menu while a mouse
-  // click keeps desktop behaviour.
+
   const pointer = React.useRef("mouse")
   const hintId = React.useId()
   const pendingFocus = React.useRef<string | null>(null)
@@ -61,7 +58,7 @@ export function FileTabs({
   React.useLayoutEffect(() => {
     if (pendingFocus.current && !renamingId) {
       const index = files.findIndex((file) => file.id === pendingFocus.current)
-      if (index >= 0) document.getElementById(tabId(index))?.focus()
+      if (index >= 0) document.getElementById(`${panelId}-tab-${index}`)?.focus()
       pendingFocus.current = null
     }
   }, [files, renamingId, activeId, panelId])
@@ -81,7 +78,6 @@ export function FileTabs({
 
   return (
     <div className="@container flex h-11 shrink-0 overflow-x-auto border-b border-border bg-sidebar">
-      {/* Only the tabs live in the tablist; the add button and the trailing controls sit beside it. */}
       <div role="tablist" aria-label={t("files")} className="flex shrink-0">
         {files.map((file, index) => {
           const selected = file.id === activeId
@@ -96,12 +92,10 @@ export function FileTabs({
               <LanguageIcon language={detectLanguage(file.name).id} />
               {renamingId === file.id ? (
                 <input
-                  // biome-ignore lint/a11y/noAutofocus: renaming starts right after the user asks for it
                   autoFocus
                   aria-label={t("fileName")}
                   defaultValue={file.name}
                   onFocus={(event) => {
-                    // Select the name without its extension, like a file manager would.
                     const dot = file.name.lastIndexOf(".")
                     event.currentTarget.setSelectionRange(0, dot > 0 ? dot : file.name.length)
                   }}
@@ -242,8 +236,6 @@ export function FileTabs({
                 </DropdownMenu>
               )}
               {selected && files.length > 1 ? (
-                // Pointer only: a button inside a tablist isn't a tab, so keyboard and screen reader
-                // users remove the file with Delete on its tab instead.
                 <button
                   type="button"
                   tabIndex={-1}

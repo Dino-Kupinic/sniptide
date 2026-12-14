@@ -1,8 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
 
-// One operator password, set in ADMIN_PASSWORD. Signing in sets a cookie that carries its expiry
-// and an HMAC of it keyed by the password, so changing the password signs everyone out.
-
 export const SESSION_COOKIE = "sniptide_admin"
 export const SESSION_DAYS = 30
 
@@ -11,7 +8,6 @@ function sign(expires: number, password: string) {
 }
 
 function same(a: string, b: string) {
-  // Hashing first gives both sides one length, so the comparison leaks nothing about either.
   const digest = (value: string) => createHash("sha256").update(value).digest()
   return timingSafeEqual(digest(a), digest(b))
 }

@@ -170,7 +170,6 @@ export class EnvResource {
     )
   }
 
-  // With `revision`, the instance answers 412 and changes nothing once the group moved past it.
   write(group: string, variables: EnvVariable[], options: WriteEnvGroupOptions = {}) {
     const { revision, ...requestOptions } = options
     return this.transport.request<{ group: EnvGroup }>(

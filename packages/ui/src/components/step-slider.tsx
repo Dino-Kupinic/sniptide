@@ -4,11 +4,6 @@ import { Slider } from "@base-ui/react/slider"
 import { cn } from "cn"
 import type * as React from "react"
 
-// A slider that snaps between a few named stops, such as Expires after: 1h, 1d, 1w, 1mo, 1y, Never.
-// The chosen stop's name sits above the track, the track fills blue up to the thumb, and a dot
-// marks every stop. Arrow keys move one stop at a time. The thumb and fill spring to the next
-// stop with a slight overshoot, the thumb grows while it is held, and the label pops when the
-// stop changes. Under reduced motion everything snaps.
 function StepSlider<Value extends string>({
   value,
   onValueChange,
@@ -59,8 +54,7 @@ function StepSlider<Value extends string>({
             <span
               key={option.value}
               aria-hidden="true"
-              // The thumb is 32px wide and stays inside the track, so stops run from 16px in on
-              // each side.
+
               style={{ left: `calc(16px + (100% - 32px) * ${last === 0 ? 0 : stop / last})` }}
               className={cn(
                 "pointer-events-none absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full",

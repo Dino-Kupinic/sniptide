@@ -51,7 +51,9 @@ export async function reconcile(
     policies.total_count !== 1 ||
     policies.branch_policies?.length !== 1 ||
     policies.branch_policies[0].name !== "main" ||
-    (policies.branch_policies[0].type != null && policies.branch_policies[0].type !== "branch")
+    (policies.branch_policies[0].type !== null &&
+      policies.branch_policies[0].type !== undefined &&
+      policies.branch_policies[0].type !== "branch")
   )
     throw new Error("Preview environment must allow only the main branch")
   const app = await coolify(`/applications/${appId}`)
@@ -83,7 +85,7 @@ export async function reconcile(
       pull.state !== "closed"
     )
       continue
-    await dispatch(repo, pr)
+    await Promise.resolve(dispatch(repo, pr))
   }
 }
 

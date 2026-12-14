@@ -13,9 +13,9 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { CheckIcon, ChevronDownIcon, UserIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import type { Access } from "@/lib/pastes/types"
 
-// "Can view ⌄" with view, edit and, when `onRemove` is given, a way to take access away.
 export function AccessMenu({
   value,
   onChange,
@@ -69,8 +69,6 @@ export function AccessMenu({
   )
 }
 
-// The email-or-username field, its access picker and the button that adds the person. The lookup
-// is exact on the server, so nothing here suggests names.
 export function InviteField({
   onInvite,
   submitLabel,
@@ -80,7 +78,7 @@ export function InviteField({
   disabled = false,
 }: {
   onInvite: (identifier: string, access: Access) => Promise<boolean>
-  // Shown as a button; the New paste menu adds on Enter instead.
+
   submitLabel?: string
   error: string | null
   pending: boolean
@@ -116,7 +114,7 @@ export function InviteField({
             onChange={(event) => setIdentifier(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return
-              // Inside the New paste form, Enter adds the person instead of saving the paste.
+
               event.preventDefault()
               void submit()
             }}

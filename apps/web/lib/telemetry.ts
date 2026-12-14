@@ -3,7 +3,9 @@ import "server-only"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { type IncomingMessage, Server, type ServerResponse } from "node:http"
 import { monitorEventLoopDelay, performance } from "node:perf_hooks"
+
 import { envInteger } from "@workspace/db/config"
+
 import { admissionSnapshot, assertRequestActive, withDatabaseAdmission } from "./request-admission"
 
 interface RequestStats {
@@ -91,7 +93,6 @@ export async function observe<T>(
   }
 }
 export function recordMaintenance(values: Record<string, number | boolean>) {
-  // Merged, because the purge and the analytics rollup each report their own keys.
   telemetry.maintenance = { ...telemetry.maintenance, ...values }
 }
 const API_ROUTES = new Set([
@@ -140,8 +141,6 @@ const STATIC_APP_ROUTES = new Set([
   "/welcome",
 ])
 
-// The token API and MCP carry agent traffic, so each of their routes gets its own name. An
-// unknown path under /api shares one name, which keeps a scanner from filling the metric table.
 function apiRoute(pathname: string) {
   if (API_ROUTES.has(pathname)) return pathname
   if (API_V1_PASTE_RE.test(pathname)) return "/api/v1/pastes/[id]"
@@ -151,8 +150,7 @@ function apiRoute(pathname: string) {
   if (pathname.startsWith("/api/agent-share/")) return "/api/agent-share/[...path]"
   return "/api/*"
 }
-// The name a request is logged and measured under: its route with slugs, ids and the query
-// string removed.
+
 export function routeName(path = "/") {
   const q = path.indexOf("?")
   const pathname = q === -1 ? path : path.slice(0, q)
@@ -173,9 +171,7 @@ export function routeName(path = "/") {
   if (pathname.endsWith("/reveal")) return "/[slug]/reveal"
   return "/[slug]"
 }
-// REQUEST_LOG chooses which requests get a log line: `all` (the default), `errors` for 5xx and
-// aborted responses only, or `off`. Metrics count every request whatever it says. A line is a
-// synchronous write, about 5% of the CPU of a token API read.
+
 export function requestLogMode() {
   const value = process.env.REQUEST_LOG?.trim().toLowerCase() || "all"
   if (value !== "all" && value !== "errors" && value !== "off")
@@ -258,8 +254,6 @@ function isQueryBuilderResult(result: object): boolean {
   )
 }
 
-// Builders remain lazy. A transaction owns one permit through commit or rollback; its statements
-// use that permit. Individual executions retain theirs until the driver's real promise settles.
 export function instrumentDatabase<T extends object>(
   database: T,
   admission = { runDatabaseWork: withDatabaseAdmission, assertRequestActive },
@@ -348,7 +342,6 @@ export function instrumentDatabase<T extends object>(
           }
         }
         if (operation === "raw") {
-          // LISTEN retains its pre-existing dedicated connection. It is not a query lease.
           if (keyStr === "listen" || keyStr === "end")
             return typeof value === "function" ? value.bind(object) : value
           if (keyStr === "reserve")

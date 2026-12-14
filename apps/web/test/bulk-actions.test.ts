@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { collection, pasteShare, pasteStar } from "@workspace/db/schema"
+
 import { deleteCollections, restoreCollections } from "@/lib/collections/actions"
 import { getDb } from "@/lib/db"
 import {
@@ -12,10 +14,8 @@ import {
   setPastesVisibility,
   trashPastes,
 } from "@/lib/pastes/actions"
-import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The selection bar's bulk actions: each one runs the single-row checks on every slug, so a
-// selection can't reach someone else's paste.
+import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 

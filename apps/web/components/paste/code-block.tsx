@@ -1,8 +1,8 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
+
 import type { HighlightedLines, HighlightedToken, HighlightRole } from "@/lib/highlight/types"
 
-// Colours come from the --syntax-* variables, which switch with the theme.
 const roleClass: Record<HighlightRole, string> = {
   keyword: "text-(color:--syntax-keyword)",
   string: "text-(color:--syntax-string)",
@@ -17,7 +17,6 @@ const roleClass: Record<HighlightRole, string> = {
   invalid: "text-(color:--syntax-invalid)",
 }
 
-// Single-character class codes matching globals.css (.cb-l .k etc.).
 const roleCode: Record<HighlightRole, string> = {
   keyword: "k",
   string: "s",
@@ -57,8 +56,6 @@ const encodedRunsCache = new WeakMap<HighlightedLines, string>()
 const MAX_RUN_RENDER_CACHE = 64
 const runRenderCache = new Map<string, { runs: string; rendered: RenderedLines }>()
 
-// Packs syntax token boundaries into a compact string (`<roleCode><len?>...` per line) so client
-// code viewers receive syntax spans without duplicating source text or HTML in the RSC payload.
 export function encodeHighlightRuns(lines: HighlightedLines): string {
   const cached = encodedRunsCache.get(lines)
   if (cached !== undefined) return cached
@@ -242,9 +239,6 @@ export function renderToken(token: HighlightedToken, index: number) {
   )
 }
 
-// Line-numbered code uses Paper Mono and plain ink unless the page passes `highlighted` lines
-// or packed `runs` (see lib/highlight), then syntax-coloured. Each line is its own row so a
-// wrapped line keeps its CSS-counter line number aligned with its first visual line.
 export function CodeBlock({
   content,
   highlighted,

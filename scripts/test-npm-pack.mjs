@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { test } from "node:test"
+
 import { packRelease } from "./npm-release.mjs"
 
 await test("packing returns the exact npm tarball with verified integrity", async () => {

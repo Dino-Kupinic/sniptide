@@ -5,9 +5,6 @@ import { cn } from "cn"
 import { CheckIcon, SearchIcon } from "lucide-react"
 import type * as React from "react"
 
-// A searchable menu: a trigger opens a popup with a search field above a filtered list. Built on
-// Base UI's Combobox with the input inside the popup, and styled like DropdownMenu.
-
 const Combobox = ComboboxPrimitive.Root
 const ComboboxTrigger = ComboboxPrimitive.Trigger
 const ComboboxCollection = ComboboxPrimitive.Collection
@@ -41,7 +38,6 @@ function ComboboxContent({
   )
 }
 
-// The search field, set on a hairline above the list.
 function ComboboxSearch({ className, ...props }: ComboboxPrimitive.Input.Props) {
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
@@ -80,8 +76,6 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   )
 }
 
-// A group of items. Groups after the first sit below a hairline, which only shows while both
-// groups have matches.
 function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
   return (
     <ComboboxPrimitive.Group

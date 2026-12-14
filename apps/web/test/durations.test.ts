@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { DAY, HOUR, HOUR_SECONDS, MINUTE } from "@/lib/time"
 
 describe("duration units", () => {

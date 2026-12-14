@@ -1,17 +1,16 @@
 import { describe, expect, test } from "bun:test"
+
 import {
   detectMac,
   formatShortcut,
   isPlainKey,
   type KeyEventLike,
   matchesCombo,
-  SHORTCUTS,
   type Shortcut,
   shortcut,
   shortcutLabel,
+  SHORTCUTS,
 } from "@/lib/shortcuts"
-
-// The shortcut list and how key presses are matched against it.
 
 function press(key: string, modifiers: Partial<Omit<KeyEventLike, "key">> = {}): KeyEventLike {
   return { key, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...modifiers }
@@ -26,7 +25,6 @@ describe("shortcut list", () => {
   })
 
   test("no two shortcuts in the same place share keys", () => {
-    // The command menu's own keys only apply while it is open, so they don't clash with the rest.
     const seen = new Map<string, string>()
     for (const item of all.filter((entry) => entry.group !== "menu")) {
       const signature = `${item.sequence ? "seq" : "combo"}:${item.keys.join("+")}`
@@ -36,7 +34,6 @@ describe("shortcut list", () => {
   })
 
   test("no shortcut takes a browser-reserved key", () => {
-    // Pages can't claim these: ⌘N / ⌘T / ⌘W open and close windows and tabs.
     for (const item of all) {
       if (item.sequence || !item.keys.includes("mod")) continue
       expect(["n", "t", "w", "q", "r", "l"]).not.toContain(item.keys.at(-1) ?? "")
@@ -76,7 +73,6 @@ describe("matching key presses", () => {
   })
 
   test("/ and ? work however the layout reaches them", () => {
-    // / is Shift+7 on a German keyboard; ? is Shift+/ on a US one.
     expect(isPlainKey(press("/"), "/")).toBe(true)
     expect(isPlainKey(press("/", { shiftKey: true }), "/")).toBe(true)
     expect(isPlainKey(press("?", { shiftKey: true }), "?")).toBe(true)

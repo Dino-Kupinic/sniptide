@@ -3,7 +3,6 @@ import { parseRange } from "@/lib/pastes/analytics"
 import { analyticsCsv, analyticsCsvName } from "@/lib/pastes/analytics-csv"
 import { getAnalyticsSeries } from "@/lib/pastes/analytics-report"
 
-// The Analytics page's Export CSV: /analytics/export?range=30d&paste=<slug> (or &collection=<slug>).
 export async function GET(request: Request) {
   if (!(await getSession())) return new Response("Unauthorized", { status: 401 })
 

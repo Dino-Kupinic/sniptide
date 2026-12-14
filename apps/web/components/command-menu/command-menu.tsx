@@ -1,9 +1,10 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { NewCollectionDialog } from "@/components/collections/new-collection"
 import { ImportGistSheet } from "@/components/lists/import-gist"
 import { useSettledShellData } from "@/components/shell/shell-data"
@@ -12,12 +13,11 @@ import { useShortcutsHelp } from "@/components/shortcuts/shortcuts-help"
 import type { Collection } from "@/lib/collections/types"
 import { shouldIgnoreSingleKey } from "@/lib/keyboard"
 import type { SidebarPaste } from "@/lib/pastes/types"
-import { isPlainKey, matchesCombo, SHORTCUTS, type Shortcut, shortcut } from "@/lib/shortcuts"
+import { isPlainKey, matchesCombo, type Shortcut, shortcut, SHORTCUTS } from "@/lib/shortcuts"
+
 import { CommandMenuDialog } from "./command-menu-dialog"
 import { createCommands } from "./commands"
 
-// importGist is null outside the provider (the root 404 renders the tab bar without the app
-// shell), so callers can hide the action instead of offering a button that does nothing.
 const CommandMenuContext = React.createContext<{
   open: () => void
   importGist: (() => void) | null
@@ -26,8 +26,6 @@ const CommandMenuContext = React.createContext<{
   importGist: null,
 })
 
-// Opens the ⌘K menu from the sidebar's Search button, the header field and the mobile top bar,
-// and the Import gist sheet from the mobile More sheet.
 export function useCommandMenu() {
   return React.useContext(CommandMenuContext)
 }
@@ -35,20 +33,16 @@ export function useCommandMenu() {
 const noPastes: SidebarPaste[] = []
 const noCollections: Collection[] = []
 
-// How long the first key of a sequence (G, T) waits for the key that completes it.
 const CHORD_MS = 1200
 
-// The letter-then-letter shortcuts in the registry: G then D, T then T and so on.
 const SEQUENCES = (SHORTCUTS as readonly Shortcut[]).filter(
   (item) => "sequence" in item && item.keys.length === 2 && /^[a-z]$/.test(item.keys[0] ?? ""),
 )
 const LEADERS = new Set<string | undefined>(SEQUENCES.map((item) => item.keys[0]))
 
-// Owns the menu for the whole app shell: the ⌘K / Ctrl K and / shortcuts, the G-then-key chords on
-// the Go to rows, and the dialogs its actions open (New collection, Import gist).
 export function CommandMenuProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Workspace")
-  // Empty until the shell's data arrives; the menu's commands and search work without it.
+
   const shell = useSettledShellData()
   const recent = shell?.sidebar.recent ?? noPastes
   const collections = shell?.collections ?? noCollections
@@ -86,8 +80,6 @@ export function CommandMenuProvider({ children }: { children: React.ReactNode })
       }
       if (event.metaKey || event.ctrlKey || event.altKey || shouldIgnoreSingleKey(event)) return
 
-      // / is the search shortcut. It needs no Shift on a US keyboard but is Shift+7 on a German one,
-      // so only the key itself is checked.
       if (isPlainKey(event, "/")) {
         event.preventDefault()
         setOpen(true)
@@ -111,7 +103,6 @@ export function CommandMenuProvider({ children }: { children: React.ReactNode })
       }
     }
 
-    // Capture phase, so the second key of a sequence is claimed before anything else sees it.
     window.addEventListener("keydown", onKeyDown, true)
     return () => window.removeEventListener("keydown", onKeyDown, true)
   }, [router, commands])

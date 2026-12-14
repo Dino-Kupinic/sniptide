@@ -8,9 +8,10 @@ import {
   TriangleAlertIcon,
   UnplugIcon,
 } from "lucide-react"
-import { redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
 import type * as React from "react"
+
 import { AuthScreen } from "@/components/auth/auth-screen"
 import { authSubmitClass } from "@/components/auth/fields"
 import { LegalNotice } from "@/components/auth/legal-notice"
@@ -29,10 +30,6 @@ export async function generateMetadata() {
   return { title: t("metaTitle"), robots: { index: false } }
 }
 
-// The consent screen of the OAuth flow (lib/oauth). The client and its redirect URI are checked
-// first: when either is wrong the error is shown here, because sending it back could hand it to
-// whoever forged the link. Other errors go back to the client. Approving posts to
-// /api/oauth/authorize, which checks everything again before it issues a code.
 export default async function Page({ searchParams }: PageProps<"/oauth/authorize">) {
   const [t, query, origin] = await Promise.all([
     getTranslations("OAuth"),
@@ -41,7 +38,6 @@ export default async function Page({ searchParams }: PageProps<"/oauth/authorize
   ])
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query)) {
-    // A repeated parameter is ambiguous, so it counts as missing (RFC 6749 3.1).
     if (typeof value === "string") params.set(key, value)
   }
   const host = new URL(origin).host
@@ -150,7 +146,6 @@ export default async function Page({ searchParams }: PageProps<"/oauth/authorize
   )
 }
 
-// A 40px square that holds one logo or icon above the heading.
 function Tile({ children }: { children: React.ReactNode }) {
   return (
     <span className="rounded-lg flex size-10 shrink-0 items-center justify-center border border-border bg-background">
@@ -159,7 +154,6 @@ function Tile({ children }: { children: React.ReactNode }) {
   )
 }
 
-// One line under the scopes, with its icon, in the style of the agent setup steps.
 function Note({
   icon: Icon,
   children,

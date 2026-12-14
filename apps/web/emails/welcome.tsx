@@ -9,7 +9,7 @@ export default function Welcome(props: Props) {
 
 Welcome.PreviewProps = {
   to: "dana@example.com",
-  // The logo and fonts load from a running app (bun dev).
+
   appUrl: "http://localhost:3000",
   docsUrl: "https://docs.sniptide.com",
   operator: { name: "Example GmbH", address: "Ring 1\n1010 Wien\nAustria" },

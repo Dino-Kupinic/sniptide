@@ -2,6 +2,7 @@ import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { getTranslations } from "next-intl/server"
 import { Suspense } from "react"
+
 import { SettingsView } from "@/components/settings/settings-view"
 import { UsageSection, UsageSectionSkeleton } from "@/components/settings/usage-section"
 import { readAccountSecurity } from "@/lib/account/store"
@@ -50,7 +51,7 @@ export default async function Page({ searchParams }: PageProps<"/settings">) {
     readAccountSecurity(session.user.id, session.session.id),
     getSocialProviders(),
     getTranslations("Auth"),
-    // The phone settings list shows a storage meter from the same counter the Usage tab reads.
+
     getAccountTotals(session.user.id).catch((cause: unknown) => {
       console.error("Unable to read account usage", cause)
       return null
@@ -63,9 +64,9 @@ export default async function Page({ searchParams }: PageProps<"/settings">) {
     listIntegrations(session.user.id),
     getTranslations("Settings"),
   ])
-  // Connecting GitHub or Google comes back here with ?error=<code> when it fails.
+
   const linkError = oauthErrorKey(error)
-  // Connecting an integration comes back with ?integration=<reason> when nothing was connected.
+
   const integrationError =
     integration === "denied"
       ? t("integrationDenied")

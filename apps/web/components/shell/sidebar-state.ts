@@ -1,24 +1,18 @@
-// The sidebar's layout (width, collapsed, folded sections and ordering), kept in a cookie so the server
-// renders it the way it was left and nothing jumps on load. Shared by the server layout and the
-// client shell, so it stays free of server-only imports.
-
-import { WIDGETS, type WidgetId } from "@/lib/dashboard/widgets"
+import { type WidgetId, WIDGETS } from "@/lib/dashboard/widgets"
 import { SIDEBAR_RECENT, SIDEBAR_STARRED } from "@/lib/pastes/types"
 
 export const SIDEBAR_COOKIE = "sidebar"
 
 export const SIDEBAR_DEFAULT_WIDTH = 256
-// Below this the sidebar collapses instead of getting narrower.
+
 export const SIDEBAR_MIN_WIDTH = 200
-// The widest it gets is a quarter of the window, but never narrower than the minimum.
+
 export const sidebarMaxWidth = (windowWidth: number) =>
   Math.max(SIDEBAR_MIN_WIDTH, Math.floor(windowWidth / 4))
 
 export const SECTIONS = ["starred", "pastes", "collections"] as const
 export type SectionId = (typeof SECTIONS)[number]
 
-// What the Starred and Pastes sections list, picked in their filter and ⋯ menus. The sorts match
-// the paste list's, so "View all" opens the same view.
 export const SIDEBAR_VISIBILITIES = ["all", "public", "unlisted", "private"] as const
 export const SIDEBAR_SORTS = ["updated", "views", "title"] as const
 export const SIDEBAR_LIMITS = [3, 5, 8, 15] as const
@@ -31,7 +25,6 @@ export interface PasteSectionView {
   limit: number
 }
 
-// Collections keep the order you drag them into, or sort by name.
 const COLLECTION_SORTS = ["custom", "name"] as const
 export type CollectionSort = (typeof COLLECTION_SORTS)[number]
 
@@ -72,33 +65,27 @@ function parseSidebarViews(raw: unknown): SidebarViews {
   }
 }
 
-// Whether a section shows something other than its default list, so its filter button stays
-// visible as a reminder.
 export function isFiltered(view: PasteSectionView) {
   return view.visibility !== "all" || view.sort !== "updated"
 }
 
-// What the sidebar's lists held when they last loaded. The server reads it to draw their
-// placeholder with the same sections and row counts, so nothing moves when the lists arrive.
 export interface SidebarShape {
-  // Rows in each section. Starred is null while there are no stars, which hides the section.
   starred: number | null
   pastes: number
   collections: number
-  // Sections that ended in a "View all" link.
+
   viewAll: SectionId[]
-  // Rows on the first page of each list page, or null while that is unknown.
+
   pages: Record<ListPage, number | null>
-  // The height in pixels each dashboard widget last had in this browser.
+
   widgets: Partial<Record<WidgetId, number>>
 }
 
 export const LIST_PAGES = ["pastes", "starred", "shared", "trash"] as const
 export type ListPage = (typeof LIST_PAGES)[number]
-// A list page shows this many rows at most, the page size of lib/pastes/list-query.ts.
+
 const LIST_PAGE_ROWS = 10
 
-// Rows a list page of `total` items opens with.
 export const firstPageRows = (total: number) => Math.min(total, LIST_PAGE_ROWS)
 
 const defaultSidebarShape: SidebarShape = {
@@ -110,7 +97,6 @@ const defaultSidebarShape: SidebarShape = {
   widgets: {},
 }
 
-// Row counts stay within what a section can list.
 function parseRows(value: unknown, max: number) {
   return typeof value === "number" && Number.isInteger(value) && value >= 0
     ? Math.min(value, max)
@@ -131,7 +117,7 @@ function parseWidgetHeights(raw: unknown) {
 
 function parseSidebarShape(raw: unknown): SidebarShape {
   const value = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}
-  const limit = SIDEBAR_LIMITS[SIDEBAR_LIMITS.length - 1] ?? 15
+  const limit = SIDEBAR_LIMITS.at(-1) ?? 15
   const pages =
     value.pages && typeof value.pages === "object" ? (value.pages as Record<string, unknown>) : {}
   return {
@@ -154,13 +140,13 @@ function parseSidebarShape(raw: unknown): SidebarShape {
 export interface SidebarState {
   width: number
   collapsed: boolean
-  // Sections folded shut. Everything else is open.
+
   closed: SectionId[]
   sectionOrder: SectionId[]
   collectionOrder: string[]
   views: SidebarViews
   shape: SidebarShape
-  // The browser's time zone, so the server greets by the viewer's time of day.
+
   timeZone: string | null
 }
 
@@ -175,8 +161,6 @@ export const defaultSidebarState: SidebarState = {
   timeZone: null,
 }
 
-// Keep the saved order for surviving items and append newly available ones. This also makes
-// older cookies and preferences with stale or duplicate IDs safe to render.
 export function completeSidebarOrder<T extends string>(
   saved: unknown,
   available: readonly T[],
@@ -227,14 +211,11 @@ export function parseSidebarState(value: string | undefined): SidebarState {
 
 export function writeSidebarState(state: SidebarState) {
   const value = encodeURIComponent(JSON.stringify(state))
-  // biome-ignore lint/suspicious/noDocumentCookie: one small preference cookie; no store needed.
   document.cookie = `${SIDEBAR_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`
 }
 
 export type DayPart = "morning" | "afternoon" | "evening"
 
-// The part of the day at `date` in a time zone, or in the runtime's own zone without one. An
-// unknown zone gives null.
 export function dayPart(date: Date, timeZone?: string): DayPart | null {
   let hour: number
   try {

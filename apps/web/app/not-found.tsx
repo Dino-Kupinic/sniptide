@@ -1,9 +1,10 @@
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import type { Metadata } from "next"
-import Link from "next/link"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+import Link from "next/link"
+
 import { currentViewer } from "@/components/not-found/current-viewer"
 import { NotFoundContent } from "@/components/not-found/not-found-content"
 import { UserAvatar } from "@/components/people/user-avatar"
@@ -15,9 +16,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") }
 }
 
-// The app's 404, from the Paper "Not found" artboards. Lives at the root so it also answers URLs
-// no route matches, which is why it draws its own header instead of the app shell. Signed-in
-// phones also get the app's tab bar, so the way back is the usual one.
 export default async function NotFound() {
   const [viewer, t, core, locale, messages] = await Promise.all([
     currentViewer(),

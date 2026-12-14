@@ -14,31 +14,26 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { KeyRoundIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import type { BrowserHighlightedFile } from "@/lib/highlight/highlight-browser"
 import { findKey, rememberKey } from "@/lib/pastes/keyring"
 import { getLanguage } from "@/lib/pastes/languages"
+
 import { FileViewer } from "./file-viewer"
 import { GateLayout, PasteGate } from "./paste-gate"
 import { SharedPasteView, type SharedPasteViewData, sharedViewerProps } from "./shared-paste-view"
 
-// An end-to-end encrypted paste in the browser. The server sends the ciphertext envelope and the
-// key's public id; the key comes from the link's fragment ("#key=…"), from this browser's key
-// ring, or from the reader, and never leaves the page.
-
 type Decrypted =
   | { status: "loading" }
-  // `rejected` is set once a key was tried and didn't open the paste.
   | { status: "locked"; rejected: boolean }
   | { status: "open"; description: string; files: BrowserHighlightedFile[] }
 
 interface EncryptedPasteState {
   state: Decrypted
-  // Tries a pasted link or key. Resolves to whether it opened the paste.
+
   submit: (input: string) => Promise<boolean>
 }
 
-// The key the page already has for `keyId`: the one in the address bar, else a remembered one.
-// A key for some other paste is ignored rather than tried.
 export async function availableKey(keyId: string) {
   const fromLink = readKey(window.location.hash)
   if (fromLink && (await keyIdOf(fromLink).catch(() => null)) === keyId) return fromLink
@@ -47,8 +42,7 @@ export async function availableKey(keyId: string) {
 
 async function open(envelope: string, key: string): Promise<Decrypted> {
   const payload: EncryptedPayload = await decryptPayload(envelope, key)
-  // Loaded on demand: the share page renders this component for every paste, and only an
-  // encrypted one needs the syntax engine in the browser.
+
   const { highlightInBrowser } = await import("@/lib/highlight/highlight-browser")
   return {
     status: "open",
@@ -57,8 +51,6 @@ async function open(envelope: string, key: string): Promise<Decrypted> {
   }
 }
 
-// `remember` keeps a working key in this browser's key ring. The app's own screens do, so an
-// owner who opened the full link once can come back from their lists; a share page never does.
 function useEncryptedPaste(
   envelope: string,
   keyId: string,
@@ -92,7 +84,7 @@ function useEncryptedPaste(
         if (current) void attempt(key, false)
       })
     void load()
-    // Pasting the full link into the address bar of the open page only changes the fragment.
+
     window.addEventListener("hashchange", load)
     return () => {
       current = false
@@ -104,8 +96,6 @@ function useEncryptedPaste(
   return { state, submit }
 }
 
-// Asks for the key when the link came without it. `onKey` receives the pasted link or key and
-// resolves to whether it fits.
 export function KeyForm({
   rejected = false,
   submitLabel,
@@ -185,8 +175,6 @@ function KeyGate({
   )
 }
 
-// The share page of an encrypted paste: the key prompt until a key fits, then the same view as
-// any other share page, coloured in the browser.
 export function EncryptedSharedPaste({
   slug,
   gone = false,
@@ -197,7 +185,7 @@ export function EncryptedSharedPaste({
   after,
 }: {
   slug: string
-  // A burn-after-read reveal just used the paste up.
+
   gone?: boolean
   paste: Omit<SharedPasteViewData, "files" | "encrypted">
   envelope: string
@@ -246,8 +234,6 @@ export function EncryptedSharedPaste({
 
 const EncryptedPasteContext = React.createContext<EncryptedPasteState | null>(null)
 
-// Decrypts once for the app's paste page, whose description and code card sit in different
-// places of a server-rendered layout.
 export function EncryptedPasteProvider({
   envelope,
   keyId,
@@ -273,7 +259,6 @@ export function DecryptedDescription({ className }: { className?: string }) {
   return <p className={className}>{state.description}</p>
 }
 
-// The app page's code card: the decrypted files, or the key prompt in the card's place.
 export function DecryptedFileViewer({
   slug,
   className,

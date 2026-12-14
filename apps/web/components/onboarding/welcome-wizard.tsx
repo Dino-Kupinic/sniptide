@@ -5,9 +5,10 @@ import { Checkbox } from "@sniptide/ui/components/checkbox"
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowLeftIcon, BotIcon, CompassIcon, ServerIcon, Share2Icon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { LifeField } from "@/components/auth/life-field"
 import { track } from "@/lib/analytics"
 import type { ProductEmailOffer } from "@/lib/broadcasts/subscription"
@@ -21,6 +22,7 @@ import {
   type UseCase,
 } from "@/lib/onboarding"
 import { optInToProductEmails, saveSignupSource, saveUseCase } from "@/lib/onboarding-actions"
+
 import { AgentStep } from "./agent-step"
 
 const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }>> = {
@@ -30,12 +32,6 @@ const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }
   exploring: CompassIcon,
 }
 
-// The welcome wizard a new account sees once, between sign-up and the dashboard: where it heard
-// about Sniptide, what it wants to use it for, and an optional agent connection. One question per
-// screen, every step skippable, and each answer saved as soon as it is given, so leaving halfway
-// keeps what was answered. Every step reports viewed, completed or skipped to PostHog, which makes
-// the wizard a funnel of its own. GitHub and Google sign-ups, who never saw the sign-up form, find
-// its unticked product email box under the use case question (`offerProductEmails`).
 export function WelcomeWizard({
   origin,
   initialStep,
@@ -60,7 +56,7 @@ export function WelcomeWizard({
   const [error, setError] = React.useState<string | null>(null)
   const [productEmails, setProductEmails] = React.useState(false)
   const optedIn = React.useRef(false)
-  // The source is stored once. Going back to it shows the answer but can't change it.
+
   const sourceSaved = React.useRef(initialSource !== null || initialStep !== "source")
 
   const index = ONBOARDING_STEPS.indexOf(step)
@@ -71,7 +67,6 @@ export function WelcomeWizard({
     track("onboarding_step_viewed", { step, step_number: stepNumber })
   }, [step, stepNumber])
 
-  // Moving to another step puts focus on its question, so screen readers hear it.
   const firstRender = React.useRef(true)
   React.useEffect(() => {
     if (firstRender.current) {
@@ -109,7 +104,6 @@ export function WelcomeWizard({
   }
 
   async function answerSource(answer: SignupSource | "skipped") {
-    // Back on a saved answer, Continue only moves on, so the step isn't counted twice.
     if (sourceSaved.current) return go("use_case")
     if (!(await save(() => saveSignupSource(answer)))) return
     sourceSaved.current = true
@@ -122,7 +116,6 @@ export function WelcomeWizard({
     go("use_case")
   }
 
-  // A ticked box is saved once, when the account leaves the use case step by any button.
   async function saveOptIn() {
     if (!offerProductEmails || !productEmails || optedIn.current) return true
     if (!(await save(optInToProductEmails))) return false
@@ -133,7 +126,6 @@ export function WelcomeWizard({
   async function answerUseCase(answer: UseCase | "skipped") {
     if (!(await saveOptIn())) return
     if (answer === "skipped") {
-      // Skipping still ends the redirect, which needs the row the source step writes.
       if (!sourceSaved.current && !(await save(() => saveSignupSource("skipped")))) return
       sourceSaved.current = true
       setUseCase(null)
@@ -146,8 +138,6 @@ export function WelcomeWizard({
     go("agent")
   }
 
-  // "Skip setup" in the header leaves from any step. The row is written first, so the dashboard
-  // doesn't send the account straight back.
   async function exit() {
     if (step === "use_case" && !(await saveOptIn())) return
     if (!sourceSaved.current && !(await save(() => saveSignupSource("skipped")))) return
@@ -160,7 +150,6 @@ export function WelcomeWizard({
     track("onboarding_agent_setup_copied", { client: which })
   }
 
-  // The step counts as completed once an agent is connected, not when a command was copied.
   function completeAgentStep(connected: AgentClient | null) {
     track(connected ? "onboarding_step_completed" : "onboarding_step_skipped", {
       step: "agent",
@@ -354,8 +343,6 @@ function StepHeading({
   )
 }
 
-// One question with a list of answers: native radios, so arrow keys move between them and Enter
-// submits. Picking an answer doesn't advance by itself, which keeps arrow keys safe to use.
 function ChoiceStep<Value extends string>({
   headingRef,
   title,
@@ -433,8 +420,6 @@ function ChoiceStep<Value extends string>({
   )
 }
 
-// Back on the left, Skip and Continue on the right. On phones the row becomes a bar fixed to the
-// bottom edge, like the other screens with their own primary action.
 function StepActions({
   pending,
   canContinue,

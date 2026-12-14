@@ -3,8 +3,8 @@ import { i18n } from "@/lib/i18n"
 import { pageMarkdown } from "@/lib/markdown"
 import { source } from "@/lib/source"
 
-// A page as Markdown, for "Copy page" and the "Open in ChatGPT" and "Open in Claude" links. Pages
-// are written in English, so this serves the English page.
+
+
 export const revalidate = false
 
 export async function GET(_request: Request, context: RouteContext<"/llms.mdx/[[...slug]]">) {

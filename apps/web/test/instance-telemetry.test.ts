@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+
 import { getConfig } from "@/lib/config"
 import { bucket, installationId, reportSchema, sendInstanceReport } from "@/lib/instance-telemetry"
 

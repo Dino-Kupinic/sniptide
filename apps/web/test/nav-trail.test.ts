@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { fallbackCrumb } from "@/components/shell/nav-config"
 import {
   advanceTrail,

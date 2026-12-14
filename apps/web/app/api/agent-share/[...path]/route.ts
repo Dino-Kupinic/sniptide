@@ -20,7 +20,6 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
 
   const { path } = await context.params
   const read =
-    // One segment for a generated link, two for a custom link (/@<handle>/<name>).
     path.length >= 1 && path.length <= 2 && path.every(Boolean)
       ? await readSharedPaste(path.join("/"), { visit: false })
       : { status: "missing" as const }
@@ -33,7 +32,6 @@ export async function GET(request: Request, context: { params: Promise<{ path: s
   if (read.status === "ok") {
     body = `# ${read.paste.title}\n\n`
     if (read.paste.encryptionKeyId)
-      // The server holds only ciphertext, and the key in the link's fragment never reaches it.
       body +=
         "This paste is end-to-end encrypted. Open its full link, including the part after #, in a browser to read it.\n"
     else

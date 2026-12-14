@@ -1,10 +1,9 @@
 import { ChevronRightIcon } from "lucide-react"
 import Link from "next/link"
 import type * as React from "react"
+
 import { LanguageIcon } from "@/components/paste/language-icon"
 
-// One row of a phone list of pastes, like an iOS table row: the language logo on a tile, the title
-// with one line of detail below it, an inset divider and a chevron. The whole row opens the paste.
 export function MobileRow({
   href,
   language,
@@ -15,7 +14,7 @@ export function MobileRow({
   href: string
   language: string
   title: string
-  // Marks after the title, such as the dot of a paste that is new to the reader.
+
   badge?: React.ReactNode
   detail: React.ReactNode
 }) {

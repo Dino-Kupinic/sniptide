@@ -8,19 +8,19 @@
   "workspaces": {
     ".": {
       // Node tests for the deploy and release scripts, run by name in CI.
-      "entry": ["scripts/*.{mjs,cjs}"]
+      "entry": ["scripts/*.{mjs,cjs}"],
     },
     "apps/docs": {
       // The Docker image's health probe, copied in by apps/docs/Dockerfile.
       "entry": ["healthcheck.cjs"],
       // The exported @sniptide/ui PostCSS config loads this plugin in each consumer's build.
-      "ignoreDependencies": ["@tailwindcss/postcss"]
+      "ignoreDependencies": ["@tailwindcss/postcss"],
     },
     "apps/admin": {
       // The Docker image's health probe, copied in by apps/admin/Dockerfile.
       "entry": ["healthcheck.cjs", "test/**/*.test.ts"],
       // The exported @sniptide/ui PostCSS config loads this plugin in each consumer's build.
-      "ignoreDependencies": ["@tailwindcss/postcss"]
+      "ignoreDependencies": ["@tailwindcss/postcss"],
     },
     "apps/web": {
       "entry": [
@@ -34,11 +34,11 @@
         // Declares the app's locales to next-intl through module augmentation.
         "i18n/types.ts",
         // React Email previews, opened by `bun run email`.
-        "emails/**/*.tsx"
+        "emails/**/*.tsx",
       ],
       // @tailwindcss/postcss is loaded by @sniptide/ui's PostCSS config; flag-icons 4:3 SVGs are
       // read by path at runtime in lib/flag-svg.ts.
-      "ignoreDependencies": ["@tailwindcss/postcss", "flag-icons"]
+      "ignoreDependencies": ["@tailwindcss/postcss", "flag-icons"],
     },
     "apps/extension": {
       // scripts/build.ts reads the two style sheets by path.
@@ -47,24 +47,24 @@
         "src/popup/main.tsx",
         "src/popup/popup.css",
         "public/fonts.css",
-        "test/**/*.test.ts"
+        "test/**/*.test.ts",
       ],
       // scripts/build.ts copies the font files by path, and popup.css imports Tailwind through
       // the @sniptide/ui theme.
       "ignoreDependencies": [
         "@fontsource-variable/archivo",
         "@fontsource-variable/inter",
-        "tailwindcss"
-      ]
+        "tailwindcss",
+      ],
     },
     "apps/vscode": {
-      "entry": ["src/extension.ts", "test/**/*.test.ts"]
+      "entry": ["src/extension.ts", "test/**/*.test.ts"],
     },
     "packages/cli": {
-      "entry": ["test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"],
     },
     "packages/mcp": {
-      "entry": ["test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"],
     },
     // Raycast installs with npm outside the Bun workspaces. Its manifest lists a command per file
     // in src.
@@ -73,11 +73,11 @@
       // @raycast/api brings React and the `ray` command, and `ray lint` runs ESLint and Prettier.
       // The compiler alias supplies `tsc`; CI analyzes dependencies before the npm install.
       "ignoreDependencies": ["react", "prettier", "@typescript/native"],
-      "ignoreBinaries": ["ray", "eslint", "prettier"]
+      "ignoreBinaries": ["ray", "eslint", "prettier"],
     },
     "packages/ui": {
       // shadcn generates components on demand; postcss-load-config appears only in a JSDoc type.
-      "ignoreDependencies": ["shadcn", "postcss-load-config"]
-    }
-  }
+      "ignoreDependencies": ["shadcn", "postcss-load-config"],
+    },
+  },
 }

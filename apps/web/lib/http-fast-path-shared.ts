@@ -48,14 +48,11 @@ export function apiCaptureStorage() {
   return globals.__sniptideApiCapture
 }
 
-// Called by app/[slug]/page.tsx and app/[slug]/embed/page.tsx after verifying the paste is
-// anonymous, public/unlisted, non-burn, non-password, non-encrypted, and syntax-highlighted.
 export function markShareResponseCacheable(meta: ShareCacheMeta) {
   const slot = shareCaptureStorage().getStore()
   if (slot) slot.meta = meta
 }
 
-// Called by /api/v1 GET handlers after authorizing and producing a clean 200 payload.
 export function markApiResponseCacheable(meta: ApiCacheMeta) {
   const slot = apiCaptureStorage().getStore()
   if (slot) slot.meta = meta

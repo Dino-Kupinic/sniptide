@@ -1,12 +1,10 @@
 import "server-only"
 
 import { z } from "zod"
-import { getConfig } from "@/lib/config"
-import type { ExportDestination, ExportPaste, Failure, IntegrationProvider } from "./types"
 
-// Linear: attaching a paste to an issue. The paste shows in the issue's attachments with its
-// title and language, and attaching the same paste twice updates the one attachment, because
-// Linear keys attachments by URL within an issue.
+import { getConfig } from "@/lib/config"
+
+import type { ExportDestination, ExportPaste, Failure, IntegrationProvider } from "./types"
 
 const API = "https://api.linear.app/graphql"
 const ISSUE_COUNT = 100
@@ -73,7 +71,6 @@ async function query(
   if (!answer.success) return UNAVAILABLE
   const error = answer.data.errors?.[0]
   if (error) {
-    // Linear names the kind both ways, such as type "invalid input" and code "INVALID_INPUT".
     const code = `${error.extensions?.code ?? ""} ${error.extensions?.type ?? ""}`
       .toLowerCase()
       .replaceAll("_", " ")
@@ -85,8 +82,6 @@ async function query(
   return { ok: true, data: answer.data.data }
 }
 
-// The open issues the user is assigned to or created, most recently updated first, which covers
-// the issue a paste usually belongs to without paging through the whole workspace.
 const ISSUES = `query SniptideIssues($first: Int!) {
   issues(
     first: $first
@@ -118,8 +113,6 @@ async function destinations(
   }
 }
 
-// The attachment Linear shows. A link-only paste gets a generic title, because its own title may
-// be as private as its content.
 export function linearAttachment(issueId: string, paste: ExportPaste) {
   return {
     issueId,
@@ -140,7 +133,7 @@ export const linear: IntegrationProvider = {
   oauth: {
     authorizeUrl: "https://linear.app/oauth/authorize",
     tokenUrl: "https://api.linear.app/oauth/token",
-    // read lists the user's issues. issues:create covers creating attachments on them.
+
     scopes: ["read", "issues:create"],
     scopeSeparator: ",",
     credentials: () => getConfig().linear ?? null,

@@ -1,33 +1,14 @@
-// Debounced, serialized auto-save with retry. It knows nothing about React, the DOM or what is
-// being saved, so the timing rules can be tested with a fake clock.
-//
-// The rules:
-// - Edits wait for a quiet moment (`delayMs`), but never longer than `maxWaitMs` since the first
-//   unsaved edit, so a long burst of typing still reaches the server.
-// - One save runs at a time. Edits made while it runs are saved right after it, in one more save.
-// - A save that throws (offline, server down) is retried with backoff until it works.
-// - A save the server refuses is not retried; the next edit tries again.
-// - A conflict stops saving until the caller settles it with `resolveConflict` or `rebase`.
-
 export type AutosaveState =
-  // Nothing has changed since the editor opened.
   | { kind: "idle" }
-  // Changes are waiting for the debounce.
   | { kind: "dirty" }
-  // Changes that can't be saved yet (say, an empty title). `reason` tells the person why.
   | { kind: "blocked"; reason: string }
   | { kind: "saving" }
   | { kind: "saved"; at: number }
-  // The save threw; trying again. `offline` is the browser's own opinion of the connection.
   | { kind: "retrying"; attempt: number; offline: boolean }
-  // The server refused the save for a reason the person can act on.
   | { kind: "error"; message: string }
-  // The server has a newer version than the one these edits started from.
   | { kind: "conflict" }
 
 export type SaveOutcome<T> =
-  // `saved` is the value to treat as clean when the server normalised the edit (an expiry that was
-  // applied, a password that was hashed). Defaults to what was sent.
   { ok: true; saved?: T } | { ok: false; error: string } | { ok: false; conflict: true }
 
 export interface Timers {
@@ -41,20 +22,18 @@ const realTimers: Timers = {
 }
 
 export interface AutosaverOptions<T> {
-  // The value as stored on the server right now.
   initial: T
   save(value: T): Promise<SaveOutcome<T>>
-  // Returns why the value can't be saved yet, or null when it can.
+
   validate?(value: T): string | null
   onState(state: AutosaveState): void
   delayMs?: number
   maxWaitMs?: number
-  // Wait before retry 1, 2, 3…; the last one repeats.
+
   retryDelaysMs?: number[]
-  // Only track whether there are unsaved changes; never save on its own. For a paste that doesn't
-  // exist yet, where creating it is the person's decision.
+
   manual?: boolean
-  // Whether the browser thinks it is offline, for the "retrying" state.
+
   isOffline?(): boolean
   now?(): number
   timers?: Timers
@@ -96,12 +75,10 @@ export class Autosaver<T> {
     return this.lastState
   }
 
-  // Whether the latest edit has reached the server.
   hasUnsavedChanges() {
     return this.currentKey !== this.savedKey
   }
 
-  // Call with the whole value every time it may have changed.
   update(value: T) {
     if (this.disposed) return
     this.current = value
@@ -109,7 +86,7 @@ export class Autosaver<T> {
 
     if (!this.hasUnsavedChanges()) {
       this.cancelTimers()
-      // Edits that came back to what the server has need no save.
+
       if (this.lastState.kind !== "saving" && this.lastState.kind !== "conflict") {
         this.set(
           this.lastSavedAt === null ? { kind: "idle" } : { kind: "saved", at: this.lastSavedAt },
@@ -117,7 +94,7 @@ export class Autosaver<T> {
       }
       return
     }
-    // A conflict waits for the person; keep the latest edits so resolving it saves them.
+
     if (this.conflicted) return
 
     if (this.options.manual) {
@@ -134,14 +111,11 @@ export class Autosaver<T> {
       return
     }
 
-    // While a save runs the result decides what comes next.
     if (this.inflight) return
     this.set({ kind: "dirty" })
     this.schedule()
   }
 
-  // Saves now if there is anything to save, and resolves once the server has it (true) or the
-  // edits can't be saved right now (false).
   async flush() {
     if (this.disposed) return true
     if (this.options.manual) return !this.hasUnsavedChanges()
@@ -160,14 +134,11 @@ export class Autosaver<T> {
     return !this.hasUnsavedChanges()
   }
 
-  // The person chose to keep their edits over what the server has: the caller has pointed the
-  // save at the newer version, so save again.
   resolveConflict() {
     this.conflicted = false
     this.update(this.current)
   }
 
-  // The person chose the server's version (or loaded it): treat `value` as stored and clean.
   rebase(value: T) {
     this.cancelTimers()
     this.conflicted = false
@@ -179,7 +150,6 @@ export class Autosaver<T> {
     this.set({ kind: "idle" })
   }
 
-  // Another tab saved. Stop saving over it until the person decides.
   markConflict() {
     if (this.disposed || this.conflicted) return
     this.conflicted = true
@@ -187,7 +157,6 @@ export class Autosaver<T> {
     this.set({ kind: "conflict" })
   }
 
-  // Tries again now, e.g. when the browser comes back online.
   retryNow() {
     if (this.disposed || this.conflicted || !this.hasUnsavedChanges() || this.inflight) return
     this.cancelTimers()
@@ -225,7 +194,7 @@ export class Autosaver<T> {
       this.debounceTimer = null
       void this.run()
     }, this.delayMs)
-    // The first unsaved edit starts the clock; later edits don't push it back.
+
     if (this.maxWaitTimer === null) {
       this.maxWaitTimer = this.timers.set(() => {
         this.maxWaitTimer = null
@@ -277,7 +246,6 @@ export class Autosaver<T> {
             ? sentKey
             : JSON.stringify(outcome.saved)
         if (this.hasUnsavedChanges()) {
-          // More edits arrived while saving: save them next, after the usual quiet moment.
           const next = this.options.validate?.(this.current) ?? null
           if (next) this.set({ kind: "blocked", reason: next })
           else {

@@ -3,10 +3,6 @@ import { CodeBlockTabs as BaseCodeBlockTabs } from "fumadocs-ui/components/codeb
 import { Tab as BaseTab, Tabs as BaseTabs } from "fumadocs-ui/components/tabs"
 import type { ComponentProps } from "react"
 
-// Fumadocs' tabs with the app's look: a hairline panel whose tab row sits on the fill, and the
-// active tab raised onto the page colour with a hairline, as in packages/ui tabs. The row and the
-// code blocks inside a panel are styled in app/global.css under .docs-tabs. Class names are passed
-// as strings because these render on the server and Fumadocs' tabs are client components.
 type TabsProps = Omit<ComponentProps<typeof BaseTabs>, "className"> & { className?: string }
 type TabProps = Omit<ComponentProps<typeof BaseTab>, "className"> & { className?: string }
 
@@ -26,8 +22,6 @@ type CodeBlockTabsProps = Omit<ComponentProps<typeof BaseCodeBlockTabs>, "classN
   className?: string
 }
 
-// Package-manager tabs (from an ```npm block) and other code groups share the tab look above, with
-// the code running edge to edge below the row.
 export function CodeBlockTabs({ className, ...props }: CodeBlockTabsProps) {
   return (
     <BaseCodeBlockTabs

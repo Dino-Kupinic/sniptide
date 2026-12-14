@@ -1,7 +1,9 @@
 "use client"
 
 import { useTranslations } from "next-intl"
+
 import { ListHeader } from "@/components/lists/toolbar"
+
 import { SecretEditor } from "./secret-editor"
 
 export function NewSecretGroup() {

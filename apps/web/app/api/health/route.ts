@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
-// For Coolify's health check: the server is up and the database answers.
 export async function GET() {
   try {
     await getDb().execute(sql`select 1`)

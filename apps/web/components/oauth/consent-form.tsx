@@ -2,9 +2,6 @@
 
 import * as React from "react"
 
-// The consent form posts with fetch and then leaves for the client's redirect URI itself: the
-// app's CSP (form-action 'self') stops a submitted form from following a redirect to another
-// origin or to an app's own scheme such as cursor://, but not a script navigation.
 export function ConsentForm({
   children,
   className,

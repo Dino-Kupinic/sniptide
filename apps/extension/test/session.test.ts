@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test"
+
 import { fakeInstance, INSTANCE, REDIRECT } from "@workspace/oauth-client/testing"
+
 import { createSessions, type Session, SignedOutError } from "../src/lib/session"
 
 function setup() {

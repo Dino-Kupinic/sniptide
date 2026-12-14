@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { AuthScreen } from "@/components/auth/auth-screen"
 import { ForgotPasswordForm, ResetUnavailable } from "@/components/auth/forgot-password-form"
 import { LegalNotice } from "@/components/auth/legal-notice"

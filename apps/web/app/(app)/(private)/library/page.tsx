@@ -1,5 +1,6 @@
-import { cookies } from "next/headers"
 import { getTranslations } from "next-intl/server"
+import { cookies } from "next/headers"
+
 import { orderCollections } from "@/components/collections/order"
 import { LibraryView } from "@/components/library/library-view"
 import { parseSidebarState, SIDEBAR_COOKIE } from "@/components/shell/sidebar-state"
@@ -12,7 +13,6 @@ export async function generateMetadata() {
   return { title: `${t("library")} · Sniptide` }
 }
 
-// The Library tab on phones. Collections follow the sidebar's order, like the Collections page.
 export default async function Page() {
   const [counts, trash, collections, cookieStore] = await Promise.all([
     navCounts(),

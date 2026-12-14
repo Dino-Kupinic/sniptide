@@ -4,6 +4,7 @@ import type { Database } from "@workspace/db"
 import { allowedParent } from "@workspace/db/moderation"
 import { pasteFile } from "@workspace/db/schema"
 import { and, eq, inArray, sql } from "drizzle-orm"
+
 import type { InsertedFile } from "./insert"
 
 type PasteTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
@@ -98,8 +99,6 @@ async function applyFileUpdates(tx: PasteTransaction, pasteId: string, updates: 
     WHERE f.id = v.id AND f.paste_id = ${pasteId}`)
 }
 
-// Diffs existing paste_file rows in place when `before` is provided so unchanged files do zero
-// writes and modified files execute in-place UPDATEs (avoiding file_usage_write churn and dead tuples).
 export async function replacePasteFiles(
   tx: PasteTransaction,
   pasteId: string,

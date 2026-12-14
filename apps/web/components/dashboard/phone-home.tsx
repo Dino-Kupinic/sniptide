@@ -2,12 +2,11 @@
 
 import { cn } from "@sniptide/ui/lib/utils"
 import { DownloadIcon, PlusIcon } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
+
 import { useCommandMenu } from "@/components/command-menu/command-menu"
 
-// New paste and Import gist as two tiles above the widgets on phones, in place of the header's
-// buttons.
 export function PhoneHomeTiles() {
   const t = useTranslations("Workspace")
   const { importGist } = useCommandMenu()

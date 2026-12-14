@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   default as DetailPage,
   generateMetadata as detailMetadata,
@@ -9,15 +10,11 @@ import {
 } from "@/app/(app)/(private)/pastes/[slug]/edit/page"
 import NewPage from "@/app/(app)/new/page"
 import { GET as raw } from "@/app/[slug]/raw/route"
-import { hasDatabase, marker, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The pages and routes themselves. A redirect or a streamed page can carry a paste's content
-// even when it looks denied, so these look at everything a request would send: the rendered
-// tree, the metadata, and response bodies.
+import { hasDatabase, marker, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
-// Whether the paste's body or title appears anywhere in `value`, rendered trees included.
 function leaks(value: unknown, slug: string, seen = new WeakSet<object>()): boolean {
   if (typeof value === "string")
     return value.includes(marker(slug)) || value.includes(`title-of-${slug}`)
@@ -31,7 +28,7 @@ async function denied(promise: Promise<unknown>) {
     () => null,
     (caught: unknown) => caught,
   )
-  // notFound() throws an error whose digest names the 404.
+
   expect((error as { digest?: string } | null)?.digest).toContain("404")
 }
 

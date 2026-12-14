@@ -1,15 +1,15 @@
 import "server-only"
 
 import { cookies } from "next/headers"
+
 import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { getRequestOrigin } from "@/lib/site"
+
 import { finishAuthorization, STATE_COOKIE } from "./oauth"
 import { getProvider } from "./providers"
 import { saveConnection } from "./store"
 
-// Where a provider sends the browser after the user approved or refused a connection. It always
-// ends on the Integrations settings, with ?integration=<reason> when nothing was connected.
 export async function handleCallback(providerId: string, request: Request): Promise<Response> {
   const origin = getConfig().appUrl ?? (await getRequestOrigin()).origin
   const jar = await cookies()

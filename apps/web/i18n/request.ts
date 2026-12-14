@@ -1,5 +1,6 @@
-import { cookies, headers } from "next/headers"
 import { getRequestConfig } from "next-intl/server"
+import { cookies, headers } from "next/headers"
+
 import { localeCookie, resolveLocale } from "@/lib/i18n/config"
 import { loadMessages } from "@/lib/i18n/messages"
 

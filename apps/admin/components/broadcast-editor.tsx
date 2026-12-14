@@ -26,6 +26,7 @@ import {
   useState,
   useTransition,
 } from "react"
+
 import { BackLink } from "@/components/back-link"
 import { PageHeader } from "@/components/page-header"
 import {
@@ -75,19 +76,16 @@ const UPLOAD_ERRORS: Record<UploadFailure, string> = {
   failed: "Couldn't upload the image. Check your connection and try again.",
 }
 
-// The cover screenshot sits in a column next to the cover text, which needs this much width.
 const COVER_MIN_WIDTH = 700
 
 function uploadMessage(error: unknown) {
   return UPLOAD_ERRORS[error instanceof UploadError ? error.code : "failed"]
 }
 
-// Files from a drop or a paste, keeping only images.
 function imageFiles(list: FileList | null | undefined) {
   return Array.from(list ?? []).filter(isImageFile)
 }
 
-// One labeled control with an optional hint under it.
 function Field({
   id,
   label,
@@ -112,7 +110,6 @@ function Field({
   )
 }
 
-// Saving waits for a pause in typing so a draft is written about once per thought.
 const SAVE_DELAY = 600
 
 export function BroadcastEditor({
@@ -179,9 +176,6 @@ export function BroadcastEditor({
     update({ details: { ...latest.current.details, ...patch } })
   }
 
-  // Each image gets its own paragraph at the cursor, first as a placeholder that names the file,
-  // then as Markdown with the public address once the upload finishes. The name is selected
-  // afterwards, so typing a description replaces it as the alt text.
   async function addImages(files: File[]) {
     if (readOnly || files.length === 0) return
     const area = bodyRef.current
@@ -209,7 +203,7 @@ export function BroadcastEditor({
           const markdown = `![${alt}](${image.url})`
           const body = latest.current.body
           const start = body.indexOf(placeholder)
-          // The writer deleted the placeholder while it uploaded, so the image isn't wanted.
+
           if (start === -1) return
           update({ body: body.replace(placeholder, markdown) })
           if (pending.length === 1 && area) {
@@ -266,15 +260,13 @@ export function BroadcastEditor({
     const files = imageFiles(event.dataTransfer.files)
     if (files.length === 0) return
     event.preventDefault()
-    // Puts the cursor where the file was dropped, in browsers that can tell.
+
     const area = event.currentTarget
     area.focus()
     const position = (
       document as Document & { caretPositionFromPoint?: (x: number, y: number) => unknown }
     ).caretPositionFromPoint?.(event.clientX, event.clientY) as
-      | { offsetNode: Node; offset: number }
-      | null
-      | undefined
+      { offsetNode: Node; offset: number } | null | undefined
     if (position?.offsetNode === area) area.setSelectionRange(position.offset, position.offset)
     void addImages(files)
   }
@@ -283,7 +275,6 @@ export function BroadcastEditor({
     return ERRORS[code]
   }
 
-  // Sends read the stored draft, so a pending edit is written first.
   async function flush() {
     if (!dirty.current) return true
     const result = await saveBroadcastDraft(id, latest.current).catch(() => null)

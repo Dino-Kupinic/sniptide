@@ -1,4 +1,5 @@
 import path from "node:path"
+
 import { migrateDb } from "@workspace/db/migrate"
 import {
   abuseReport,
@@ -20,6 +21,7 @@ import {
   user,
 } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { resetMeter } from "@/lib/api/meter"
 import { getDb } from "@/lib/db"
 import { flushAccountReads } from "@/lib/instance-activity"
@@ -29,14 +31,9 @@ import { clearPasteReadCache } from "@/lib/pastes/read-cache"
 import type { Visibility } from "@/lib/pastes/types"
 import { unlockCookieName, unlockToken } from "@/lib/pastes/unlock"
 import { resetRateLimitCache } from "@/lib/rate-limit"
+
 import { validateTestDatabaseUrl } from "./database-url"
 import { request } from "./request"
-
-// Tests run the store against a real Postgres (TEST_DATABASE_URL), because the rules they check
-// live in SQL: who can read a row, and which of several concurrent readers gets it. Only the
-// session and the request cookies are faked. Start a database with `docker compose up -d db`,
-// create a `sniptide_test` database in it, then
-//   TEST_DATABASE_URL=postgres://sniptide:sniptide@localhost:5432/sniptide_test bun run test
 
 export const testDatabaseUrl = process.env.TEST_DATABASE_URL
   ? validateTestDatabaseUrl(process.env.TEST_DATABASE_URL)
@@ -59,7 +56,7 @@ export async function migrate() {
 
 export async function resetDatabase() {
   if (!testDatabaseUrl) throw new Error("TEST_DATABASE_URL is required for database cleanup.")
-  // Everything else cascades from the accounts.
+
   await getDb().delete(abuseReviewEvent)
   await getDb().delete(abuseReport)
   await getDb().delete(moderationEvent)
@@ -79,11 +76,11 @@ export async function resetDatabase() {
       observedSinceDay: Math.floor(Date.now() / 86400000),
     })
   await getDb().delete(user)
-  // Product updates outlive the account that wrote them.
+
   await getDb().delete(broadcast)
   await getDb().delete(rateLimit)
   await getDb().delete(authRateLimit)
-  // The rollup state and salts belong to no account. With no state every day is read from the hits.
+
   await getDb().delete(analyticsRollup)
   await getDb().delete(analyticsSalt)
   resetMeter()

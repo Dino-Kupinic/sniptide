@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto"
+
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("public paste links serve crawler metadata and an uncached code image", async ({

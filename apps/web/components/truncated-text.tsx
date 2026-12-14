@@ -4,8 +4,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@sniptide/ui/components
 import { cn } from "@sniptide/ui/lib/utils"
 import * as React from "react"
 
-// One line of text cut off with an ellipsis. Hovering shows the whole text in a tooltip, but only
-// while it is actually cut off, so short titles don't repeat themselves.
 export function TruncatedText({ children, className }: { children: string; className?: string }) {
   const ref = React.useRef<HTMLSpanElement>(null)
   const [truncated, setTruncated] = React.useState(false)

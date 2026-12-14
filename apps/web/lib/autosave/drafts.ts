@@ -1,11 +1,6 @@
-// Local backup of what someone is typing, so closing the tab or losing the network doesn't lose
-// it. A draft is removed as soon as the server has the same content. Drafts live in IndexedDB on
-// this device only; secrets such as paste passwords never go into one.
-
 export interface Draft<T> {
-  // What the draft was based on: the server version it started from, or null for a new paste.
   baseVersion: number | null
-  // When it was last written (epoch ms).
+
   savedAt: number
   value: T
 }
@@ -60,7 +55,6 @@ function run<R>(
   )
 }
 
-// Every call fails soft: private windows and blocked storage just mean there is no backup.
 export const indexedDbDrafts: DraftStore = {
   async get<T>(key: string) {
     if (typeof indexedDB === "undefined") return null
@@ -83,9 +77,7 @@ export const indexedDbDrafts: DraftStore = {
     if (typeof indexedDB === "undefined") return
     try {
       await run("readwrite", (store) => store.delete(key))
-    } catch {
-      // Same as above: a stale draft is offered again next time, which is harmless.
-    }
+    } catch {}
   },
 }
 
@@ -105,7 +97,6 @@ export function memoryDrafts(): DraftStore {
   }
 }
 
-// One draft per account and paste, so two accounts on the same browser never see each other's.
 export function draftKey(scope: string, editing: string | undefined) {
   return `paste:${scope}:${editing ?? "new"}`
 }

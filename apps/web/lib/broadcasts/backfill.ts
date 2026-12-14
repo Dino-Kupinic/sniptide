@@ -1,8 +1,3 @@
-// Puts every subscribed account into the Resend segment, for subscriptions recorded before the app
-// kept Resend in step on its own or whose sync failed. apps/web/scripts/resend-backfill.ts runs it.
-// It shares syncContact with the app, so it never re-subscribes an address that unsubscribed
-// through Resend's link and never overwrites topics a known contact chose there. Running it again
-// only repeats reads.
 import type { Database } from "@workspace/db"
 import { broadcastSubscription, user } from "@workspace/db/schema"
 import { type ContactSync, type ResendClient, syncContact } from "@workspace/email/resend"
@@ -47,7 +42,6 @@ export async function backfillSegment({
   report.subscriptions = rows.length
 
   for (const row of rows) {
-    // An address waiting for verification goes to Resend when it is verified.
     if (!row.emailVerified) {
       report.unverified++
       continue
@@ -62,11 +56,8 @@ export async function backfillSegment({
       report[outcome]++
       if (dryRun) continue
       if (outcome === "unsubscribed") {
-        // The person unsubscribed through Resend's link, which the app never heard about.
         await db.delete(broadcastSubscription).where(eq(broadcastSubscription.userId, row.userId))
       } else {
-        // The account's current address is the one in Resend now, even after a failed email
-        // change sync.
         await db
           .update(broadcastSubscription)
           .set({ email: row.email, syncedAt: new Date() })

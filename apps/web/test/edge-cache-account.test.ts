@@ -1,7 +1,10 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
+
 import { beforeAccountDelete } from "@/lib/account-deletion"
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip

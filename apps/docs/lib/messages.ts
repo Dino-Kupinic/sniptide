@@ -1,8 +1,5 @@
 import type { Locale } from "./i18n"
 
-// The docs' own interface text: the header, the footer and the feedback question. Fumadocs' text
-// (search, table of contents, pagination) is in lib/i18n-ui.ts. Page content is translated in
-// content/docs as index.de.mdx and so on.
 const en = {
   docs: "Docs",
   home: "Sniptide docs, home",

@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import { readdir } from "node:fs/promises"
 import path from "node:path"
+
 import { type MessageFormatElement, parse, TYPE } from "@formatjs/icu-messageformat-parser"
 import { createTranslator, type TranslationValues } from "next-intl"
+
 import { POST as changeLocale } from "@/app/api/locale/route"
 import { POST as revealSharedSecrets } from "@/app/secret-share/[token]/reveal/route"
 import { POST as manageSecrets } from "@/app/secrets/manage/route"
@@ -12,6 +14,7 @@ import { localeCookie, locales, resolveLocale } from "@/lib/i18n/config"
 import { loadMessages, pickKeys, pickMessages } from "@/lib/i18n/messages"
 import { describeNotification } from "@/lib/notifications/describe"
 import { HOUR } from "@/lib/time"
+
 import { request } from "./request"
 
 describe("locale selection", () => {
@@ -174,7 +177,6 @@ test("all five catalogs have the same messages and valid ICU arguments", async (
   }
 })
 
-// Keys the code assembles while it runs, so no source file spells them out.
 const ASSEMBLED_KEYS = [/^Workspace\.template_/, /^Copyright\.notice\d+$/]
 
 test("every message is used by the app", async () => {
@@ -190,7 +192,7 @@ test("every message is used by the app", async () => {
     for (const [key, message] of Object.entries(messages)) {
       if (words.has(key.split(".").at(-1) ?? "")) continue
       if (ASSEMBLED_KEYS.some((pattern) => pattern.test(key))) continue
-      // translateActionError finds an error's key by the English sentence the server returned.
+
       if (key.startsWith("Errors.") && code.includes(message)) continue
       unused.push(`${file}: ${key}`)
     }

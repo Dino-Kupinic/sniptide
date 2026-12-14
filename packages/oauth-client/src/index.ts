@@ -1,9 +1,3 @@
-// The OAuth 2.1 authorization code flow with PKCE against a Sniptide instance, shared by the
-// browser extension and the VS Code extension. Each is a public client: it registers itself
-// (RFC 7591), sends the reader to the consent screen and trades the returned code for an hourly
-// access token and a rotating refresh token. Nothing here touches a browser or an editor API, so
-// the flow runs under test with a stub fetch.
-
 const SCOPE = "read write"
 
 export interface Endpoints {
@@ -16,7 +10,7 @@ export interface Endpoints {
 export interface TokenSet {
   accessToken: string
   refreshToken: string
-  // When the access token stops working, in epoch milliseconds.
+
   expiresAt: number
   scopes: string[]
 }
@@ -33,8 +27,6 @@ export class OAuthError extends Error {
 
 type Fetch = typeof fetch
 
-// The origin of a Sniptide instance from what a reader typed, such as "paste.example.com" or a
-// full URL. HTTPS is required anywhere but this machine, as the SDK and the server require.
 export function instanceOrigin(value: string): string {
   const text = value.trim()
   if (!text)
@@ -96,8 +88,6 @@ async function send(fetcher: Fetch, url: string, init?: RequestInit) {
   return body
 }
 
-// Reads the instance's authorization server metadata (RFC 8414). Every endpoint must sit on the
-// instance itself, so a tampered document can't send the code or the tokens somewhere else.
 export async function discover(fetcher: Fetch, instance: string): Promise<Endpoints> {
   let metadata: Record<string, unknown>
   try {
@@ -123,7 +113,6 @@ export async function discover(fetcher: Fetch, instance: string): Promise<Endpoi
   return { authorization, token, registration, revocation: endpoint("revocation_endpoint") }
 }
 
-// `name` is what the consent screen and the connection list in Settings call the client.
 export async function registerClient(
   fetcher: Fetch,
   endpoints: Endpoints,
@@ -162,8 +151,6 @@ export function authorizationUrl(
   return url.href
 }
 
-// The authorization code from the redirect back to the extension. The state proves the redirect
-// answers this sign-in, and `iss` names the instance that sent it (RFC 9207).
 export function readCallback(callbackUrl: string, expected: { state: string; instance: string }) {
   const params = new URL(callbackUrl).searchParams
   if (params.get("state") !== expected.state)
@@ -217,8 +204,6 @@ export async function exchangeCode(
   )
 }
 
-// Renews the access token. The refresh token changes on every use, so the caller must store the
-// returned set before it makes another request.
 export async function refreshTokens(
   fetcher: Fetch,
   endpoints: Endpoints,
@@ -235,8 +220,6 @@ export async function refreshTokens(
   )
 }
 
-// Ends the connection on the server. Failing to reach it must not keep the reader signed in, so
-// errors are swallowed and the caller clears its stored tokens either way.
 export async function revoke(
   fetcher: Fetch,
   endpoints: Endpoints,

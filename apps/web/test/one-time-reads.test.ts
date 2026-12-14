@@ -1,12 +1,15 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { notification } from "@workspace/db/schema"
 import { and, eq } from "drizzle-orm"
+
 import SharePage from "@/app/[slug]/page"
 import { GET as raw } from "@/app/[slug]/raw/route"
 import { POST as revealRoute } from "@/app/[slug]/reveal/route"
 import { getDb } from "@/lib/db"
 import { readSharedPaste, restorePaste, revealSharedPaste, trashPaste } from "@/lib/pastes/store"
 import { drainVisits } from "@/lib/pastes/visits"
+
 import {
   hasDatabase,
   marker,
@@ -19,17 +22,11 @@ import {
   viewDayTotal,
 } from "./harness"
 
-// A burn-after-read paste is handed to exactly one reader, whichever way they ask and however many
-// ask at once, and only when they ask for it: opening the share page alone, as link previews do,
-// never uses it up. Its owner gets the same sealed page and their reveal burns it too. "Allow raw
-// access" holds for everyone but the owner.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) }) as never
 const rawRequest = (slug: string) => raw(new Request(`http://x/${slug}/raw`), params(slug))
 
-// Whether the paste's body appears anywhere in a rendered tree.
 function renders(value: unknown, slug: string, seen = new WeakSet<object>()): boolean {
   if (typeof value === "string") return value.includes(marker(slug))
   if (typeof value !== "object" || value === null || seen.has(value)) return false
@@ -216,7 +213,7 @@ describeDb("one-time reads", () => {
     expect(body).toMatchObject({
       ok: true,
       title: "title-of-burnts",
-      // The share page draws the author's picture, or the default picture coloured by their id.
+
       author: { id: "owner", username: "owner", image: null },
       views: 1,
       burned: true,
@@ -233,7 +230,6 @@ describeDb("one-time reads", () => {
       expect(await response.text()).not.toContain(marker("burnraw"))
     }
 
-    // Asking for it raw did not use it up.
     expect((await pasteRow("burnraw"))?.deletedAt).toBeNull()
     signInAs(null)
     expect(await reveal("burnraw")).toBe("content")
@@ -252,7 +248,7 @@ describeDb("one-time reads", () => {
       burnAfterRead: false,
       visibility: "private",
     })
-    // The link stays closed to everyone but the owner, so the one read holds.
+
     signInAs("other")
     expect(await reveal("burn")).toBe("404")
     expect(await page("burn")).toBe("404")
@@ -274,7 +270,6 @@ describeDb("one-time reads", () => {
   })
 
   test("simultaneous ordinary views are counted when the durable queue drains", async () => {
-    // Views come from browsers; a request with no user agent isn't counted.
     request.headers = new Headers({ "user-agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0" })
     await Promise.all(Array.from({ length: 8 }, () => page("plain")))
 

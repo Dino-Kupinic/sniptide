@@ -1,8 +1,3 @@
-// A small client for the parts of the Resend API that product update emails use: contacts in one
-// segment and their topics, broadcasts to that segment, and single test emails. The app uses the contact calls to
-// keep subscribers in step, and the admin app uses the broadcast calls to send. Plain fetch keeps
-// the SDK out of self-hosted builds, which never call it.
-
 const API = "https://api.resend.com"
 
 export class ResendError extends Error {
@@ -15,31 +10,28 @@ export class ResendError extends Error {
   }
 }
 
-// A contact as Resend reports it. Addresses compare in lowercase, as Resend stores them.
 export interface ResendContact {
   email: string
   unsubscribed: boolean
 }
 
 export interface ResendClient {
-  // Subscribes an address to broadcasts and puts it in the segment, creating the contact when
-  // Resend doesn't know it yet.
   subscribe(email: string): Promise<void>
-  // Marks the contact unsubscribed from every broadcast. Unknown addresses are left alone.
+
   unsubscribe(email: string): Promise<void>
-  // Deletes the contact, for a deleted account or an address that is no longer the account's.
+
   remove(email: string): Promise<void>
-  // Opts the contact in to or out of each topic, which decides the kinds of email it gets.
+
   setTopics(email: string, topics: { id: string; subscribed: boolean }[]): Promise<void>
-  // The contact for an address, or null when Resend doesn't know it.
+
   getContact(email: string): Promise<ResendContact | null>
-  // Creates a subscribed contact in the segment with its topics in one request.
+
   createContact(email: string, topics?: { id: string; subscribed: boolean }[]): Promise<void>
-  // Adds a known contact to the segment.
+
   addToSegment(email: string): Promise<void>
-  // Whether a known contact is in the segment.
+
   inSegment(email: string): Promise<boolean>
-  // Whether the segment holds at least one contact. A broadcast to an empty segment fails.
+
   segmentHasContacts(): Promise<boolean>
   createBroadcast(input: {
     name: string
@@ -47,7 +39,7 @@ export interface ResendClient {
     subject: string
     html: string
     text: string
-    // Sends only to contacts in the segment that opted in to this topic.
+
     topicId?: string
   }): Promise<string>
   sendBroadcast(id: string, scheduledAt?: string): Promise<void>
@@ -57,7 +49,7 @@ export interface ResendClient {
     subject: string
     html: string
     text: string
-    // Resend sends one email per key within 24 hours, so a retried send doesn't repeat it.
+
     idempotencyKey?: string
   }): Promise<void>
 }
@@ -189,11 +181,6 @@ export function createResendClient(
 
 export type ContactSync = "created" | "added" | "present" | "unsubscribed"
 
-// Puts a subscribed account's address in the segment without undoing a choice the person made at
-// Resend. A new contact is created in the segment with the account's topics. A known contact joins
-// the segment and keeps the topics it has, because Resend's preference page may have changed them.
-// A contact that unsubscribed through Resend's unsubscribe link stays unsubscribed. Running it
-// twice changes nothing the second time. A dry run only reads, and reports what it would do.
 export async function syncContact(
   resend: ResendClient,
   email: string,
@@ -211,9 +198,6 @@ export async function syncContact(
   return "added"
 }
 
-// A fetch that keeps to Resend's rate limit for long runs such as a backfill: requests start at
-// least `intervalMs` apart (Resend allows about two a second by default), and a 429 waits for
-// Retry-After, or an exponential backoff, before trying again.
 export function pacedFetch(
   fetcher: typeof fetch = fetch,
   {

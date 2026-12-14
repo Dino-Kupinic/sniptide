@@ -40,6 +40,7 @@ export function useSecretValues() {
     document.addEventListener("visibilitychange", hide)
     return () => {
       mounted.current = false
+      // oxlint-disable-next-line react-hooks/exhaustive-deps -- monotonic counter ref, not a DOM node.
       generation.current++
       window.removeEventListener("blur", hide)
       document.removeEventListener("visibilitychange", hide)

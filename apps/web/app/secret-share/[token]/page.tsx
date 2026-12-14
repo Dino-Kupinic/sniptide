@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getMessages, getTranslations } from "next-intl/server"
+
 import { PublicHeader } from "@/components/public-header"
 import { SharedSecret } from "@/components/secrets/shared-secret"
 import { getSession } from "@/lib/auth"

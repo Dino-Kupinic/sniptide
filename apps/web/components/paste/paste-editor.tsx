@@ -35,11 +35,12 @@ import {
   LinkIcon,
   LockIcon,
 } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { AutosaveStatus, ConflictBanner, DraftNotice } from "@/components/autosave-status"
 import {
   GroupedCanvas,
@@ -101,7 +102,7 @@ const GuestSignInDialog = dynamic(() =>
   import("@/components/paste/guest-sign-in").then((module) => module.GuestSignInDialog),
 )
 
-import { autosavePaste, finishEditing, type SavePasteInput, savePaste } from "@/lib/pastes/actions"
+import { autosavePaste, finishEditing, savePaste, type SavePasteInput } from "@/lib/pastes/actions"
 import { rememberKey } from "@/lib/pastes/keyring"
 import { detectLanguage, getLanguage, renameForLanguage } from "@/lib/pastes/languages"
 import { isCustomLink } from "@/lib/pastes/links"
@@ -122,29 +123,25 @@ export interface EditorInitial {
   collection: string | null
   hasPassword: boolean
   burnAfterRead: boolean
-  // The paste's version when the page loaded (editing only); see autosavePaste.
+
   version?: number
 }
 
 type EditorDraft = SavePasteInput & {
   automatic?: { title: boolean; visibility: boolean; filenames: boolean[] }
-  // The end-to-end encryption switch, so a restored draft is still saved encrypted.
+
   encrypted?: boolean
-  // In the copy a guest hands over at sign-in: the key of the draft they were writing, which is
-  // removed once the paste exists.
+
   guestDraft?: string
 }
 
 type EditSnapshot = { input: SavePasteInput; expirySelection: number }
 
-// What the draft on this device keeps: everything except the password, which never leaves memory.
 function forDraft(value: EditorDraft): SavePasteInput {
   const { automatic: _automatic, encrypted: _encrypted, guestDraft: _guestDraft, ...paste } = value
   return { ...paste, password: value.password === null ? null : "" }
 }
 
-// Why an edit can't be saved yet, or null. Mirrors the first checks the server makes, so the
-// editor says "add a title" quietly instead of showing an error while someone is mid-thought.
 function unsavable(value: SavePasteInput) {
   if (!value.title.trim()) return "addATitle"
   if (value.files.some((file) => !file.name.trim())) return "everyFileNeedsAName"
@@ -164,9 +161,6 @@ function snapshotOf(textarea: HTMLTextAreaElement): Snapshot {
   }
 }
 
-// Whether the on-screen keyboard is up while a field has focus. The keyboard shrinks the visual
-// viewport (and on some browsers the layout viewport too), so this compares the visible height
-// with the tallest one seen at this width.
 function useSoftKeyboard() {
   const [open, setOpen] = React.useState(false)
   React.useEffect(() => {
@@ -200,7 +194,6 @@ function useSoftKeyboard() {
   return open
 }
 
-// Grows a one-row textarea with its text, so a long title wraps instead of being cut off.
 function useAutoHeight(value: string) {
   const ref = React.useRef<HTMLTextAreaElement>(null)
   React.useLayoutEffect(() => {
@@ -228,7 +221,6 @@ function newFile(name: string, content = ""): EditorFile {
   return { id: `file-${fileCounter}`, name, content }
 }
 
-// The value and chevron at the end of a phone settings row, which open its menu.
 const phoneValueClass =
   "-mr-2 flex h-10 min-w-0 items-center gap-1 rounded-lg px-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
 
@@ -248,32 +240,26 @@ export function PasteEditor({
   claim,
 }: {
   initial: EditorInitial
-  // Slug of the paste being edited; omitted for a new paste.
+
   editing?: string
-  // Human label for the current expiry when editing ("Oct 12, 09:24").
+
   currentExpiresAt?: number | null
   collections: Collection[]
-  // Whose drafts these are (the signed-in account, plus what the page started from), so accounts
-  // sharing a browser and different starting points don't mix.
+
   draftScope: string
-  // From the viewer's Settings: what Tab inserts, whether lines are numbered, and whether to warn
-  // about pasted secrets.
+
   indentation?: Preferences["indentation"]
   lineNumbers?: boolean
   secretDetection?: boolean
-  // Shown like a save error when the page couldn't prefill the editor (a gist that can't be read).
+
   notice?: string
-  // Editing a paste someone shared with the viewer: only its title, description and files are
-  // theirs to change, so the sharing options stay hidden.
+
   sharedEdit?: boolean
-  // The viewer's username, the namespace of their custom links (<host>/@<handle>/<name>). Null
-  // until they pick one in Settings.
+
   handle?: string | null
-  // A visitor without a session: the paste stays a draft on this device, and the primary action
-  // opens sign-in instead of creating it. Custom links and collections need an account.
+
   guest?: { socialProviders: SocialProvider[]; signUpClosed: boolean }
-  // Just signed in from the guest editor: the draft handed over at sign-in is restored and created
-  // at once (draftScope is GUEST_CLAIM_SCOPE).
+
   claim?: boolean
 }) {
   const t = useTranslations("Paste")
@@ -320,7 +306,7 @@ export function PasteEditor({
   const [passwordOn, setPasswordOn] = React.useState(initial.hasPassword)
   const [password, setPassword] = React.useState("")
   const [burnAfterRead, setBurnAfterRead] = React.useState(initial.burnAfterRead)
-  // New pastes only: the files are encrypted in this browser when the paste is created.
+
   const [encrypted, setEncrypted] = React.useState(false)
   const encryptedRef = React.useRef(encrypted)
   encryptedRef.current = encrypted
@@ -329,10 +315,9 @@ export function PasteEditor({
   const [pending, startTransition] = React.useTransition()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [signInOpen, setSignInOpen] = React.useState(false)
-  // True while the sign-in options are open over a handed-over draft, when leaving for sign-in
-  // loses nothing.
+
   const handedOver = React.useRef(false)
-  // Set when a claimed draft has been restored and should be created without another press.
+
   const [autoSubmit, setAutoSubmit] = React.useState(false)
   const [languageOpen, setLanguageOpen] = React.useState(false)
   const keyboardUp = useSoftKeyboard()
@@ -344,7 +329,7 @@ export function PasteEditor({
   React.useEffect(() => {
     exitOnTab.current = false
   }, [activeId])
-  // Where the caret goes once the next render has put new text in the textarea (Undo, Redo, Tab).
+
   const pendingSelection = React.useRef<Pick<
     Snapshot,
     "selectionStart" | "selectionEnd" | "selectionDirection"
@@ -352,13 +337,10 @@ export function PasteEditor({
   const removalToasts = React.useRef(new Set<number>())
   const history = useEditorHistory()
   const formId = React.useId()
-  // Editing a paste saves it as you go, so the fields below are split in two. What the person is
-  // typing lives in the state above. A custom link and a password only count once they finish
-  // typing (leave the field or press Enter), because saving "ab" on the way to "abc" would change
-  // the paste's public link or lock it behind a half-typed password.
+
   const [committedSlug, setCommittedSlug] = React.useState(initial.slug)
   const [committedPassword, setCommittedPassword] = React.useState("")
-  // What the server has: the link the page is at, whether a password is set, and when it expires.
+
   const [savedSlug, setSavedSlug] = React.useState(editing ?? "")
   const [hasPassword, setHasPassword] = React.useState(initial.hasPassword)
   const [savedExpiresAt, setSavedExpiresAt] = React.useState(currentExpiresAt)
@@ -391,14 +373,13 @@ export function PasteEditor({
   const lineCount = React.useMemo(() => editorLineCount(content), [content])
   const plainEditor = isLargeEditorContent(content, lineCount)
   const lines = useHighlight(active?.content ?? "", active?.name ?? "")
-  // The code view drops one trailing newline; the textarea shows it as an empty last line.
+
   const previewLines = active?.content.endsWith("\n") ? lines?.slice(0, -1) : lines
   const secret = React.useMemo(
     () => (secretDetection ? findSecrets(files) : null),
     [files, secretDetection],
   )
 
-  // The paste as the server would store it. Editing sends this after every pause in typing.
   const slugForSave = !editing
     ? slug
     : committedSlug === slug && slugStatus === "ok" && isCustomLink(slug, handle)
@@ -408,8 +389,7 @@ export function PasteEditor({
     ? null
     : !editing
       ? password
-      : // Switched on but not set yet: the paste isn't protected until a password is typed.
-        committedPassword
+      : committedPassword
         ? passwordField({ kind: "set", password: committedPassword })
         : storedPasswordField(hasPassword)
   const value = React.useMemo<SavePasteInput>(
@@ -452,7 +432,6 @@ export function PasteEditor({
     [value, expirySelection],
   )
 
-  // The newest version another tab or device saved, once we know about it.
   const conflictRef = React.useRef<PasteBroadcast | null>(null)
   const savedSlugRef = React.useRef(editing ?? "")
   const autosaverRef = React.useRef<Autosaver<EditSnapshot> | null>(null)
@@ -466,8 +445,6 @@ export function PasteEditor({
   })
 
   async function saveEdit(sent: EditSnapshot): Promise<SaveOutcome<EditSnapshot>> {
-    // A relative expiry applies once. The selection identifies the action even if the slider
-    // moves away and back to the same duration while a save is in flight.
     const expiry =
       sent.expirySelection === savedExpirySelection.current ? "keep" : sent.input.expiry
     const result = await autosavePaste(
@@ -490,7 +467,7 @@ export function PasteEditor({
     setSavedSlug(result.slug)
     setHasPassword(result.hasPassword)
     setSavedExpiresAt(result.expiresAt)
-    // The password is stored as a hash, so the edit field goes back to its stored state.
+
     if (sent.input.password) {
       setPassword((current) => (current === sent.input.password ? "" : current))
       setCommittedPassword((current) => (current === sent.input.password ? "" : current))
@@ -517,14 +494,12 @@ export function PasteEditor({
       return reason ? t(reason) : null
     },
     manual: !editing,
-    // Sign-in leaves the page on purpose once the draft is handed over (handOver below).
+
     warnOnUnload: () => !handedOver.current,
   })
   autosaverRef.current = autosaver
   const unsaved = state.kind !== "idle" && state.kind !== "saved"
 
-  // A backup of unsaved edits on this device, put back if the tab closed or the network dropped
-  // before they reached the server.
   const draftExpiry = editing && expirySelection === savedExpirySelection.current ? "keep" : expiry
   const draftValue = React.useMemo<EditorDraft>(
     () => ({
@@ -593,8 +568,7 @@ export function PasteEditor({
       void discardDraft()
       return setDraftReady(true)
     }
-    // Typing before the draft arrived, or a draft made against an older version of the paste:
-    // let the person pick instead of overwriting either.
+
     const edited = JSON.stringify(forDraft(latestDraftValue.current)) !== started
     if (edited || (editing && draft.baseVersion !== versionRef.current)) {
       return setDraftNotice({ kind: "choose", savedAt: draft.savedAt })
@@ -602,7 +576,7 @@ export function PasteEditor({
     applyValue(draft.value)
     setDraftReady(true)
     if (!claim) return setDraftNotice({ kind: "restored" })
-    // A draft never keeps the password, so a protected paste waits for it to be typed again.
+
     if (draft.value.password !== null) {
       setError(t("typeThePasswordAgain"))
       requestAnimationFrame(() => {
@@ -612,22 +586,19 @@ export function PasteEditor({
           ?.focus()
       })
     } else setAutoSubmit(true)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- guarded by draftChecked so restoration runs once when draft arrives.
   }, [draft])
 
-  // Submits once the restored values have rendered, so the form sends what the guest wrote.
   React.useEffect(() => {
     if (!autoSubmit) return
     setAutoSubmit(false)
     formRef.current?.requestSubmit()
   }, [autoSubmit])
 
-  // Once a restored draft has reached the server there is nothing left to undo.
   React.useEffect(() => {
     if (editing && draftNotice?.kind === "restored" && state.kind === "saved") setDraftNotice(null)
   }, [editing, draftNotice, state])
 
-  // A new custom link moves the page's own address. Do it once everything is saved: the editor
-  // starts over at the new address, and anything typed in the meantime comes back from the draft.
   React.useEffect(() => {
     if (!editing || savedSlug === editing || state.kind !== "saved") return
     if (autosaver.hasUnsavedChanges()) return
@@ -639,7 +610,7 @@ export function PasteEditor({
 
   async function loadLatest() {
     const target = conflictRef.current?.slug ?? savedSlugRef.current
-    // Nothing to protect any more, so leaving doesn't ask.
+
     autosaver.rebase(snapshot)
     await discardDraft()
     window.location.assign(`/pastes/${target}/edit`)
@@ -651,10 +622,6 @@ export function PasteEditor({
     autosaver.resolveConflict()
   }
 
-  // Discard and Cancel on a new paste throw the work away, so the draft on this device goes too.
-  // Otherwise a pasted secret would come back the next time the editor opens. The draft only
-  // returns after the page was left some other way, such as a closed tab or a crash. Navigation
-  // waits for the delete, so the editor never unmounts with the draft still stored.
   function discardAndLeave(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -665,13 +632,12 @@ export function PasteEditor({
       .then(() => router.push(cancelHref))
   }
 
-  // Editing has no save button: this leaves once the last edit is on the server.
   async function finish() {
     const saved = await autosaver.flush()
     if (!saved && !window.confirm(t("someChangesHavenTBeenSaved"))) {
       return
     }
-    // Best effort: failing to close the revision only means the next edit may share it.
+
     if (saved) await finishEditing(savedSlugRef.current).catch(() => {})
     router.push(`/pastes/${savedSlugRef.current}`)
   }
@@ -692,8 +658,7 @@ export function PasteEditor({
 
   function updateFiles(next: EditorFile[]) {
     setFiles(next)
-    // The title stays readable to the server, so an encrypted paste never takes one from its
-    // files, and it is never suggested as public.
+
     if (encryptedRef.current) return
     if (automatic.current.title) setTitle(suggestedTitle(next))
     if (automatic.current.visibility) {
@@ -728,7 +693,6 @@ export function PasteEditor({
     if (id === activeId) setActiveId(next[Math.max(0, index - 1)]?.id ?? "")
     if (!removed) return
 
-    // Undo puts the file back where it was, with its content and its undo history.
     const toastId = showUndo({
       labels: { undo: feedbackT("undo"), error: feedbackT("undoError") },
       message: t("removedFile", { name: removed.name }),
@@ -743,7 +707,6 @@ export function PasteEditor({
     removalToasts.current.add(toastId)
   }
 
-  // The toasts above only make sense while the editor is open.
   React.useEffect(() => {
     const toasts = removalToasts.current
     return () => {
@@ -767,8 +730,6 @@ export function PasteEditor({
     )
   }
 
-  // Undo and Redo walk this file's own history (see useEditorHistory), not the browser's, so they
-  // keep working after Tab, after switching files and across saves.
   function step(direction: "undo" | "redo") {
     if (!active) return
     const result = history.step(active.id, active.content, direction)
@@ -777,13 +738,11 @@ export function PasteEditor({
     updateActive({ content: result.value })
   }
 
-  // Latest `step` for the native listener below, which is attached once.
   const stepRef = React.useRef(step)
   React.useEffect(() => {
     stepRef.current = step
   })
 
-  // The Edit menu and a phone's shake-to-undo bypass the keyboard: catch them as well.
   const bindTextarea = React.useCallback((textarea: HTMLTextAreaElement | null) => {
     textareaRef.current = textarea
     if (!textarea) return
@@ -838,7 +797,6 @@ export function PasteEditor({
     }
     if (!["Shift", "Control", "Alt", "Meta"].includes(event.key)) exitOnTab.current = false
 
-    // ⌘Z / ⌘⇧Z (and Ctrl+Y off the Mac) go through our own history.
     const undo = matchesCombo(event, shortcut("undo").keys)
     const redo =
       matchesCombo(event, shortcut("redo").keys) ||
@@ -849,7 +807,6 @@ export function PasteEditor({
       return
     }
 
-    // Option and AltGr produce braces on many keyboard layouts; keep their text keys working.
     const textKey =
       event.key.length === 1 &&
       !event.metaKey &&
@@ -877,7 +834,7 @@ export function PasteEditor({
       void finish()
       return
     }
-    // A second ⌘S or ⌘↵ while the first is still saving must not create the paste twice.
+
     if (pending) return
     setError(null)
     if (guest) {
@@ -890,8 +847,6 @@ export function PasteEditor({
     }
 
     startTransition(async () => {
-      // Encrypted: the server gets one ciphertext file and the key's public id. The description
-      // and the files' names and contents exist in the clear only in this browser.
       const key = encrypted ? generateKey() : null
       const sent: SavePasteInput = key
         ? {
@@ -932,19 +887,16 @@ export function PasteEditor({
       toast.success(t("pasteCreated"))
       autosaver.rebase(snapshot)
       await discardDraft()
-      // The draft the guest was writing before they signed in is done too.
+
       const guestDraft = draft?.value.guestDraft
       if (claim && guestDraft) await indexedDbDrafts.delete(guestDraft).catch(() => {})
-      // The paste's page finds the key in this browser's key ring. Where storage is blocked the
-      // key rides in the fragment instead, which is never sent to the server.
+
       const remembered = key ? await rememberKey(key) : true
       const path = `/pastes/${result.slug}`
       router.push(key && !remembered ? withKeyFragment(path, key) : path)
     })
   }
 
-  // A guest's paste goes through sign-in, which may leave this page for GitHub, Google or an email
-  // link. The paste goes into a draft that /new?claim=1 picks up and creates once they are back.
   async function handOver() {
     const reason = unsavable(value)
     if (reason) {
@@ -967,12 +919,9 @@ export function PasteEditor({
     setSignInOpen(true)
   }
 
-  // Latest handlers for the window listener below, which is attached once.
   const saveRef = React.useRef<() => void>(() => {})
   React.useEffect(() => {
     saveRef.current = async () => {
-      // An open paste saves as you go, so ⌘S just pushes the pending edit out. A new paste has
-      // nowhere to be saved yet, so ⌘S keeps what's typed as a draft on this device.
       if (editing) void autosaver.flush()
       else {
         const result = await saveDraftNow()
@@ -995,14 +944,12 @@ export function PasteEditor({
   })
 
   React.useEffect(() => {
-    // ⌘↵ creates the paste (or finishes editing it); ⌘S saves without leaving. ⌘S is claimed even
-    // while something else has focus, since the browser would otherwise offer to save the page.
     function onKeyDown(event: KeyboardEvent) {
       const submits = matchesCombo(event, shortcut("submit").keys)
       const saves = matchesCombo(event, shortcut("save").keys)
       if ((!submits && !saves) || event.defaultPrevented) return
       event.preventDefault()
-      // A dialog or menu in front owns the keyboard.
+
       if (event.repeat || isOverlayOpen()) return
       if (saves) saveRef.current()
       else formRef.current?.requestSubmit()
@@ -1013,8 +960,6 @@ export function PasteEditor({
 
   const cancelHref = editing ? `/pastes/${savedSlug}` : guest ? "/" : "/pastes"
 
-  // The options, laid out for the desktop side panel or (large) for the mobile settings sheet, in
-  // the same order.
   function optionSections(large: boolean): PanelSection[] {
     const passwordField = passwordOn ? (
       <>
@@ -1046,7 +991,7 @@ export function PasteEditor({
                 setVisibility(next)
               }}
               options={visibilityOptions
-                // A public listing would show an encrypted paste without its key.
+
                 .filter((option) => !(encrypted && option.value === "public"))
                 .map((option) => ({
                   ...option,
@@ -1138,7 +1083,7 @@ export function PasteEditor({
         ),
       },
     ]
-    // A custom link and a collection need an account, so a guest sees them without their controls.
+
     if (!guest) return sections
     const needsAccount: Record<string, string> = {
       slug: t("signInForCustomLink"),
@@ -1218,7 +1163,6 @@ export function PasteEditor({
           guest && "mx-auto w-full max-w-[1440px]",
         )}
       >
-        {/* Mobile header from the Paper "New paste" artboard */}
         <GroupedCanvas />
         <div className="sticky top-0 z-20 box-content flex min-h-[52px] flex-wrap items-center gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] max-lg:order-first lg:hidden">
           {editing ? (
@@ -1259,14 +1203,13 @@ export function PasteEditor({
         </div>
         <h1 className="sr-only max-lg:hidden">{heading}</h1>
 
-        {/* On phones the title and description open the code card, like the first rows of a panel. */}
         <div className="mx-4 mt-2 flex min-w-0 flex-col gap-0.5 rounded-t-lg border-b border-border bg-card px-4 py-3 lg:m-0 lg:gap-1.5 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0">
           <textarea
             ref={titleRef}
             aria-label={t("title")}
             rows={1}
             value={title}
-            // A title is one line: Enter moves on to the description and pasted breaks become spaces.
+
             onChange={(event) => {
               automatic.current.title = false
               setTitle(event.target.value.replace(/\r?\n/g, " "))
@@ -1294,7 +1237,6 @@ export function PasteEditor({
           />
         </div>
 
-        {/* Status and notices sit above the phone's title card, so they never split it from the code. */}
         <div className="flex flex-col gap-3 empty:hidden max-lg:order-first max-lg:pb-2 lg:contents">
           {editing ? <AutosaveStatus state={state} className="px-4 lg:hidden" /> : null}
 
@@ -1509,14 +1451,13 @@ export function PasteEditor({
               <SidePanel
                 label={t("options")}
                 sections={panelSections}
-                // A claimed draft with a password opens Protection, where it is typed again.
+
                 defaultOpen={claim ? ["access", "protection"] : ["access"]}
               />
             )}
           </div>
         </SidePanelProvider>
 
-        {/* The phone's settings: the common ones as rows, the rest behind More options. */}
         {sharedEdit ? null : (
           <div className="mx-4 mt-7 flex flex-col gap-7 lg:hidden">
             <div className={cn(groupedPanelClass, "pl-4")}>
@@ -1529,7 +1470,7 @@ export function PasteEditor({
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     {visibilityOptions
-                      // A public listing would show an encrypted paste without its key.
+
                       .filter((option) => !(encrypted && option.value === "public"))
                       .map((option) => (
                         <DropdownMenuItem
@@ -1651,8 +1592,6 @@ export function PasteEditor({
           </div>
         )}
 
-        {/* Mobile bottom bar with the one primary action. It steps aside while the on-screen keyboard
-          is up, so the code being typed stays in view. */}
         <div
           hidden={keyboardUp}
           className="sticky bottom-0 z-20 mt-7 box-content flex min-h-16 flex-wrap items-center gap-2 border-t border-border bg-background pr-[max(1rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden"

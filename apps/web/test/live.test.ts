@@ -1,15 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { GET } from "@/app/api/live/route"
 import { createCapture } from "@/lib/api/pastes"
 import { announceChange, subscribeToChanges } from "@/lib/live/changes"
-import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
-// Open tabs follow an account's changes through Postgres LISTEN/NOTIFY and /api/live, whichever
-// way the write came in.
+import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
-// Gives Postgres time to deliver a notification.
 async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 150))
 }

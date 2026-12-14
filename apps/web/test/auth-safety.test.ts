@@ -1,12 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { paste, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
-import { getDb } from "@/lib/db"
-import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
-// A suspended account can't start a session, and an account with a paste under a legal hold can't
-// be deleted, because deleting it would delete the paste.
+import { getDb } from "@/lib/db"
+
+import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -17,8 +17,6 @@ describeDb("account safety restrictions", () => {
     await seedUser("ada")
   })
 
-  // Built on first use: the runner evaluates this block even when it skips it, and getDb throws
-  // without a database.
   let instance: ReturnType<typeof createAuth> | undefined
   const getAuth = () => {
     instance ??= createAuth({

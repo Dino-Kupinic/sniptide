@@ -1,22 +1,24 @@
 import "server-only"
 
 import { allowedPaste } from "@workspace/db/moderation"
-import { pasteShare, pasteStar, paste as pasteTable, user } from "@workspace/db/schema"
+import { paste as pasteTable, pasteShare, pasteStar, user } from "@workspace/db/schema"
 import { and, eq, isNotNull, isNull, like, not, sql } from "drizzle-orm"
+
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { getDb } from "@/lib/db"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { queueScreening } from "@/lib/moderation/queue"
 import { DAY } from "@/lib/time"
+
 import { viewerMayRead } from "./app-read"
 import { restoredFields } from "./lifecycle"
 import { customLink, isCustomLink } from "./links"
 import {
   changePasteSharing,
   createPasteRecord,
-  type RestoreResult,
   replacePaste,
   restorePasteRevision,
+  type RestoreResult,
   sealPasteRevision,
   setPasteCollectionRecord,
   trashPasteRecord,

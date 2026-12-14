@@ -1,9 +1,12 @@
 import { afterAll, beforeEach, expect, test } from "bun:test"
+
 import { apiToken, apiTokenUsageDay, oauthClient } from "@workspace/db/schema"
+
 import { getConnectedAgents } from "@/lib/agent-actions"
 import { AGENT_ACTIVITY_DAYS, agentActivity, listConnectedAgents } from "@/lib/agents"
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
+
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
 const testDb = hasDatabase ? test : test.skip
@@ -46,20 +49,20 @@ afterAll(async () => {
 testDb("lists connected agents by name with their latest activity, newest first", async () => {
   const now = Date.now()
   expect(await listConnectedAgents("ada")).toEqual([])
-  // A personal token from Settings is not an agent connection.
+
   await getDb()
     .insert(apiToken)
     .values({ ownerId: "ada", name: "CLI", prefix: "snpt_cli", hash: "cli", scopes: ["read"] })
   expect(await listConnectedAgents("ada")).toEqual([])
 
   const claude = { id: "sntc_claude", name: "Claude Code" }
-  // Reconnecting registers a new client under the same name, so both grants count as one agent.
+
   const claudeAgain = { id: "sntc_claude_2", name: "Claude Code" }
   const cursor = { id: "sntc_cursor", name: "Cursor" }
   await connect("ada", claude, { lastUsedAt: new Date(now - 2 * DAY) })
   await connect("ada", claudeAgain, { lastUsedAt: new Date(now - 60_000) })
   await connect("ada", cursor)
-  // Another account's agent and an expired grant stay out.
+
   await connect("bob", { id: "sntc_bob", name: "Codex" })
   await connect(
     "ada",
@@ -108,7 +111,7 @@ testDb("counts agent requests per day and per agent over the last two weeks", as
   await usage("ada", "Claude Code", today, 30)
   await usage("ada", "Claude Code", today - 3, 5)
   await usage("ada", "Cursor", today, 7)
-  // Outside the window, a personal token and another account's agent stay out.
+
   await usage("ada", "Claude Code", today - AGENT_ACTIVITY_DAYS, 100)
   await usage("ada", "CLI", today, 50)
   await usage("bob", "Codex", today, 9)

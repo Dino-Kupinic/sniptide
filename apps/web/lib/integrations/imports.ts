@@ -2,12 +2,10 @@ import "server-only"
 
 import { getConfig } from "@/lib/config"
 import { byteLength, formatLimit } from "@/lib/format"
+
 import { getProvider } from "./providers"
 import { accessToken, removeConnection } from "./store"
 import type { Failure, ImportFile, ImportItem, ImportSource, ImportSummary } from "./types"
-
-// Importing from a provider: reading an item and its files, and listing what the connected
-// account has. The import sheet and "Open in editor" on the new paste page both come through here.
 
 const MAX_NAME = 120
 
@@ -17,9 +15,6 @@ export function importSource(provider: string): ImportSource | null {
   return getProvider(provider)?.imports ?? null
 }
 
-// Reads one item with the user's connection when there is one. A connection the provider no
-// longer accepts is removed, and the read goes ahead without it, as it would for a user who never
-// connected.
 export async function fetchImport(
   provider: string,
   userId: string,
@@ -39,7 +34,6 @@ export type ImportList =
   | { ok: true; connected: false }
   | Failure
 
-// The connected account's own items. `connected: false` when the user has no usable connection.
 export async function listImports(
   provider: string,
   userId: string,
@@ -100,7 +94,7 @@ async function fetchRaw(url: string, limit: number, budget: DownloadBudget) {
         return chunks.join("")
       }
       rawBytes += value.byteLength
-      // Decoding removes an initial UTF-8 BOM, which does not count towards the paste size.
+
       if (rawBytes > limit + 3 || !append(decoder.decode(value, { stream: true }))) return null
     }
   } catch {
@@ -112,11 +106,8 @@ async function fetchRaw(url: string, limit: number, budget: DownloadBudget) {
 }
 
 export type ImportedFiles =
-  | { ok: true; files: { name: string; content: string }[] }
-  | { ok: false; error: string }
+  { ok: true; files: { name: string; content: string }[] } | { ok: false; error: string }
 
-// The text of the named files, fetching the ones the provider didn't send inline. Refuses names
-// the item no longer has and files that can't be imported.
 export async function readImportFiles(item: ImportItem, names: string[]): Promise<ImportedFiles> {
   const chosen: ImportFile[] = []
   for (const name of new Set(names)) {
@@ -167,7 +158,6 @@ export async function readImportFiles(item: ImportItem, names: string[]): Promis
   }
 }
 
-// What a paste made from the item is called.
 export function importTitle(source: ImportSource, item: ImportItem, firstFile?: string) {
   return (item.description || firstFile || source.fallbackTitle).slice(0, MAX_NAME)
 }

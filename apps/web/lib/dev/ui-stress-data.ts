@@ -48,8 +48,6 @@ const titles = [
 ]
 const now = Date.UTC(2026, 9, 14, 12)
 
-// Values respect paste title/file (120), collection name (40), username (30), and file count
-// (10) limits. Display names/emails can also arrive from OAuth; no storage limit was found.
 export function stressData(dataset: Dataset) {
   const worst = dataset !== "demo"
   const length = dataset === "empty" ? 0 : dataset === "one" ? 1 : dataset === "large" ? 1284 : 10
@@ -168,7 +166,7 @@ export function stressData(dataset: Dataset) {
             ],
     },
   }
-  // The longest name an OAuth client might register, next to a client that never called yet.
+
   const agents: ConnectedAgent[] =
     length === 0
       ? []

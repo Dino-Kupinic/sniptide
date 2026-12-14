@@ -1,12 +1,14 @@
 import "server-only"
 
-import { cookies, headers } from "next/headers"
 import { createTranslator } from "next-intl"
+import { cookies, headers } from "next/headers"
+
 import de from "@/messages/de/errors.json"
 import en from "@/messages/en/errors.json"
 import es from "@/messages/es/errors.json"
 import ja from "@/messages/ja/errors.json"
 import zh from "@/messages/zh/errors.json"
+
 import { type Locale, localeCookie, resolveLocale } from "./config"
 
 type ErrorKey = keyof typeof en.Errors

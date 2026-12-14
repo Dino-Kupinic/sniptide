@@ -1,7 +1,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { DitherBar } from "@/components/charts/dither-bar"
 
-// Dithered bar sparkline with today in pink.
 export function ViewsSparkline({ values, className }: { values: number[]; className?: string }) {
   const max = Math.max(1, ...values)
 

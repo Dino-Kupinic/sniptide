@@ -1,16 +1,14 @@
 import "server-only"
 
 import { z } from "zod"
-import { getConfig } from "@/lib/config"
-import type { ExportDestination, ExportPaste, Failure, IntegrationProvider } from "./types"
 
-// Slack: sending a paste to a channel. The connection installs Sniptide's app in one workspace
-// and keeps its bot token, which can post to any public channel and to private channels the app
-// was invited to.
+import { getConfig } from "@/lib/config"
+
+import type { ExportDestination, ExportPaste, Failure, IntegrationProvider } from "./types"
 
 const API = "https://slack.com/api"
 const PAGE_SIZE = 200
-// Five pages is a thousand channels, enough to pick from without stalling the Share dialog.
+
 const MAX_PAGES = 5
 
 const UNAVAILABLE: Failure = { ok: false, error: "Slack didn't answer. Try again in a minute." }
@@ -24,7 +22,6 @@ const DISCONNECTED: Failure = {
   unauthorized: true,
 }
 
-// Errors that mean the token itself is no good, so the framework drops the connection.
 const TOKEN_ERRORS = new Set([
   "invalid_auth",
   "not_authed",
@@ -50,13 +47,11 @@ const channelsSchema = z.object({
 
 const accountSchema = z.object({ team_id: z.string(), team: z.string() })
 
-// Slack answers 200 with `ok: false` for most errors, so the body decides.
 export async function slackCall(
   method: string,
   token: string,
   body: Record<string, string>,
 ): Promise<{ ok: true; data: unknown } | Failure> {
-  // Form encoding, because Slack's read methods such as conversations.list ignore JSON bodies.
   const response = await fetch(`${API}/${method}`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}` },
@@ -77,7 +72,6 @@ export async function slackCall(
   return UNAVAILABLE
 }
 
-// Slack reads &, < and > as markup, so a paste title can't turn into a mention or a link.
 export function escapeText(text: string) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }
@@ -120,9 +114,7 @@ export const slack: IntegrationProvider = {
   oauth: {
     authorizeUrl: "https://slack.com/oauth/v2/authorize",
     tokenUrl: `${API}/oauth.v2.access`,
-    // chat:write.public posts to public channels the app hasn't joined. groups:read lists the
-    // private channels it was invited to. links:read and links:write preview Sniptide links
-    // shared in the workspace; see ./slack-unfurl.ts.
+
     scopes: [
       "chat:write",
       "chat:write.public",
@@ -132,7 +124,7 @@ export const slack: IntegrationProvider = {
       "links:write",
     ],
     scopeSeparator: ",",
-    // Slack only takes PKCE from apps switched to public clients, which can't keep a secret.
+
     pkce: false,
     credentials: () => getConfig().slack ?? null,
   },

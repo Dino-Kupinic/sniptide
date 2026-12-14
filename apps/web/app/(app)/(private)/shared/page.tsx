@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server"
+
 import { SharedList } from "@/components/lists/shared-list"
 import { cardPreviews } from "@/lib/pastes/card-preview"
 import type { SearchParams } from "@/lib/pastes/list-query"

@@ -3,6 +3,7 @@
 import { Label } from "@sniptide/ui/components/label"
 import { cn } from "@sniptide/ui/lib/utils"
 import { useTranslations } from "next-intl"
+
 import { PasswordInput } from "./password-input"
 import { passwordStrength } from "./password-strength"
 
@@ -13,8 +14,6 @@ const strengthHints = new Map([
   ["Mix upper and lower case", "case"],
 ])
 
-// A new-password field with the strength meter from the Paper sign-up artboard. Shared by sign-up,
-// password reset and Settings.
 export function NewPasswordField({
   id,
   label,

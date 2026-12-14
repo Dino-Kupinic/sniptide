@@ -2,11 +2,13 @@ import "server-only"
 
 import type { Database } from "@workspace/db"
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { pasteFile, pasteRevision, pasteShare, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile, pasteRevision, pasteShare } from "@workspace/db/schema"
 import { and, desc, eq, getTableColumns, isNull, lt, lte, or, sql } from "drizzle-orm"
+
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { queueScreening } from "@/lib/moderation/queue"
+
 import { enforceBudget, lockAccount, PasteBudgetError } from "./budget"
 import { isLargeEdit } from "./edit-size"
 import type { InsertedFile } from "./insert"
@@ -23,8 +25,7 @@ export type TokenActor = { kind: "token"; userId: string }
 export type PasteActor = SessionActor | TokenActor
 
 export type RestoreResult =
-  | { ok: true; slug: string; version: number }
-  | { ok: false; error: string }
+  { ok: true; slug: string; version: number } | { ok: false; error: string }
 
 export function keyWhere(key: PasteKey) {
   return "id" in key ? eq(pasteTable.id, key.id) : eq(pasteTable.slug, key.slug)
@@ -59,8 +60,6 @@ const beforeFilesColumn = sql<(typeof pasteFile.$inferSelect)[]>`coalesce((
 
 async function lockContentRecord(tx: PasteTransaction, actor: PasteActor, key: PasteKey) {
   if (actor.kind === "token") {
-    // Token actors may only mutate their own pastes, so lock the account directly and load both
-    // the paste row and its current files in a single locked query.
     await lockAccount(tx, actor.userId)
     const [row] = await tx
       .select({ ...pasteColumns, beforeFiles: beforeFilesColumn })
@@ -135,7 +134,7 @@ export async function writeBatchedRevision(options: {
     !latest.sealed &&
     now.getTime() - latest.createdAt.getTime() < REVISION_WINDOW_MS &&
     !isLargeEdit(before, files)
-  if (canBatch && latest) {
+  if (canBatch) {
     await tx.update(pasteRevision).set({ snapshot }).where(eq(pasteRevision.id, latest.id))
     return
   }

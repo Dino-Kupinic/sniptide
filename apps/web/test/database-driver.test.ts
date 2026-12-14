@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test"
+
 import { createDb } from "@workspace/db"
 import { sql } from "drizzle-orm"
 import { pgTable, timestamp } from "drizzle-orm/pg-core"
+
 import { validateTestDatabaseUrl } from "./database-url"
 
 const url = process.env.TEST_DATABASE_URL

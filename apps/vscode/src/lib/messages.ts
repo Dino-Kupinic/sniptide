@@ -1,9 +1,4 @@
-// Every sentence the extension shows outside package.json, in one place. Success messages are
-// short past-tense phrases without a closing period, and errors say what failed and what to do,
-// as the app's toasts do.
-
 export const messages = {
-  // Sign-in
   signInPlaceholder: "Choose how to sign in to Sniptide",
   signInBrowser: "Sign in with your browser",
   signInBrowserDetail: "Opens app.sniptide.com to ask for access.",
@@ -28,7 +23,6 @@ export const messages = {
   tokenRejected: "That API token doesn't work on this instance. Check the token and the address.",
   readOnly: "This connection is read-only. Sign in again with write access to save snippets.",
 
-  // Sharing
   nothingToShare: "Nothing to share. Open a file or select some text and try again.",
   shareTitle: (name: string) => `Share ${name}`,
   createLink: "Create link",
@@ -60,7 +54,6 @@ export const messages = {
   optionsNotSet:
     "Sniptide couldn't set the expiry or the password, so nothing was shared. Try again.",
 
-  // Saving
   saveTitle: "Save selection as snippet",
   titlePrompt: "A name for the snippet",
   titleEmpty: "Name the snippet.",
@@ -73,7 +66,6 @@ export const messages = {
   saved: "Saved to Sniptide",
   savedTo: (collection: string) => `Saved to “${collection}”`,
 
-  // Sidebar and snippets
   recent: "Recent",
   loadMore: "Load more",
   snippetCount: (count: number) => (count === 1 ? "1 snippet" : `${count} snippets`),
@@ -88,7 +80,6 @@ export const messages = {
   copied: "Copied",
   loadFailed: "Couldn't load your snippets. Check your connection and refresh.",
 
-  // Errors
   unreachable: "Can't reach Sniptide. Check your connection and try again.",
   unexpected: "Something went wrong. Try again.",
 }

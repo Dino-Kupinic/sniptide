@@ -2,22 +2,21 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
+
 import { inspectModeration, transitionModeration } from "@workspace/db/moderation"
 import { collection } from "@workspace/db/schema"
+
 import { GET as collectionPastes } from "@/app/api/v1/collections/[slug]/pastes/route"
 import { DELETE as deleteEnv, GET as getEnv, PUT as putEnv } from "@/app/api/v1/env/[group]/route"
 import { GET as listEnv } from "@/app/api/v1/env/route"
 import { GET as me } from "@/app/api/v1/me/route"
 import { GET as getPaste } from "@/app/api/v1/pastes/[id]/route"
-import { POST as createPaste, GET as listPastes } from "@/app/api/v1/pastes/route"
+import { GET as listPastes, POST as createPaste } from "@/app/api/v1/pastes/route"
 import { createToken } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
+
 import { run } from "../../../packages/cli/src/cli"
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
-
-// WRK-115's acceptance check: the real `sniptide` CLI, talking HTTP to the real /api/v1 route
-// handlers on the test database, pushes a component with its folder structure from one project
-// and pulls it into another with one command each. Env groups make the same trip.
 
 process.env.ENV_SECRETS_KEY = "test-env-secrets-key-that-is-long-enough"
 
@@ -155,8 +154,7 @@ describeDb("sniptide CLI against the app", () => {
     expect(await readFile(path.join(two, ".env"), "utf8")).toBe(
       '# sniptide env shop revision 0\nAPI_URL=https://api.example.com\nSECRET="s3cr3t value"\n',
     )
-    // The first push stamped project one's file too, so both copies know revision 0. Once two
-    // pushes, one is stale and is refused until it pulls again or forces.
+
     expect((await cli(["env", "push", "shop"], two)).code).toBe(0)
     expect((await cli(["env", "push", "shop"], one)).code).toBe(1)
     expect((await cli(["env", "push", "shop", "--force"], one)).code).toBe(0)

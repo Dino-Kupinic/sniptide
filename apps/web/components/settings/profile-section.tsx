@@ -7,12 +7,14 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { isValidUsername, USERNAME_PATTERN } from "@workspace/auth/username"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { AutosaveStatus } from "@/components/autosave-status"
 import { UserAvatar } from "@/components/people/user-avatar"
 import { useSiteHost } from "@/components/site-host"
 import { authClient } from "@/lib/auth-client"
 import { useAutosave } from "@/lib/autosave/use-autosave"
 import { updateAvatar, updateProfile } from "@/lib/settings-actions"
+
 import { SaveStatus, SettingsSection } from "./section"
 
 export interface ProfileState {
@@ -26,7 +28,6 @@ export interface ProfileState {
 
 const AVATAR_SIZE = 160
 
-// Crops to a centred square and scales to 160px, so the stored data URL stays a few KB.
 async function resizeAvatar(file: File) {
   const bitmap = await createImageBitmap(file)
   const side = Math.min(bitmap.width, bitmap.height)
@@ -73,8 +74,6 @@ function useUsernameCheck(username: string, current: string) {
   return status
 }
 
-// The name saves after a pause in typing. The username changes the address of the profile, so it
-// only counts once typing stops (leaving the field or Enter) and the name is free.
 export function ProfileSection({ profile }: { profile: ProfileState }) {
   const t = useTranslations("Settings")
   const host = useSiteHost()
@@ -226,7 +225,7 @@ export function ProfileSection({ profile }: { profile: ProfileState }) {
                       : ""}
               </span>
             </div>
-            {/* Phones show only "@" in the field, so the full address sits under it. */}
+
             <p className="truncate font-mono text-xs text-muted-foreground lg:hidden">
               {host}/@{username}
             </p>

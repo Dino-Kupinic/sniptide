@@ -1,4 +1,5 @@
 import path from "node:path"
+
 import { validateTestDatabaseUrl } from "../test/database-url"
 
 const [mode = "all", ...filters] = process.argv.slice(2)

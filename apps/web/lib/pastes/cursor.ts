@@ -1,5 +1,6 @@
 import "server-only"
 import { createHash } from "node:crypto"
+
 import type { PasteListQuery } from "./list-query"
 
 export interface ListCursor {

@@ -1,6 +1,7 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { getSession } from "@/lib/auth"
 import { collectionExists } from "@/lib/collections/store"
 import { getConfig } from "@/lib/config"
@@ -11,6 +12,7 @@ import type { ImportOwner } from "@/lib/integrations/types"
 import { revalidateWorkspace } from "@/lib/live/changes"
 import { changePreferences, readPreferences } from "@/lib/preference-store"
 import { getSiteOrigin } from "@/lib/site"
+
 import { detectLanguage } from "./languages"
 import { limited, limits } from "./limits"
 import { passwordIntent } from "./password-intent"
@@ -19,8 +21,8 @@ import * as shares from "./shares"
 import { hasSensitiveContent, suggestedVisibility } from "./smart-defaults"
 import * as store from "./store"
 import {
-  ACCESSES,
   type Access,
+  ACCESSES,
   EXPIRIES,
   type Expiry,
   type SharePerson,

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+
 import type { BroadcastContent } from "./compose"
 import { getConfig } from "./config"
 import { isEmailKind } from "./kinds"
@@ -23,8 +24,6 @@ import {
   sendToSubscribers,
 } from "./store"
 
-// The proxy already turns away requests without a session. Each action checks again, so an action
-// stays protected even if the proxy's matcher changes.
 async function signedIn() {
   const store = await cookies()
   return validSession(store.get(SESSION_COOKIE)?.value, getConfig().password)
@@ -34,7 +33,6 @@ export async function signIn(_state: string | null, form: FormData): Promise<str
   const { password } = getConfig()
   const input = String(form.get("password") ?? "")
   if (!passwordMatches(input, password)) {
-    // A short pause makes guessing slower without bothering the operator.
     await new Promise((resolve) => setTimeout(resolve, 500))
     return "That password isn't right."
   }
@@ -55,7 +53,6 @@ export async function signOut() {
   redirect("/sign-in")
 }
 
-// The type picker's form names the kind of email to start.
 export async function createBroadcastDraft(form: FormData) {
   if (!(await signedIn())) redirect("/sign-in")
   const kind = form.get("kind")

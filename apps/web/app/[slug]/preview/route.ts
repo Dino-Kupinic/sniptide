@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+
 import { pastePreviewImage } from "@/components/paste/preview-image"
 import { getConfig } from "@/lib/config"
 import { CDN_CACHE_HEADER, cdnCacheHeaders } from "@/lib/edge-cache"
@@ -70,8 +71,6 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/pr
     return new Response(Buffer.from(cached.png), { status: 200, headers })
   }
 
-  // The image ignores sessions and cookies, so a CDN may keep it for every visitor. Writes to the
-  // paste purge it (lib/edge-cache-purge.ts). Concurrent misses coalesce into one render per slug.
   const rendered = await renderAndCachePreview(slug)
   if (!rendered)
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } })

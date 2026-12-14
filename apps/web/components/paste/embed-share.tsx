@@ -2,10 +2,9 @@
 
 import { Input } from "@sniptide/ui/components/input"
 import { useTranslations } from "next-intl"
+
 import { CopyButton } from "./copy-button"
 
-// The Share dialog's Embed section: the iframe code for /<slug>/embed, ready to copy. A paste that
-// needs a password, burns after reading or is private can't be embedded, and the section says so.
 export function EmbedShare({
   code,
   unavailableReason,

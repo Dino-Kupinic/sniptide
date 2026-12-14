@@ -3,7 +3,9 @@ import "server-only"
 import { allowedPaste } from "@workspace/db/moderation"
 import { collection as collectionTable, paste as pasteTable } from "@workspace/db/schema"
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
+
 import type { AnalyticsQuery, MetricId } from "./analytics"
 
 const TOP_PASTES = 5
@@ -92,7 +94,7 @@ export async function firstUnrolledDay() {
   const [row] = await getDb().execute<{ finalized: number | null }>(
     sql`SELECT finalized_day AS finalized FROM analytics_rollup WHERE id = 1`,
   )
-  return row?.finalized == null ? 0 : row.finalized + 1
+  return row?.finalized === null || row?.finalized === undefined ? 0 : row.finalized + 1
 }
 
 export async function dailySeries(rows: SQL, first: number): Promise<Series> {

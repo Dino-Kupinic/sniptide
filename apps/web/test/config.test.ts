@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+
 import { getConfig, parseSize } from "@/lib/config"
 import { hasFeature, isCloud } from "@/lib/edition"
 
@@ -285,7 +286,7 @@ describe("getConfig", () => {
       env.SHARE_URL = "https://two.example"
       expect(getConfig()).toBe(first)
       expect(getConfig().shareUrl).toBe("https://one.example")
-      // An explicit environment is always read as given.
+
       expect(getConfig({ ...env }).shareUrl).toBe("https://two.example")
     } finally {
       restore()

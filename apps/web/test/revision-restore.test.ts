@@ -1,22 +1,22 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { collection, paste, pasteRevision } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { updateCapture } from "@/lib/api/pastes"
 import { getDb } from "@/lib/db"
 import {
   autosavePaste,
   finishEditing,
   restoreRevision,
-  type SavePasteInput,
   savePaste,
+  type SavePasteInput,
 } from "@/lib/pastes/actions"
 import { sharePaste } from "@/lib/pastes/shares"
 import { SNAPSHOT_LIMIT } from "@/lib/pastes/snapshot"
 import { getPaste, updatePaste } from "@/lib/pastes/store"
-import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
-// Rolling a paste back to an earlier revision: its title, description and files return, nothing
-// about how it is shared does, and the rollback is itself a revision that can be undone.
+import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -47,7 +47,7 @@ async function edit(slug: string, overrides: Partial<SavePasteInput>) {
 async function history(slug: string) {
   const paste = await getPaste(slug)
   if (!paste) throw new Error("missing paste")
-  // Newest first, as the page shows it.
+
   return paste.revisions
 }
 
@@ -170,9 +170,7 @@ describeDb("restoreRevision", () => {
       async function waitForBlocked(excluded = 0) {
         const deadline = Date.now() + 2000
         while (Date.now() < deadline) {
-          const blocked = await db
-            .select({ pid: sql<number>`pid` })
-            .from(sql`pg_stat_activity`)
+          const blocked = await db.select({ pid: sql<number>`pid` }).from(sql`pg_stat_activity`)
             .where(sql`datname = current_database() AND application_name = 'sniptide'
               AND wait_event_type = 'Lock' AND cardinality(pg_blocking_pids(pid)) > 0
               AND pid <> ${excluded}`)
@@ -311,7 +309,7 @@ describeDb("restoreRevision", () => {
     for (let index = 0; index < SNAPSHOT_LIMIT + 5; index += 1) {
       await edit(slug, { title: `v${index + 2}` })
     }
-    // The page lists 20 at a time, newest first.
+
     expect((await history(slug)).every((revision) => revision.restorable)).toBe(true)
     const row = await pasteRow(slug)
     const all = await getDb()

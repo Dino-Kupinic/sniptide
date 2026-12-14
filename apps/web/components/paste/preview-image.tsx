@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
+
 import { markStripes, wordmarkPath } from "@sniptide/ui/lib/logo-paths"
 import { ImageResponse } from "next/og"
+
 import { highlightFiles } from "@/lib/highlight/highlight"
 import type { HighlightRole } from "@/lib/highlight/types"
 import { getLanguage } from "@/lib/pastes/languages"
@@ -9,8 +11,6 @@ import { type PastePreview, previewLines } from "@/lib/pastes/preview"
 
 const previewSize = { width: 1200, height: 630 }
 
-// The Night card from the brand file (Brand, "OG v3 · Paste"): the sidebar black with the logo,
-// the paste title and its first lines of code in a panel that runs off the bottom edge.
 const colors = {
   background: "#0c0b0b",
   foreground: "#f4f4f4",
@@ -20,7 +20,6 @@ const colors = {
   lineNumber: "#5c5858",
 }
 
-// The dark --syntax-* colours from packages/ui globals.css.
 const syntax: Record<HighlightRole, string> = {
   keyword: "#8f8cff",
   string: "#5fd3a8",
@@ -43,7 +42,6 @@ function loadFonts() {
   return fonts
 }
 
-// Satori can't ellipsize, so long titles are cut here; about 44 characters fill the line.
 function oneLine(title: string) {
   const chars = [...title]
   return chars.length > 44 ? `${chars.slice(0, 43).join("").trimEnd()}…` : title
@@ -104,7 +102,7 @@ export async function pastePreviewImage(preview: PastePreview) {
           fontSize: 56,
           lineHeight: 1.07,
           letterSpacing: -2,
-          // One line: the title is cut to about what fits, and anything wider is clipped.
+
           height: 60,
           flexShrink: 0,
           overflow: "hidden",
@@ -122,7 +120,7 @@ export async function pastePreviewImage(preview: PastePreview) {
           background: colors.panel,
           border: `1px solid ${colors.border}`,
           borderRadius: 6,
-          // Taller than the space left, so the panel runs off the bottom of the card.
+
           height: 480,
           overflow: "hidden",
         }}
@@ -142,7 +140,6 @@ export async function pastePreviewImage(preview: PastePreview) {
         </div>
         <div style={{ display: "flex", flexDirection: "column", padding: "18px 24px 0" }}>
           {lines.map((runs, index) => (
-            // The numbered lines keep their identity even when their text is duplicated.
             <div
               key={`${index}-${runs.map((run) => run.text).join("")}`}
               style={{ display: "flex", fontSize: 20, height: 30, whiteSpace: "pre" }}

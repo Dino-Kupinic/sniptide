@@ -1,9 +1,11 @@
 "use server"
 
 import { z } from "zod"
+
 import { collectionExists } from "@/lib/collections/store"
 import { actionError, translateActionError } from "@/lib/i18n/action-errors"
 import { revalidateWorkspace } from "@/lib/live/changes"
+
 import {
   type ActionOutcome,
   applyShareAccess,
@@ -33,8 +35,8 @@ import { pasteSchema } from "./schema"
 import * as shares from "./shares"
 import * as store from "./store"
 import {
-  ACCESSES,
   type Access,
+  ACCESSES,
   type ShareInvite,
   type SharePerson,
   VISIBILITIES,
@@ -56,8 +58,7 @@ export type AutosavePasteResult =
   | { ok: false; conflict: true; version: number; slug: string }
 
 export type FindPersonResult =
-  | { ok: true; person: Omit<SharePerson, "access" | "sharedAt"> }
-  | { ok: false; error: string }
+  { ok: true; person: Omit<SharePerson, "access" | "sharedAt"> } | { ok: false; error: string }
 
 export async function savePaste(
   input: SavePasteInput,

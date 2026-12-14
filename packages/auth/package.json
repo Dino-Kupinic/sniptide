@@ -5,8 +5,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "lint": "biome lint .",
-    "format": "biome format --write .",
+    "lint": "oxlint .",
+    "format": "bun fmt .",
     "typecheck": "bun check --no-script"
   },
   "dependencies": {

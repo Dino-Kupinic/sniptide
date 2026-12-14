@@ -2,22 +2,17 @@ import "server-only"
 
 import { apiToken, apiTokenUsageDay, oauthClient } from "@workspace/db/schema"
 import { and, desc, eq, gt, gte, isNotNull, isNull, lte, max, or, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { type AgentClient, agentClientFromName } from "@/lib/onboarding"
 import { DAY } from "@/lib/time"
 
-// The agents an account connected through OAuth (lib/oauth), for the dashboard. Each connection
-// holds an api_token row tied to the client it registered as, so the list needs no table of its
-// own. A client that reconnects registers again under the same name, so rows group by name.
-
-// The dashboard shows a short list; Settings has every token.
 const MAX_AGENTS = 5
 
 export interface ConnectedAgent {
-  // The name the client registered with, which Settings shows on its token too.
   name: string
   client: AgentClient
-  // When the agent last called the API or MCP server, to the minute, or null before its first call.
+
   lastActiveAt: number | null
   connectedAt: number
 }
@@ -33,7 +28,7 @@ export async function listConnectedAgents(owner: string): Promise<ConnectedAgent
       and(
         eq(apiToken.ownerId, owner),
         isNotNull(apiToken.clientId),
-        // A grant whose refresh token lapsed can't call anything again, so it no longer counts.
+
         or(isNull(apiToken.refreshExpiresAt), gt(apiToken.refreshExpiresAt, new Date())),
       ),
     )
@@ -48,18 +43,14 @@ export async function listConnectedAgents(owner: string): Promise<ConnectedAgent
   }))
 }
 
-// How many days of agent requests the dashboard's activity widget shows.
 export const AGENT_ACTIVITY_DAYS = 14
 
 export interface AgentActivity {
-  // One entry per UTC day, oldest first, counted from the first day of the window.
   days: { day: number; requests: number }[]
-  // Requests per connected agent over the window, busiest first.
+
   agents: { name: string; client: AgentClient; requests: number }[]
 }
 
-// The API and MCP requests an account's OAuth-connected agents made per UTC day, from the usage
-// counters every authenticated request bumps (lib/account/usage.ts). Personal tokens are left out.
 export async function agentActivity(owner: string, now = new Date()): Promise<AgentActivity> {
   const today = Math.floor(now.getTime() / DAY)
   const first = today - AGENT_ACTIVITY_DAYS + 1

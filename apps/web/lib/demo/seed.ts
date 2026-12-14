@@ -1,8 +1,5 @@
 import type { Visibility } from "@/lib/pastes/types"
 
-// The example data a demo instance starts with and returns to on every reset. Slugs are fixed so
-// links to the examples keep working across resets.
-
 interface DemoFile {
   name: string
   language: string
@@ -17,14 +14,14 @@ export interface DemoPaste {
   collection: string | null
   tags: string[]
   files: DemoFile[]
-  // How long ago it was made, in hours.
+
   ageHours: number
   views: number
   uniqueViews: number
   starred?: boolean
-  // Days from the seed until it expires, for pastes that show off expiry.
+
   expiresInDays?: number
-  // The agent that wrote it over MCP, for pastes that fill the Agent pastes widget.
+
   agent?: "claude_code" | "codex"
 }
 

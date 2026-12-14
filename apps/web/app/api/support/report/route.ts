@@ -13,15 +13,12 @@ import { deploymentVersion, instanceType, noStore } from "@/lib/support/server"
 
 export const dynamic = "force-dynamic"
 
-// The form, a screenshot and some room for the multipart boundaries.
 const MAX_BODY_BYTES = MAX_SCREENSHOT_BYTES + 64 * 1024
 
 function fail(status: number, error: string, headers?: HeadersInit) {
   return Response.json({ ok: false, error }, { status, headers: { ...noStore, ...headers } })
 }
 
-// Files a bug report or feedback from the in-app dialog in Linear. The dialog shows the person
-// every field it sends; the account and the release come from the server, not the form.
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return fail(403, "forbidden")
   const session = await getSession()
@@ -29,7 +26,6 @@ export async function POST(request: Request) {
 
   let form: FormData
   try {
-    // Read with a cap first: formData() alone would buffer a body of any size.
     const body = await readBody(request, MAX_BODY_BYTES)
     form = await new Response(body, {
       headers: { "content-type": request.headers.get("content-type") ?? "" },

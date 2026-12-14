@@ -2,6 +2,7 @@ import "server-only"
 
 import { account, session } from "@workspace/db/schema"
 import { and, desc, eq, gt } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 
 export type LinkedProvider = "github" | "google"
@@ -40,8 +41,6 @@ const SYSTEMS: [RegExp, string][] = [
   [/Linux/, "Linux"],
 ]
 
-// Enough of the user agent to tell devices apart in a list. Order matters: Edge and Opera also
-// say Chrome, Chrome also says Safari, and Android also says Linux.
 export function describeUserAgent(userAgent: string | null) {
   if (!userAgent) return { browser: null, os: null }
   return {
@@ -50,8 +49,6 @@ export function describeUserAgent(userAgent: string | null) {
   }
 }
 
-// What the Account tab shows: sign-in methods and live sessions. Session tokens stay on the
-// server; the page only gets ids.
 export async function readAccountSecurity(
   userId: string,
   currentSessionId: string,
@@ -96,12 +93,11 @@ export async function readAccountSecurity(
         createdAt: row.createdAt.getTime(),
         lastActiveAt: row.updatedAt.getTime(),
       }))
-      // The session in use comes first.
+
       .sort((a, b) => Number(b.current) - Number(a.current)),
   }
 }
 
-// The token Better Auth needs to revoke a session, looked up by id within the user's own sessions.
 export async function sessionToken(userId: string, sessionId: string) {
   const [row] = await getDb()
     .select({ token: session.token })
@@ -118,7 +114,6 @@ export async function hasPassword(userId: string) {
   return Boolean(row?.password)
 }
 
-// Better Auth unlinks by its own account row id, not by provider.
 export async function linkedAccountId(userId: string, providerId: LinkedProvider) {
   const [row] = await getDb()
     .select({ id: account.id })

@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
 import { createHmac } from "node:crypto"
+
 import { integrationConnection, paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as callback } from "@/app/api/integrations/[provider]/callback/route"
 import { getDb } from "@/lib/db"
 import {
@@ -14,9 +16,8 @@ import { exportReveal } from "@/lib/integrations/exports"
 import { slackMessage } from "@/lib/integrations/slack"
 import { handleSlackEvent, slugFromLink, validSignature } from "@/lib/integrations/slack-unfurl"
 import { listIntegrations } from "@/lib/integrations/store"
-import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// Sending a paste to a Slack channel through a connected workspace. Only Slack's answers are faked.
+import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 process.env.BETTER_AUTH_SECRET = "test-secret-that-is-long-enough-for-better-auth"
 
@@ -31,8 +32,6 @@ interface Call {
   body: URLSearchParams
 }
 
-// A stand-in Slack Web API. `post` is the error chat.postMessage answers with, if any. Any token
-// other than TOKEN is refused the way Slack refuses a revoked one.
 function serveSlack(options: { post?: string; pages?: number } = {}) {
   const calls: Call[] = []
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {

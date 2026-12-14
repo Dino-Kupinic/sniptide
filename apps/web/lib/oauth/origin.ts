@@ -2,8 +2,6 @@ import "server-only"
 
 import { headers } from "next/headers"
 
-// The app's origin inside a page, where there's no Request: BETTER_AUTH_URL when it's set, as
-// appOrigin() uses, otherwise the host the request came to.
 export async function pageOrigin() {
   if (process.env.BETTER_AUTH_URL) return new URL(process.env.BETTER_AUTH_URL).origin
   const requestHeaders = await headers()

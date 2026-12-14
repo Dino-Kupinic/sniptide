@@ -1,8 +1,11 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { type AuthConfig, createAuth } from "@workspace/auth"
 import { session, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -106,7 +109,7 @@ describeDb("invited email ownership", () => {
       },
     })
     await signUp(auth)
-    // The welcome email waits until the invited address is verified.
+
     expect(welcomed).toEqual([])
     const link = sender.links[0]
     if (!link) throw new Error("missing verification link")

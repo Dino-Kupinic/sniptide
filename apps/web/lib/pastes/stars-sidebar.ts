@@ -2,16 +2,18 @@ import "server-only"
 
 import type { Database } from "@workspace/db"
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { pasteShare, pasteStar, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, pasteShare, pasteStar } from "@workspace/db/schema"
 import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm"
 import { cookies } from "next/headers"
 import { cache } from "react"
+
 import {
   defaultSidebarViews,
   type PasteSectionView,
   type SidebarViews,
 } from "@/components/shell/sidebar-state"
 import { getDb } from "@/lib/db"
+
 import { unexpiredWhere } from "./lifecycle"
 import { viewerId } from "./records"
 import { findMatches, matchesOwnQuery } from "./search"
@@ -139,7 +141,10 @@ async function loadCounts(
       .from(pasteTable)
       .where(and(allowedPaste(), eq(pasteTable.ownerId, viewer), isNull(pasteTable.deletedAt))),
     stars.then((where) =>
-      db.select({ count: sql<number>`count(*)::int` }).from(pasteTable).where(where),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(pasteTable)
+        .where(where),
     ),
     db
       .select({ count: sql<number>`count(*)::int` })
@@ -241,7 +246,10 @@ export async function searchOwnPastes(
       .where(where)
       .orderBy(desc(pasteTable.updatedAt), pasteTable.id)
       .limit(limit),
-    db.select({ count: sql<number>`count(*)::int` }).from(pasteTable).where(where),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(pasteTable)
+      .where(where),
   ])
   const matches = await findMatches(
     db,

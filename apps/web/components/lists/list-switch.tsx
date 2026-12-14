@@ -1,9 +1,9 @@
 "use client"
 
 import { cn } from "@sniptide/ui/lib/utils"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useTranslations } from "next-intl"
 
 const lists = [
   { href: "/pastes", label: "all" },
@@ -11,8 +11,6 @@ const lists = [
   { href: "/shared", label: "shared" },
 ] as const
 
-// The phone's switch between the three lists of pastes, drawn like the segmented control. Each
-// option is a page, so the switch is a row of links and the current one is marked as the page.
 export function ListSwitch({ className }: { className?: string }) {
   const t = useTranslations("Workspace")
   const pathname = usePathname()

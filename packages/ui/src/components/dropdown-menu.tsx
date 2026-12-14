@@ -95,7 +95,6 @@ function DropdownMenuRadioItem({ className, children, ...props }: MenuPrimitive.
   )
 }
 
-// A plain heading row. Use MenuPrimitive.GroupLabel inside a DropdownMenuGroup for labelled groups.
 function DropdownMenuLabel({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -105,7 +104,6 @@ function DropdownMenuLabel({ className, ...props }: React.ComponentProps<"div">)
   )
 }
 
-// A nested menu: wrap a DropdownMenuSubTrigger and a DropdownMenuContent in DropdownMenuSub.
 const DropdownMenuSub = MenuPrimitive.SubmenuRoot
 
 function DropdownMenuSubTrigger({

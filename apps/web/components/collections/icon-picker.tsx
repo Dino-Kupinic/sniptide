@@ -6,11 +6,12 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { ChevronDownIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { renameCollection, setCollectionIcon } from "@/lib/collections/actions"
 import { type Collection, HUES, ICONS, MAX_NAME_LENGTH } from "@/lib/collections/types"
+
 import { CollectionIcon, hueClass, hueLabel } from "./icon"
 
-// A draft icon and color for the create and rename dialogs. The caller saves them on submit.
 export function CollectionLookPicker({
   icon,
   hue,
@@ -37,8 +38,6 @@ export function CollectionLookPicker({
   )
 }
 
-// A collection's icon, as a button that opens the picker: its name, twelve square icons and ten
-// hues. Every pick saves at once; the name saves on Enter or when the field loses focus.
 export function CollectionIconPicker({
   collection,
   className,
@@ -52,7 +51,6 @@ export function CollectionIconPicker({
   const [error, setError] = React.useState<string | null>(null)
   const [, startTransition] = React.useTransition()
 
-  // Follow the server once it catches up (or another tab changes it).
   React.useEffect(() => setIcon(collection.icon), [collection.icon])
   React.useEffect(() => setHue(collection.hue), [collection.hue])
 
@@ -127,7 +125,6 @@ export function CollectionIconPicker({
   )
 }
 
-// The twelve icons and ten hues, for the picker above and for the New collection dialog.
 export function IconOptions({
   icon,
   hue,

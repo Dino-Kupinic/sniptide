@@ -15,6 +15,7 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { GripVerticalIcon, LayoutTemplateIcon, PlusIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { showUndo } from "@/components/undo-toast"
 import type { ConnectedAgent } from "@/lib/agents"
 import { track } from "@/lib/analytics"
@@ -22,16 +23,17 @@ import { saveDashboardLayout } from "@/lib/dashboard/actions"
 import {
   availableLayout,
   TEMPLATE_IDS,
-  TEMPLATES,
   type TemplateId,
-  WIDGETS,
+  TEMPLATES,
   type WidgetId,
+  WIDGETS,
   type WidgetSize,
-  type WidgetSizes,
   widgetSize,
+  type WidgetSizes,
 } from "@/lib/dashboard/widgets"
 import { runAction } from "@/lib/feedback"
 import type { TemplateSummary } from "@/lib/pastes/templates"
+
 import { AgentArea } from "./agent-area"
 import { TemplatesGrid } from "./templates-widget"
 import {
@@ -44,13 +46,8 @@ import {
   WidgetFallback,
 } from "./widgets"
 
-// The templates the Paste templates widget lists. Null on an instance without TEMPLATES_URL, which
-// never shows or offers the widget.
 export type DashboardTemplates = { list: Promise<TemplateSummary[]> } | null
 
-// The layout on screen, saved after every change. Removing a widget or switching templates can be
-// taken back from the toast. Widgets the instance can't show are left out of templates and the
-// Add widget menu.
 export function useDashboardLayout(
   initial: WidgetId[],
   sizes: WidgetSizes = {},
@@ -131,7 +128,6 @@ export function useDashboardLayout(
 
 export type DashboardLayout = ReturnType<typeof useDashboardLayout>
 
-// The Customize bar's menus, also offered by an empty dashboard.
 export function AddWidgetMenu({
   dashboard,
   variant = "outline",
@@ -191,8 +187,6 @@ export function TemplateMenu({ dashboard }: { dashboard: DashboardLayout }) {
   )
 }
 
-// The widgets in two columns on desktop and one on phones. While customizing, each widget gets a
-// bar with a drag handle, size options and a remove button above it.
 export function WidgetBoard({
   dashboard,
   editing,
@@ -287,7 +281,6 @@ export function WidgetBoard({
   )
 }
 
-// The Paste templates widget. The tour points at it once its templates are on screen.
 function TemplatesWidget({
   templates,
   size,
@@ -348,8 +341,6 @@ function SortableWidget({
         isDragSource && "relative z-20 rounded-lg bg-background shadow-(--float-shadow)",
       )}
     >
-      {/* The bar stays mounted so the handle is always the drag activator, and only shows while
-          customizing. */}
       <div
         hidden={!editing}
         className="flex h-10 items-center gap-1 rounded-lg bg-muted pr-1 pl-1 lg:h-9"

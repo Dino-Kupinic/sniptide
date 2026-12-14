@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
+
 import type { Database } from "./index"
 import { abuseReport, abuseReviewEvent, moderationEvent, paste } from "./schema"
 
@@ -35,7 +36,7 @@ export async function submitAbuseReport(db: Database, input: unknown, deduplicat
     .select({ id: paste.id })
     .from(paste)
     .where(eq(paste.slug, report.target))
-  // Concurrent retries share one row. The public adapter never exposes the ID or duplicate state.
+
   const [row] = await db
     .insert(abuseReport)
     .values({ ...report, pasteId: target?.id, deduplicationKey: key })

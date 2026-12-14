@@ -3,19 +3,18 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
 import * as React from "react"
+
 import { DitherBar } from "@/components/charts/dither-bar"
 import { useBarInteraction } from "@/components/charts/use-bar-interaction"
 import { formatNumber } from "@/lib/format"
 import type { SeriesPoint } from "@/lib/pastes/analytics"
+
 import { formatTick, labelIndexes, niceScale } from "./chart-scale"
 
-// Height of the plot in px; bars are drawn against it, so the y axis labels line up with the grid.
 const PLOT = 240
-// More daily bars than this (the 90 day range) are summed into weeks below lg, where a day would
-// be a 2px sliver.
+
 const WEEKLY_FROM = 32
 
-// Sums runs of seven days into one point, labelled with the week's first day.
 function toWeeks(points: SeriesPoint[]): SeriesPoint[] {
   const weeks: SeriesPoint[] = []
   for (let start = 0; start < points.length; start += 7) {
@@ -32,8 +31,6 @@ function toWeeks(points: SeriesPoint[]): SeriesPoint[] {
   return weeks
 }
 
-// Dithered bars with a solid leading edge and the peak in pink. Tapping or arrowing to a bar
-// shows its value in place of the range label.
 export function ViewsChart({
   className,
   ...props
@@ -175,7 +172,6 @@ function Chart({
         </div>
 
         <div className="min-w-0 flex-1">
-          {/* biome-ignore lint/a11y/useSemanticElements: a plot of bar buttons, not a form field set. */}
           <div
             role="group"
             aria-label={
@@ -207,7 +203,6 @@ function Chart({
               ))}
             </div>
 
-            {/* biome-ignore lint/a11y/useSemanticElements: chart columns are a group of controls, not form fields. */}
             <div
               role="group"
               aria-label={title}
@@ -224,7 +219,6 @@ function Chart({
                 const isPeak = index === peak
 
                 return (
-                  // Each bar is a full-height button, so a tap anywhere in its column picks it.
                   <button
                     key={point.date}
                     type="button"

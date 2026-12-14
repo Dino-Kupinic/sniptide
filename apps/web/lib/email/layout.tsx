@@ -2,6 +2,7 @@ import { button, EmailFooter, EmailFrame, Padded, small, text } from "@workspace
 import { fonts, light } from "@workspace/email/theme"
 import type { CSSProperties } from "react"
 import { Button, Heading, Hr, Img, Link, Section, Text } from "react-email"
+
 import type { EmailContent, Feature, Paragraph } from "./content"
 
 function Runs({ paragraph }: { paragraph: Paragraph }) {
@@ -54,8 +55,6 @@ function FeatureIcon({ icon }: { icon: Feature["icon"] }) {
   )
 }
 
-// One group of features as a row of three cells, each an icon over a linked title and one
-// sentence. Phones stack the cells. The row is a table so Outlook keeps the columns.
 function FeatureRow({ features }: { features: Feature[] }) {
   return (
     <table

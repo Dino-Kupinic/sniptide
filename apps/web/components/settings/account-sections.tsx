@@ -15,9 +15,10 @@ import { FormError } from "@sniptide/ui/components/form-error"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
 import { cn } from "@sniptide/ui/lib/utils"
-import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { NewPasswordField } from "@/components/auth/password-field"
 import { GitHubIcon, GoogleIcon } from "@/components/auth/social-buttons"
 import {
@@ -33,6 +34,7 @@ import { authClient } from "@/lib/auth-client"
 import { runAction } from "@/lib/feedback"
 import { formatDate, timeAgo } from "@/lib/format"
 import type { Locale } from "@/lib/i18n/config"
+
 import { SaveStatus, SettingsSection } from "./section"
 
 type Status = { ok: boolean; message: string } | null
@@ -54,7 +56,7 @@ export function EmailSection({
   const router = useRouter()
   const [status, setStatus] = React.useState<Status>(null)
   const [pending, startTransition] = React.useTransition()
-  // A verified address can only be changed through a confirmation email.
+
   const locked = emailVerified && !emailAvailable
 
   return (
@@ -201,7 +203,6 @@ export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
           })
         }}
       >
-        {/* Lets password managers pair the new password with the account. */}
         <input type="text" name="username" autoComplete="username" hidden readOnly />
         <div className="grid gap-4 sm:grid-cols-2">
           {hasPassword ? (
@@ -250,8 +251,6 @@ const providers = [
   { id: "google", name: "Google", icon: GoogleIcon },
 ] as const
 
-// GitHub and Google as extra ways to sign in. Providers this instance has no OAuth app for stay
-// listed when already connected, so they can still be removed.
 export function ConnectedAccountsSection({
   linked,
   available,

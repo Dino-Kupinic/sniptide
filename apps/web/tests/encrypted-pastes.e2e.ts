@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+
 import type { Browser } from "@e2e-dev/web"
 import { ENVELOPE_PATTERN, KEY_PATTERN } from "@sniptide/contracts/encryption"
 import { createDb } from "@workspace/db"
@@ -6,10 +7,10 @@ import { paste, pasteFile, pasteRevision } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import type { App, Screen } from "e2e"
 import { expect } from "e2e"
+
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
 
-// Everything the database holds for a paste, as one string, to search for leaked plaintext.
 async function storedText(slug: string) {
   const db = createDb(databaseUrl())
   try {
@@ -42,7 +43,7 @@ async function createEncrypted(
   await screen.getByRole("button", /^Create paste/).tap()
   await expect(browser).toHaveURL(/\/pastes\/[^/#]+$/)
   const slug = new URL(await browser.url()).pathname.split("/").at(-1) ?? ""
-  // The key never left the browser; its key ring is the only place to read it from.
+
   const key = await browser.evaluate(() =>
     String(Object.values(JSON.parse(localStorage.getItem("sniptide.e2e.keys") ?? "{}"))[0]),
   )
@@ -66,12 +67,10 @@ test("an encrypted paste reaches the server as ciphertext and opens only with it
     content,
   })
 
-  // The owner's own page decrypts with the remembered key and offers no edit or duplicate.
   await expect(screen.getByText(content)).toBeVisible()
   await expect(screen.getByText(description)).toBeVisible()
   await expect(screen.getByRole("button", "Edit", { visible: true })).toHaveCount(0)
 
-  // What the server stored: one envelope and nothing readable but the title.
   const stored = await storedText(slug)
   expect(stored.record.encryptionKeyId).toBeTruthy()
   expect(stored.record.description).toBe("")
@@ -81,8 +80,6 @@ test("an encrypted paste reaches the server as ciphertext and opens only with it
     expect(stored.text).not.toContain(secret)
   }
 
-  // What the server sends an anonymous reader: no plaintext, with or without the key in the link,
-  // because a fragment is never part of the request.
   const html = await (await fetch(new URL(`/${slug}`, app.baseUrl))).text()
   for (const secret of [content, description, "untitled.txt", key]) {
     expect(html).not.toContain(secret)
@@ -91,19 +88,16 @@ test("an encrypted paste reaches the server as ciphertext and opens only with it
   expect((await fetch(new URL(`/${slug}/embed`, app.baseUrl))).status).toBe(404)
   expect((await fetch(new URL(`/${slug}/preview`, app.baseUrl))).status).toBe(404)
 
-  // A reader with the bare link is asked for the key, and a wrong one is refused.
   await app.clearState()
   await app.open(`/${slug}`)
   await expect(screen.getByRole("heading", "Key needed")).toBeVisible()
   await expect(browser.locator("body")).not.toContainText(content)
-  // The first character changes: the last one carries spare bits, so another letter there can
-  // stand for the same key.
+
   await screen.getByLabel("Link or key").fill(`${key.startsWith("A") ? "B" : "A"}${key.slice(1)}`)
   await screen.getByRole("button", "Decrypt").tap()
   await expect(screen.getByRole("alert").filter({ hasText: "key" })).toBeVisible()
   await expect(browser.locator("body")).not.toContainText(content)
 
-  // Pasting the full link works, and so does opening it.
   await screen.getByLabel("Link or key").fill(`${app.baseUrl}/${slug}#key=${key}`)
   await screen.getByRole("button", "Decrypt").tap()
   await expect(screen.getByRole("heading", title)).toBeVisible()
@@ -114,9 +108,9 @@ test("an encrypted paste reaches the server as ciphertext and opens only with it
   await expect(screen.getByRole("heading", title)).toBeVisible()
   await expect(screen.getByText(content)).toBeVisible()
   await expect(screen.getByText("End-to-end encrypted")).toBeVisible()
-  // The print view is rendered by the server, which has nothing to print.
+
   await expect(screen.getByRole("link", "Print")).toHaveCount(0)
-  // A share page never keeps the key.
+
   expect(await browser.evaluate(() => localStorage.getItem("sniptide.e2e.keys"))).toBeNull()
 })
 
@@ -136,7 +130,6 @@ test("an encrypted one-time paste checks the key before it burns", async ({
     burn: true,
   })
 
-  // Without the key there is nothing to burn: the reveal button only appears once a key fits.
   await app.clearState()
   await app.open(`/${slug}`)
   await expect(screen.getByRole("heading", "Read once")).toBeVisible()

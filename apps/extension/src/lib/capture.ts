@@ -1,24 +1,18 @@
 import type { CaptureInput, Visibility } from "@sniptide/sdk"
 
-// Turns what the reader selected on a page into a paste. Pure, so the rules are tested without a
-// browser: the file name carries the language (the server reads it from the extension, as the
-// editor does), the title is the page's, and the description records where the text came from.
-
 export const MAX_TITLE = 120
 export const MAX_DESCRIPTION = 280
 export const MAX_FILE_NAME = 120
 
 export interface PageSelection {
   text: string
-  // The page's title and address, for the paste's title and description.
+
   title: string
   url: string
-  // Class names and language attributes found around the selection, such as "language-ts".
+
   hints: string[]
 }
 
-// File extensions for the names sites give their code blocks. Anything else that already looks
-// like an extension is used as is.
 const EXTENSIONS: Record<string, string> = {
   bash: "sh",
   c: "c",
@@ -82,18 +76,16 @@ const EXTENSIONS: Record<string, string> = {
   zsh: "sh",
 }
 
-// Words that sit where a language would but name none.
 const NOT_A_LANGUAGE = new Set(["none", "plain", "plaintext", "text", "txt", "nohighlight", "auto"])
 
 const HINT =
   /(?:^|[\s"'])(?:language|lang|highlight-source|highlight-text|brush:)[-:\s]*([a-z0-9+#]+)/i
 
-// The file extension for the language the page names, or null when it names none.
 export function extensionFromHints(hints: string[]): string | null {
   for (const hint of hints) {
     const value = hint.trim().toLowerCase()
     if (!value) continue
-    // A bare value comes from an attribute such as data-language="rust".
+
     const name = /^[a-z0-9+#]+$/.test(value) ? value : HINT.exec(value)?.[1]?.toLowerCase()
     if (!name || NOT_A_LANGUAGE.has(name)) continue
     const extension = EXTENSIONS[name]
@@ -137,7 +129,6 @@ export function blockPreview(text: string) {
   return { firstLine: firstContentLine(text), lines }
 }
 
-// The page's title, or the selection's first line on a page without one.
 export function titleFor(selection: Pick<PageSelection, "title" | "text">) {
   return (
     clip(selection.title, MAX_TITLE) ||
@@ -146,8 +137,6 @@ export function titleFor(selection: Pick<PageSelection, "title" | "text">) {
   )
 }
 
-// "From <address>", without the fragment and only for web pages. An address too long for the
-// description falls back to its origin, so a paste never carries half a link.
 export function sourceDescription(pageUrl: string) {
   let url: URL
   try {

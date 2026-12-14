@@ -5,7 +5,6 @@ import { PASTE_REQUEST_BYTES } from "@/lib/request-body"
 
 export const dynamic = "force-dynamic"
 
-// One of the token owner's pastes with every file, by id or slug. `sniptide pull <id>`.
 export async function GET(request: Request, { params }: RouteContext<"/api/v1/pastes/[id]">) {
   const { id } = await params
   return withToken(request, "read", async ({ userId }) => {
@@ -32,7 +31,6 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/v1/pa
   })
 }
 
-// Changes sharing settings only: visibility, expiry, password and burn after read.
 export async function PATCH(request: Request, { params }: RouteContext<"/api/v1/pastes/[id]">) {
   const { id } = await params
   return withToken(request, "write", async ({ userId }) => {
@@ -41,7 +39,6 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/v1/
   })
 }
 
-// Moves the paste to the trash. It can be restored from the app until the trash is emptied.
 export async function DELETE(request: Request, { params }: RouteContext<"/api/v1/pastes/[id]">) {
   const { id } = await params
   return withToken(request, "write", async ({ userId }) => {

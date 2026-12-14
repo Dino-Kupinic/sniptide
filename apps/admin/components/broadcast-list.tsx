@@ -3,6 +3,7 @@
 import { Button } from "@sniptide/ui/components/button"
 import { ChevronRight, Plus } from "lucide-react"
 import Link from "next/link"
+
 import { KIND_ICONS } from "@/components/kind-icon"
 import { PageHeader } from "@/components/page-header"
 import { formatDate, people, relativeTime } from "@/lib/format"
@@ -24,7 +25,7 @@ export function BroadcastList({
 }: {
   subscribers: number
   rows: BroadcastListRow[]
-  // The server's clock, so "edited 2 minutes ago" renders the same on the server and the client.
+
   now: string
 }) {
   const newEmail = (

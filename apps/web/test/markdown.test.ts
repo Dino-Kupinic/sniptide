@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test"
+
 import type { Element, Root } from "hast"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { visit } from "unist-util-visit"
+
 import { MarkdownBlock } from "@/components/paste/markdown-block"
 import {
   extractCodeFences,

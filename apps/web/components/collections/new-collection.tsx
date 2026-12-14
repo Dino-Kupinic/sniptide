@@ -2,11 +2,13 @@
 
 import { Button } from "@sniptide/ui/components/button"
 import { PlusIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { createCollection } from "@/lib/collections/actions"
 import { type Collection, defaultHue } from "@/lib/collections/types"
+
 import { CollectionLookPicker } from "./icon-picker"
 import { CollectionNameDialog } from "./name-dialog"
 
@@ -24,10 +26,6 @@ export function NewCollectionButton({ existing }: { existing: number }) {
   )
 }
 
-// The "New collection" dialog. Its trigger lives with the caller (the sidebar's + button, the
-// Collections page, a paste's "Add to collection" menu), so this only takes the open state. By
-// default it opens the new collection; `onCreated` replaces that. `existing` is how many
-// collections the viewer has, which picks the starting hue.
 export function NewCollectionDialog({
   open,
   onOpenChange,
@@ -46,7 +44,6 @@ export function NewCollectionDialog({
     hue: defaultHue(existing),
   })
 
-  // Every new collection starts from the default look.
   React.useEffect(() => {
     if (open) setLook({ icon: "square", hue: defaultHue(existing) })
   }, [open, existing])

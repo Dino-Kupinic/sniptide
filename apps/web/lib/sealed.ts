@@ -1,12 +1,8 @@
 import "server-only"
 
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto"
-import { getConfig } from "@/lib/config"
 
-// Values Sniptide keeps but must not be readable from a database dump are encrypted with
-// AES-256-GCM. The key comes from ENV_SECRETS_KEY, or from BETTER_AUTH_SECRET when that isn't
-// set, through HKDF, so it is never the auth secret itself. Each kind of value (`purpose`) gets
-// its own key. Changing whichever secret is in use makes stored values unreadable.
+import { getConfig } from "@/lib/config"
 
 const VERSION = "v1"
 const keys = new Map<string, { secret: string; key: Buffer }>()
@@ -23,8 +19,6 @@ function key(purpose: string) {
   return cached.key
 }
 
-// `context` names where the value lives, such as its row and column. It is bound as associated
-// data, so a value copied somewhere else fails to decrypt instead of quietly moving.
 export function seal(value: string, context: string, purpose: string) {
   const iv = randomBytes(12)
   const cipher = createCipheriv("aes-256-gcm", key(purpose), iv)

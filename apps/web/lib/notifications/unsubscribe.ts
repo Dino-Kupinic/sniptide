@@ -1,16 +1,18 @@
 import "server-only"
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto"
+
 import { user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { changePreferences } from "@/lib/preference-store"
 import { DAY } from "@/lib/time"
+
 import { NOTIFICATION_KINDS, type NotificationKind } from "./types"
 
-// What a link turns off: one kind of notification email, or the win-back reminders.
 const UNSUBSCRIBE_KINDS = [...NOTIFICATION_KINDS, "reminders"] as const
 export type UnsubscribeKind = NotificationKind | "reminders"
 

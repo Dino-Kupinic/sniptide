@@ -12,9 +12,10 @@ import {
 import { Spinner } from "@sniptide/ui/components/spinner"
 import { cn } from "@sniptide/ui/lib/utils"
 import { DownloadIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { type AnalyticsRange, DEFAULT_RANGE } from "@/lib/pastes/analytics"
 
 const ALL = "all"
@@ -27,8 +28,6 @@ function analyticsHref(path: string, range: AnalyticsRange, paste: string | unde
   return query ? `${path}?${query}` : path
 }
 
-// Paste, range and Export CSV. The choice lives in the URL, so a view can be linked and the
-// server renders the figures; the controls follow the pick at once while the page catches up.
 export function AnalyticsControls({
   range,
   paste,
@@ -62,8 +61,6 @@ export function AnalyticsControls({
     ...options.map((option) => ({ value: option.slug, label: option.title })),
   ]
 
-  // Phones: the paste picker and an icon-only Export share the first row, and the range takes the
-  // full second row. From lg everything sits on one row with Export last.
   return (
     <div
       aria-busy={pending}

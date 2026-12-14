@@ -1,13 +1,15 @@
 import "server-only"
 
 import { allowedPaste } from "@workspace/db/moderation"
-import { type PasteSource, type pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, type pasteFile, type PasteSource } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
+
 import { invalidateOwnerApiCache } from "@/lib/api/read-cache"
 import { purgeEdgeCache } from "@/lib/edge-cache-purge"
 import { activitySurface, recordAccountActivity } from "@/lib/instance-activity"
 import { queueScreening } from "@/lib/moderation/queue"
 import type { AgentClient } from "@/lib/onboarding"
+
 import { enforceBudget } from "./budget"
 import { type InsertedFile, insertPaste } from "./insert"
 import { randomSlug, resolveExpiry } from "./links"

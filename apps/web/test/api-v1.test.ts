@@ -1,20 +1,20 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { apiToken, collection, envVariable, paste, pasteFile } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { GET as getCollectionPastes } from "@/app/api/v1/collections/[slug]/pastes/route"
 import { DELETE as deleteEnv, GET as getEnv, PUT as putEnv } from "@/app/api/v1/env/[group]/route"
 import { GET as listEnv } from "@/app/api/v1/env/route"
 import { GET as me } from "@/app/api/v1/me/route"
 import { GET as getPaste, PUT as updatePaste } from "@/app/api/v1/pastes/[id]/route"
-import { POST as createPaste, GET as listPastes } from "@/app/api/v1/pastes/route"
+import { GET as listPastes, POST as createPaste } from "@/app/api/v1/pastes/route"
 import { flushMeter } from "@/lib/api/meter"
 import { createApiToken, deleteEnvGroup, revokeApiToken } from "@/lib/api/token-actions"
 import { authenticate, createToken, hashToken, listTokens } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
-import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The token API under /api/v1 against a real Postgres: who a token reaches, what each scope
-// allows, and that pastes, collections and env groups round-trip the way the CLI expects.
+import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 process.env.ENV_SECRETS_KEY = "test-env-secrets-key-that-is-long-enough"
 
@@ -382,7 +382,7 @@ describeDb("token API", () => {
       expect(await titles("lib/http")).toEqual(["Fetch helper"])
       expect(await titles("redis worker")).toEqual(["Queue worker"])
       expect(await titles("retries redis")).toEqual([])
-      // LIKE wildcards in a query are literal characters.
+
       expect(await titles("100%")).toEqual(["100% safe_name"])
       expect(await titles("e_n")).toEqual(["100% safe_name"])
     })
@@ -392,7 +392,7 @@ describeDb("token API", () => {
       const start = Date.now() - 1_000_000
       for (let index = 0; index < 55; index++) {
         const { id } = await seedPaste({ slug: `kit-${index}`, owner: "ada", collection: "kit" })
-        // Two pastes share each timestamp, so the id has to break ties across page boundaries.
+
         await getDb()
           .update(paste)
           .set({ createdAt: new Date(start + Math.floor(index / 2) * 1000) })
@@ -552,13 +552,11 @@ describeDb("token API", () => {
       )
       expect(second.group.revision).toBe(1)
 
-      // Another machine still holds revision 0.
       const stale = await put(token, "app", { variables, revision: 0 })
       expect(stale.status).toBe(412)
       const read = await body(await getEnv(call("env/app", token), ctx({ group: "app" })))
       expect(read.group).toMatchObject({ revision: 1, variables: [{ name: "NEW", value: "1" }] })
 
-      // Leaving the revision out replaces the group, as older clients expect.
       expect((await put(token, "app", { variables })).status).toBe(200)
       expect((await put(token, "app", { variables, revision: -1 })).status).toBe(400)
     })

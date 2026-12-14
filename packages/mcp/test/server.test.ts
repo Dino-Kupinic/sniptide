@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js"
+
 import { normalizeBaseUrl, TokenApiBackend } from "../src/client"
 import { handleMcpRequest } from "../src/http"
 import { createSniptideServer, type SniptideBackend, ToolError } from "../src/server"
@@ -186,7 +188,7 @@ describe("Sniptide MCP tools", () => {
       argument: { name: "collection", value: "u" },
     })
     expect(completion.completion.values).toEqual(["ui", "utils"])
-    // A failing account lookup completes nothing instead of erroring.
+
     const offline = await connected({
       ...backend,
       collections: async () => {
@@ -333,7 +335,6 @@ describe("hosted server reuse", () => {
     (await response.json()).result.structuredContent.paste.owner
 
   test("every request reaches its own backend, in sequence and at once", async () => {
-    // The first request returns its server to the pool, and the second borrows it.
     expect(await owner(await handleMcpRequest(call("a"), account("ada")))).toBe("ada")
     expect(await owner(await handleMcpRequest(call("b"), account("grace")))).toBe("grace")
     const owners = await Promise.all(

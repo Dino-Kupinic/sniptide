@@ -8,7 +8,9 @@ import { CopyIcon, EyeOffIcon, KeyRoundIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { z } from "zod"
+
 import { copyText } from "@/lib/feedback"
+
 import { entriesSchema, useSecretValues } from "./client"
 
 export function SharedSecret({ token }: { token: string }) {

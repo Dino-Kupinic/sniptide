@@ -3,16 +3,16 @@
 import { Button } from "@sniptide/ui/components/button"
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { ChevronLeftIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
+
 import { ListHeader } from "@/components/lists/toolbar"
 import type { AuditEntry } from "@/lib/env/audit"
 import { AUDIT_FILTERS, type AuditFilter } from "@/lib/env/inputs"
+
 import { AuditLog } from "./audit-log"
 
-// The audit log of every secret group the account owns, or of one group when the link names it,
-// filtered by kind of event and paged from the newest entry.
 export function SecretActivity({
   entries,
   more,

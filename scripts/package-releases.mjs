@@ -3,7 +3,9 @@ import { createHash } from "node:crypto"
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+
 import { list } from "tar"
+
 import { publicPackage, responseJson, versionParts } from "./npm-registry.mjs"
 import { packRelease, products } from "./npm-release.mjs"
 
@@ -35,7 +37,7 @@ export async function fingerprint(tarball) {
   const files = []
   await list({
     file: tarball,
-    // list() awaits each call, so the body is read before the next entry replaces it.
+
     async onEntry(entry) {
       if (entry.type === "Directory") return
       if (entry.type !== "File" && entry.type !== "OldFile")

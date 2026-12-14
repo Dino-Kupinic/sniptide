@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test"
+
 import {
   DecryptionError,
   decryptPayload,
   ENCRYPTION_SCHEME,
-  ENVELOPE_PATTERN,
   encryptPayload,
+  ENVELOPE_PATTERN,
   fromBase64Url,
   generateKey,
   KEY_ID_PATTERN,
@@ -25,7 +26,6 @@ const payload = {
   ],
 }
 
-// Flips one bit of the envelope's decoded bytes at `index` (negative counts from the end).
 function tamper(envelope: string, index: number) {
   const bytes = fromBase64Url(envelope.slice(ENCRYPTION_SCHEME.length + 1))
   const at = index < 0 ? bytes.length + index : index
@@ -60,7 +60,7 @@ describe("envelope", () => {
       encryptPayload(payload, key),
     ])
     expect(first).not.toBe(second)
-    // Different salts and nonces, so not even a shared prefix.
+
     expect(first.slice(0, 40)).not.toBe(second.slice(0, 40))
   })
 
@@ -105,7 +105,6 @@ describe("envelope", () => {
     }
   })
 
-  // Pins the format: an envelope written by this version must stay readable by later ones.
   test("decrypts a fixed envelope", async () => {
     const key = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
     const envelope =
@@ -143,7 +142,7 @@ describe("padding", () => {
       const padded = paddedLength(length)
       expect(padded).toBeGreaterThanOrEqual(length)
       expect(padded).toBeLessThan(length * 1.12)
-      // A bucket is a fixed point: padding again changes nothing.
+
       expect(paddedLength(padded)).toBe(padded)
     }
   })

@@ -5,8 +5,6 @@ import { useEffect } from "react"
 const AUTH_EVENTS = new Set(["signed_up", "signed_in"])
 const AUTH_METHODS = new Set(["github", "google"])
 
-// Lightweight URL auth-marker cleaner mounted when PostHog analytics is disabled, keeping
-// `lib/analytics.ts` and the `posthog-js` dynamic loader out of initial page bundles.
 export function AuthMarkerCleaner() {
   useEffect(() => {
     if (!window.location.search.includes("auth=")) return
@@ -22,9 +20,7 @@ export function AuthMarkerCleaner() {
         "",
         `${url.pathname}${url.search}${url.hash}`,
       )
-    } catch {
-      // Ignore malformed URLs.
-    }
+    } catch {}
   }, [])
 
   return null

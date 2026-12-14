@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test"
+
 import { integrationConnection } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as githubCallback } from "@/app/api/auth/callback/github/integration/route"
 import { GET as callback } from "@/app/api/integrations/[provider]/callback/route"
 import { getDb } from "@/lib/db"
@@ -13,16 +15,14 @@ import { STATE_COOKIE } from "@/lib/integrations/oauth"
 import { accessToken, listIntegrations, saveConnection } from "@/lib/integrations/store"
 import { previewImport } from "@/lib/pastes/actions"
 import { seal, unseal } from "@/lib/sealed"
-import { hasDatabase, request, resetDatabase, seedUser, signInAs } from "./harness"
 
-// Connecting an external account, using it to import, and disconnecting it. GitHub is the
-// provider, and only its answers are faked.
+import { hasDatabase, request, resetDatabase, seedUser, signInAs } from "./harness"
 
 process.env.BETTER_AUTH_SECRET = "test-secret-that-is-long-enough-for-better-auth"
 
 const describeDb = hasDatabase ? describe : describe.skip
 const realFetch = globalThis.fetch
-// The server's own GitHub token would stand in for a missing connection, so the tests run without.
+
 const serverToken = process.env.GITHUB_TOKEN
 const GIST = "aa11bb22cc33dd44ee55"
 const ORIGIN = "http://localhost:3000"
@@ -34,8 +34,6 @@ interface Call {
   body: string
 }
 
-// A stand-in GitHub. `tokens` is what the token endpoint answers with, and `accepts` is the access
-// token the API takes: any other one gets 401.
 function serveGitHub(options: { tokens?: unknown; accepts?: string } = {}) {
   const calls: Call[] = []
   const accepts = options.accepts ?? "gho_access"
@@ -77,7 +75,6 @@ function serveGitHub(options: { tokens?: unknown; accepts?: string } = {}) {
   return calls
 }
 
-// Starts a connection the way the Connect button does, and returns where the browser is sent.
 async function start(provider = "github") {
   const error = await connectIntegration(provider).then(
     () => null,
@@ -167,7 +164,7 @@ describeDb("integrations", () => {
         available: true,
         connection: { account: "octocat", connectedAt: expect.any(Number) },
       },
-      // Listed for every server, and unavailable until it has a Slack app.
+
       { id: "slack", name: "Slack", available: false, connection: null },
       { id: "linear", name: "Linear", available: false, connection: null },
       { id: "notion", name: "Notion", available: false, connection: null },
@@ -196,11 +193,10 @@ describeDb("integrations", () => {
     const state = authorize.searchParams.get("state")
     const cookie = request.cookies.get(STATE_COOKIE) ?? ""
 
-    // A forged state, as in a cross-site request.
     expect((await comeBack("code=the-code&state=forged")).headers.get("location")).toBe(failed)
-    // The cookie is spent after one attempt.
+
     expect((await comeBack(`code=the-code&state=${state}`)).headers.get("location")).toBe(failed)
-    // Another account can't finish a connection this one started.
+
     request.cookies.set(STATE_COOKIE, cookie)
     signInAs("other")
     expect((await comeBack(`code=the-code&state=${state}`)).headers.get("location")).toBe(failed)
@@ -305,7 +301,7 @@ describeDb("integrations", () => {
       grant_type: "refresh_token",
       refresh_token: "ghr_old",
     })
-    // The renewed token is the stored one, so the next call doesn't renew again.
+
     expect(await accessToken("owner", "github")).toBe("ghu_new")
     expect(calls).toHaveLength(1)
 
@@ -342,7 +338,7 @@ describeDb("integrations", () => {
         body: JSON.stringify({ access_token: "gho_access" }),
       },
     ])
-    // Already disconnected, from another tab.
+
     expect(await disconnectIntegration("github")).toEqual({ ok: true })
   })
 

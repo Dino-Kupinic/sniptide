@@ -1,4 +1,5 @@
-import { ResponseTooLargeError, readJson } from "@sniptide/contracts/http"
+import { readJson, ResponseTooLargeError } from "@sniptide/contracts/http"
+
 import type { Config } from "./config"
 import { record } from "./contract"
 import { CliError } from "./errors"
@@ -20,19 +21,20 @@ export class Api {
     }
     let response: Response
     try {
-      response = await fetch(`${this.config.baseUrl}/api/v1/${endpoint}`, {
+      const init: RequestInit = {
         method,
         headers: {
           Authorization: `Bearer ${this.config.token}`,
           Accept: "application/json",
-          // Lets the server record that a paste came from the CLI.
+
           "X-Sniptide-Client": "cli",
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
         redirect: "manual",
         signal: AbortSignal.timeout(30_000),
-      })
+      }
+      if (body !== undefined) init.body = JSON.stringify(body)
+      response = await fetch(`${this.config.baseUrl}/api/v1/${endpoint}`, init)
     } catch {
       throw new CliError(
         "Cannot reach Sniptide. Check the base URL and connection.",
@@ -76,7 +78,7 @@ export class Api {
         response.status === 429 && retry && /^\d+$/.test(retry)
           ? ` Retry after ${retry} seconds.`
           : ""
-      // Do not echo an untrusted response body: it may contain credentials or request content.
+
       throw new CliError(`Sniptide returned HTTP ${response.status}.${suffix}`, "API_ERROR", 1)
     }
     try {

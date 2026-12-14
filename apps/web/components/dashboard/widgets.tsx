@@ -3,13 +3,14 @@
 import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowRightIcon, KeyRoundIcon } from "lucide-react"
-import Link from "next/link"
 import { useLocale, useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { CollectionIcon } from "@/components/collections/icon"
 import {
-  ExpiryLabel,
   expiryClass,
+  ExpiryLabel,
   PasteMobileList,
   PasteTable,
 } from "@/components/lists/paste-table"
@@ -24,6 +25,7 @@ import { formatNumber } from "@/lib/format"
 import type { DashboardData } from "@/lib/pastes/dashboard"
 import type { PasteRow } from "@/lib/pastes/rows"
 import { DAY } from "@/lib/time"
+
 import { ViewsBarChart } from "./views-chart"
 
 export type DashboardSource = DashboardData | Promise<DashboardData>
@@ -32,7 +34,6 @@ export function useDashboardData(source: DashboardSource) {
   return "then" in source ? React.use(source) : source
 }
 
-// The name each widget goes by in its heading, the Add widget menu and the Customize bar.
 export function useWidgetName() {
   const t = useTranslations("Workspace")
   return (widget: WidgetId) =>
@@ -63,7 +64,6 @@ function ViewAll({ href }: { href: string }) {
   )
 }
 
-// A list widget: a bordered panel with its name, a link to the full page and a short list.
 export function ListWidget({
   id,
   href,
@@ -114,8 +114,6 @@ function PasteListRow({ row, value }: { row: PasteRow; value: React.ReactNode })
   )
 }
 
-// Wraps a loaded widget to remember its height in the sidebar cookie. A widget that loads again,
-// on a navigation or a fresh request, holds that height, so the ones below it stay in place.
 export function MeasuredWidget({ id, children }: { id: WidgetId; children: React.ReactNode }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const update = useSidebarUpdate()
@@ -125,7 +123,7 @@ export function MeasuredWidget({ id, children }: { id: WidgetId; children: React
     let timer: ReturnType<typeof setTimeout>
     const observer = new ResizeObserver(() => {
       clearTimeout(timer)
-      // A resize reports many sizes; only the one it settles on is worth a cookie write.
+
       timer = setTimeout(() => {
         const height = element.offsetHeight
         if (height === 0) return
@@ -152,8 +150,6 @@ export function MeasuredWidget({ id, children }: { id: WidgetId; children: React
   )
 }
 
-// A widget before its rows arrive: its frame and name, and rows the size of a list row. It takes
-// the height the widget last had, when this browser has seen it.
 function WidgetLoading({ id }: { id: WidgetId }) {
   const height = useSidebarState().shape.widgets[id]
   return (
@@ -178,8 +174,6 @@ function WidgetLoading({ id }: { id: WidgetId }) {
   )
 }
 
-// Reads the widget's rows from the page data. A widget added a moment ago has none until the page
-// reloads its data, and shows the loading line meanwhile.
 export function DataWidget({
   id,
   data: source,
@@ -327,7 +321,6 @@ export function DataWidget({
   }
 }
 
-// A widget that shows the same table as the Pastes page, without sorting or selection.
 function TableWidget({
   id,
   href,
@@ -344,9 +337,9 @@ function TableWidget({
   origin: string
   action?: "menu" | "unstar"
   tabs?: React.ReactNode
-  // The tab panel's id and label, when tabs filter the rows.
+
   panel?: { id: string; labelledBy: string }
-  // What the widget says when it has no rows.
+
   children: React.ReactNode
 }) {
   const name = useWidgetName()
@@ -401,7 +394,6 @@ function RecentPastes({ rows: all, origin }: { rows: PasteRow[]; origin: string 
   const [tab, setTab] = React.useState<Tab>("all")
   const panelId = React.useId()
 
-  // A brand-new account gets one line instead of an empty table with tabs.
   if (all.length === 0)
     return (
       <TableWidget id="recent_pastes" href="/pastes" rows={[]} origin={origin}>
@@ -462,7 +454,6 @@ export function WidgetFallback({ id }: { id: WidgetId }) {
   return <WidgetLoading id={id} />
 }
 
-// Requests from connected agents per UTC day, with each agent's share of them beside the chart.
 function AgentActivityWidget({ activity }: { activity: AgentActivity }) {
   const t = useTranslations("Workspace")
   const locale = useLocale()

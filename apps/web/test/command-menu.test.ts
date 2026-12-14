@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { highlight, highlightWords, matches, parseQuery } from "@/components/command-menu/search"
 
-// What the ⌘K menu does with the text before it asks for results.
+import { highlight, highlightWords, matches, parseQuery } from "@/components/command-menu/search"
 
 describe("command menu query", () => {
   test("a leading > limits the menu to commands", () => {
@@ -11,7 +10,7 @@ describe("command menu query", () => {
 
   test("otherwise everything is searched and the text is trimmed", () => {
     expect(parseQuery("  api ")).toEqual({ scope: "all", text: "api" })
-    // A > that isn't first is just a character.
+
     expect(parseQuery("a > b")).toEqual({ scope: "all", text: "a > b" })
   })
 

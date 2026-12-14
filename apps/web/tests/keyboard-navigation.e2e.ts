@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("skip link focuses the main content", async ({ app, browser, screen }) => {
@@ -82,7 +83,6 @@ test("editor preserves indentation and Escape then Tab exits", async ({ app, scr
 })
 
 test("dashboard and settings tabs navigate with the keyboard", async ({ app, browser, screen }) => {
-  // The recent paste filters show once the account has a paste.
   await app.open("/new")
   await screen.getByLabel("Title").fill("Tab fixture")
   await screen.getByLabel("Contents of untitled.txt").fill("content")

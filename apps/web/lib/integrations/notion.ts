@@ -1,7 +1,9 @@
 import "server-only"
 
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
+
 import type {
   ExportDestination,
   ExportPaste,
@@ -10,21 +12,16 @@ import type {
   OAuthCredentials,
 } from "./types"
 
-// Notion: saving a paste as a page. The new page goes under a page the user picked, with a
-// bookmark to the paste and each file as a code block. Notion only lets an integration see the
-// pages the user shared with it in Notion's own picker while connecting, so those are the pages
-// on offer.
-
 const API = "https://api.notion.com/v1"
 const VERSION = "2026-03-11"
 const PAGE_SIZE = 100
-// Three pages of search results is 300 pages to pick from.
+
 const MAX_PAGES = 3
-// Notion's limits: 2000 characters per text item, 100 items per block and 100 blocks per request.
+
 const TEXT_LIMIT = 2000
 const ITEMS_PER_BLOCK = 40
 const BLOCKS_PER_REQUEST = 100
-// Notion refuses a request over 500 KB, so a batch closes before it gets near that.
+
 const BYTES_PER_REQUEST = 350_000
 
 const UNAVAILABLE: Failure = { ok: false, error: "Notion didn't answer. Try again in a minute." }
@@ -38,7 +35,6 @@ const DISCONNECTED: Failure = {
   unauthorized: true,
 }
 
-// The language names Notion's code blocks accept. Anything else is saved as plain text.
 const NOTION_LANGUAGES = new Set(
   "abap,agda,arduino,assembly,bash,basic,bnf,c,c#,c++,clojure,coffeescript,coq,css,dart,dhall,diff,docker,ebnf,elixir,elm,erlang,f#,flow,fortran,gherkin,glsl,go,graphql,groovy,haskell,hcl,html,idris,java,javascript,json,julia,kotlin,latex,less,lisp,livescript,llvm ir,lua,makefile,markdown,markup,matlab,mathematica,mermaid,nix,objective-c,ocaml,pascal,perl,php,plain text,powershell,prolog,protobuf,purescript,python,r,racket,reason,ruby,rust,sass,scala,scheme,scss,shell,smalltalk,solidity,sql,swift,toml,typescript,vb.net,verilog,vhdl,visual basic,webassembly,xml,yaml".split(
     ",",
@@ -100,17 +96,18 @@ async function call(
   token: string,
   body?: unknown,
 ): Promise<{ ok: true; data: unknown } | Failure> {
-  const response = await fetch(`${API}${path}`, {
+  const init: RequestInit = {
     method,
     headers: {
       authorization: `Bearer ${token}`,
       "notion-version": VERSION,
       ...(body === undefined ? {} : { "content-type": "application/json" }),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
-  }).catch(() => null)
+  }
+  if (body !== undefined) init.body = JSON.stringify(body)
+  const response = await fetch(`${API}${path}`, init).catch(() => null)
   if (!response) return UNAVAILABLE
   if (response.status === 401) return DISCONNECTED
   const data: unknown = await response.json().catch(() => null)
@@ -165,8 +162,6 @@ function chunk(content: string, size: number) {
   return parts.length > 0 ? parts : [""]
 }
 
-// The page Notion receives: a bookmark to the paste, then each file under its name. A file too
-// long for one code block continues in the next.
 export function notionPage(paste: ExportPaste) {
   const blocks: unknown[] = [{ type: "bookmark", bookmark: { url: paste.url } }]
   for (const file of paste.files ?? []) {
@@ -183,7 +178,6 @@ export function notionPage(paste: ExportPaste) {
   return { title: paste.title || "Sniptide paste", blocks }
 }
 
-// Splits blocks into requests under Notion's block count and size limits.
 export function batches(blocks: unknown[]) {
   const result: unknown[][] = []
   let current: unknown[] = []

@@ -1,18 +1,15 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { useLocale, useTranslations } from "next-intl"
+
 import { ACTIVITY_DAYS } from "@/lib/profiles"
 import { DAY } from "@/lib/time"
 
-// Weeks a phone shows; wider screens show the whole year.
 const PHONE_WEEKS = 26
 
 function isoDay(time: number) {
   return new Date(time).toISOString().slice(0, 10)
 }
 
-// The fill for a day. Busy days are ranked against the year's other active days, so one big day
-// doesn't wash out the rest. The busiest day takes the highlight color, like the peak of every
-// other Sniptide chart. Dark mode uses the lighter link blue so the faint steps stay visible.
 function level(count: number, cuts: number[], peak: boolean) {
   if (count === 0) return "bg-muted"
   if (peak) return "bg-highlight"
@@ -27,8 +24,6 @@ function quartiles(counts: number[]) {
   return [0.25, 0.5, 0.75].map((share) => sorted[Math.floor(share * (sorted.length - 1))] ?? 0)
 }
 
-// A year of public pastes as a grid of days, one column per week (Sunday on top), newest week on
-// the right. Only public pastes count, so the grid shows nothing the profile list doesn't.
 export function ActivityGrid({
   activity,
   now = Date.now(),
@@ -43,7 +38,7 @@ export function ActivityGrid({
     new Date(now).getUTCMonth(),
     new Date(now).getUTCDate(),
   )
-  // The Sunday that starts the oldest column.
+
   const first = today - (ACTIVITY_DAYS - 7 + new Date(today).getUTCDay()) * DAY
   const weekCount = Math.floor((today - first) / (7 * DAY)) + 1
   const days = Array.from({ length: weekCount * 7 }, (_, index) => {

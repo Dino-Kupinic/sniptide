@@ -95,67 +95,54 @@ export class SniptideClient {
     return this.transport.request<BatchResponse>("batch", "POST", { operations }, requestOptions)
   }
 
-  /** @deprecated Use `client.pastes.list(options, requestOptions)`. */
   listPastes(options: ListOptions = {}, requestOptions?: RequestOptions) {
     return this.pastes.list(options, requestOptions)
   }
 
-  /** @deprecated Use `client.pastes.get(id, requestOptions)`. */
   readPaste(id: string, requestOptions?: RequestOptions) {
     return this.pastes.get(id, requestOptions)
   }
 
-  /** @deprecated Use `client.pastes.create(input, requestOptions)`. */
   createPaste(input: CaptureInput, idempotencyKeyOrOptions?: string | RequestOptions) {
     return this.pastes.create(input, normalizeCreateOptions(idempotencyKeyOrOptions))
   }
 
-  /** @deprecated Use `client.pastes.update(id, input, requestOptions)`. */
   updatePaste(id: string, input: UpdatePasteInput, requestOptions?: RequestOptions) {
     return this.pastes.update(id, input, requestOptions)
   }
 
-  /** @deprecated Use `client.pastes.updateSettings(id, input, requestOptions)`. */
   updateSettings(id: string, input: SettingsInput, requestOptions?: RequestOptions) {
     return this.pastes.updateSettings(id, input, requestOptions)
   }
 
-  /** @deprecated Use `client.pastes.trash(id, requestOptions)`. */
   trashPaste(id: string, requestOptions?: RequestOptions) {
     return this.pastes.trash(id, requestOptions)
   }
 
-  /** @deprecated Use `client.env.list(requestOptions)`. */
   listEnvGroups(requestOptions?: RequestOptions) {
     return this.env.list(requestOptions)
   }
 
-  /** @deprecated Use `client.env.get(group, requestOptions)`. */
   readEnvGroup(group: string, requestOptions?: RequestOptions) {
     return this.env.get(group, requestOptions)
   }
 
-  /** @deprecated Use `client.env.write(group, variables, options)`. */
   writeEnvGroup(group: string, variables: EnvVariable[], options: WriteEnvGroupOptions = {}) {
     return this.env.write(group, variables, options)
   }
 
-  /** @deprecated Use `client.env.delete(group, requestOptions)`. */
   deleteEnvGroup(group: string, requestOptions?: RequestOptions) {
     return this.env.delete(group, requestOptions)
   }
 
-  /** @deprecated Use `client.collections.list(requestOptions)`. */
   listCollections(requestOptions?: RequestOptions) {
     return this.collections.list(requestOptions)
   }
 
-  /** @deprecated Use `client.collections.create(name, requestOptions)`. */
   createCollection(name: string, idempotencyKeyOrOptions?: string | RequestOptions) {
     return this.collections.create(name, normalizeCreateOptions(idempotencyKeyOrOptions))
   }
 
-  /** @deprecated Use `client.collections.pastes(slug, { cursor })`. */
   collectionPastes(slug: string, cursor?: string, requestOptions?: RequestOptions) {
     return this.collections.pastes(slug, { ...requestOptions, cursor })
   }

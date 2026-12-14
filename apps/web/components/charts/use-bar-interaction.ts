@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react"
 
-// Hover previews a bar; click/tap pins it. Keyboard focus follows the same readout.
 export function useBarInteraction(count: number, initial: number, resetKey: unknown) {
   const barsRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)

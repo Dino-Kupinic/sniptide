@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation"
 import { getLocale, getTranslations } from "next-intl/server"
+import { notFound } from "next/navigation"
+
 import { CollectionMenu } from "@/components/collections/collection-menu"
 import { PasteList } from "@/components/lists/paste-list"
 import { getCollection, listCollections } from "@/lib/collections/store"
@@ -39,7 +40,7 @@ export default async function Page({ params, searchParams }: PageProps<"/collect
       rows={rows}
       previews={previews}
       origin={origin}
-      // For the selection bar's Move to collection.
+
       collections={collections}
       collection={collection.slug}
       query={data.query}

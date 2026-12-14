@@ -1,8 +1,10 @@
 import "server-only"
 
 import { sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
+
 import { recordNotifications } from "./record"
 
 export async function notifyExpiringPastes(now = new Date()) {

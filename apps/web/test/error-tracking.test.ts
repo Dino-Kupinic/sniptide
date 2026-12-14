@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { parseStack, scrubErrorText, toExceptionList } from "@/lib/error-scrub"
 import { captureServerError, type exceptionEvent, resetErrorBudget } from "@/lib/error-tracking"
 import { createJobRunner } from "@/lib/jobs/runner"
 import { AdmissionError } from "@/lib/request-admission"
-
-// Exceptions reach PostHog only with POSTHOG_KEY, and never carry paste content, slugs, tokens or
-// email addresses.
 
 const paste = "const secret = 42 // my private paste"
 
@@ -190,7 +188,7 @@ describe("captureServerError", () => {
     process.env.POSTHOG_KEY = "phc_x"
     await captureServerError(new AdmissionError(), request)
     expect(sent).toHaveLength(0)
-    // better-auth's getSession wraps a refusal in its own error and keeps it as the cause.
+
     const wrapped = new Error("Failed to get session", { cause: new AdmissionError() })
     wrapped.name = "APIError"
     await captureServerError(wrapped, request)

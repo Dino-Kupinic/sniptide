@@ -26,10 +26,11 @@ import {
   StarIcon,
   Trash2Icon,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { withUndo } from "@/components/undo-toast"
 import { track } from "@/lib/analytics"
 import { runAction } from "@/lib/feedback"
@@ -41,6 +42,7 @@ import {
   trashPaste,
 } from "@/lib/pastes/actions"
 import { keyedUrl, useKeyedUrl } from "@/lib/pastes/keyring"
+
 import { CopyFeedbackLabel, LinkCopyContent, reportCopy, useCopy, useCopyLink } from "./copy-button"
 import { usePasteExpired } from "./expiry-status"
 import { useActiveFile } from "./file-viewer"
@@ -91,7 +93,7 @@ export function CopyLinkButton({
   className,
 }: {
   url: string
-  // Set on an encrypted paste: the copied link carries the key when this browser holds it.
+
   encryptionKeyId?: string | null
   expiresAt: number | null
   className?: string
@@ -101,8 +103,6 @@ export function CopyLinkButton({
   const url = useKeyedUrl(bareUrl, encryptionKeyId)
   const { state, props } = useCopyLink(url, () => track("share_link_copied", { from: "paste" }))
 
-  // A split button: the left part copies the link, the right part opens it in a new tab. The two
-  // halves share one fill and a hairline divider, and each presses on its own.
   return (
     <div className={cn("flex", className)}>
       <Button
@@ -117,12 +117,11 @@ export function CopyLinkButton({
       </Button>
       <Tooltip>
         <TooltipTrigger
-          // A plain link styled as the button's right half, so it keeps the link role.
           render={
             <a
               href={url}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               aria-label={t("openInNewTab")}
               className={buttonVariants({
                 size: "icon-lg",
@@ -139,8 +138,6 @@ export function CopyLinkButton({
   )
 }
 
-// Opens the native share sheet where there is one, otherwise copies the link. `icon` is the
-// mobile header's version for people who can't open the owner's Share dialog.
 export function useNativeShare(url: string, title: string, from: string) {
   const { copied, copy } = useCopy()
   async function share() {
@@ -149,7 +146,6 @@ export function useNativeShare(url: string, title: string, from: string) {
         await navigator.share({ url, title })
         return
       } catch (error) {
-        // Dismissed: nothing more to do. Unsupported for this payload: fall back to copying.
         if (error instanceof DOMException && error.name === "AbortError") return
       }
     }
@@ -194,7 +190,6 @@ export function ShareButton({
   )
 }
 
-// The mobile bottom bar's primary action: copies the file open in the code card.
 export function CopyCodeButton({ slug, className }: { slug: string; className?: string }) {
   const t = useTranslations("Paste")
   const file = useActiveFile()
@@ -215,7 +210,6 @@ export function CopyCodeButton({ slug, className }: { slug: string; className?: 
   )
 }
 
-// Drops a paste someone shared with the viewer from their list, then goes back to it.
 export function LeaveShareButton({
   slug,
   title,
@@ -268,15 +262,15 @@ export function PasteOverflowMenu({
 }: {
   slug: string
   title: string
-  // Set on an encrypted paste, which has no copy to duplicate and no print page.
+
   encryptionKeyId?: string | null
   canTrash: boolean
   expiresAt: number | null
-  // Shared with the viewer, so they can drop it from Shared with me.
+
   canLeave?: boolean
-  // Leads to the editor, which the phone's bottom bar leaves to Share and Copy code.
+
   canEdit?: boolean
-  // View raw and Download, for the file open in the code card.
+
   rawAllowed?: boolean
   url: string
   className?: string

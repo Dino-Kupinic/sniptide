@@ -2,7 +2,6 @@ export const EDITIONS = ["selfhost", "cloud"] as const
 type CloudFeature = "discovery" | "gallery" | "shortLinks"
 type EditionConfig = { edition: (typeof EDITIONS)[number] }
 
-// Proxy reads the edition at request time too, without loading the full server configuration.
 export function isCloud(config?: EditionConfig): boolean {
   return (config?.edition ?? process.env.SNIPTIDE_EDITION?.trim()) === "cloud"
 }

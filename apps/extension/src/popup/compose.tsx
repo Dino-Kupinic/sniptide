@@ -14,6 +14,7 @@ import {
 } from "@sniptide/ui/components/select"
 import { SuccessCheck } from "@sniptide/ui/components/success-check"
 import { useEffect, useId, useRef, useState } from "react"
+
 import {
   blockPreview,
   fileNameFor,
@@ -38,8 +39,6 @@ interface Draft {
   title: string
 }
 
-// What the open tab offers: the reader's selection, or the page's code blocks when nothing is
-// selected. Chrome keeps extensions out of some pages, and those offer nothing.
 async function readPage(): Promise<{
   selection: PageText | null
   blocks: PageText[]
@@ -74,7 +73,7 @@ export function Compose({ settings }: { settings: Settings }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{ paste: Paste; copied: boolean; warning: string | null }>()
-  // One key per paste being written, so a retry after a dropped answer can't save it twice.
+
   const key = useRef(crypto.randomUUID())
   const contentId = useId()
   const fileNameId = useId()
@@ -98,7 +97,6 @@ export function Compose({ settings }: { settings: Settings }) {
       const draft = stored.draft as Draft | undefined
       if (page.selection) fill(page.selection)
       else if (draft) {
-        // The popup closes when it loses focus, so unsaved text comes back the next time.
         setContent(draft.content)
         setFileName(draft.fileName)
         setTitle(draft.title)
@@ -229,7 +227,6 @@ export function Compose({ settings }: { settings: Settings }) {
         </label>
         <textarea
           id={contentId}
-          // biome-ignore lint/a11y/noAutofocus: the popup opens for this field
           autoFocus
           value={content}
           spellCheck={false}

@@ -7,6 +7,7 @@ import { Sheet, SheetBody, SheetContent, SheetHeader } from "@sniptide/ui/compon
 import { MailIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { SocialButtons } from "@/components/auth/social-buttons"
 import { LanguageIcon } from "@/components/paste/language-icon"
 import { useIsDesktop } from "@/components/shell/use-media-query"
@@ -19,9 +20,6 @@ export interface GuestDraftSummary {
   detail: string
 }
 
-// Sign-in for a guest who pressed "Sign in to share". Every way in returns to GUEST_CLAIM_PATH,
-// which creates the paste: GitHub and Google directly, email and new accounts through the sign-in
-// and sign-up pages, which carry it as ?next=.
 export function GuestSignInDialog({
   open,
   onOpenChange,

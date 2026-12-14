@@ -3,22 +3,19 @@ import "server-only"
 import Anthropic from "@anthropic-ai/sdk"
 import OpenAI from "openai"
 import { z } from "zod"
+
 import { getConfig } from "@/lib/config"
 import { hit } from "@/lib/rate-limit"
 import { seconds } from "@/lib/time"
+
 import { docsText, loadDocs } from "./docs"
 import { submitReport } from "./intake"
 import { contextLines, MAX_QUESTION_LENGTH, type ReportContext } from "./report"
 
-// The support assistant: Claude or an OpenAI model answers from the Sniptide docs and, when the docs can't solve the
-// problem or it looks like a bug, files it in Linear with the conversation attached. Off unless
-// ANTHROPIC_API_KEY or OPENAI_API_KEY is set.
-
 const MAX_TURNS = 20
-// Replies are the assistant's own text, so they get far more room than a one-line question.
+
 const MAX_REPLY_LENGTH = 20_000
-// There is no billing, so every account gets a fixed number of questions per day. The window
-// starts at the account's first question of the period and the counter resets 24 hours later.
+
 const QUESTIONS_PER_DAY = 10
 
 export const conversationSchema = z
@@ -110,8 +107,6 @@ function replyText(content: Anthropic.Beta.BetaContentBlock[]) {
     .trim()
 }
 
-// Opus, Sonnet and Fable models can hand a declined request to another model on the server. Haiku
-// has no server-side fallback and rejects the parameter, so it answers alone.
 export function refusalFallback(model: string) {
   return /^claude-(opus|sonnet|fable)-/.test(model)
     ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
@@ -132,12 +127,9 @@ function openai(apiKey: string) {
   return clients.get(key) as OpenAI
 }
 
-// Runs one report_to_team call and returns what to tell the model. Only the first report of a
-// conversation turn is filed.
 type ToolOutcome = { content: string; isError: boolean }
 type ToolRunner = (name: string, input: unknown) => Promise<ToolOutcome>
 
-// Each provider runs the same loop: one answer, plus at most two rounds of filing a report.
 const MAX_ROUNDS = 3
 
 async function answerWithClaude(
@@ -148,8 +140,6 @@ async function answerWithClaude(
   tools: boolean,
   runTool: ToolRunner,
 ): Promise<string> {
-  // The instructions and docs stay byte-identical between requests so they are read from the
-  // prompt cache; the per-request context follows the cache breakpoint.
   const blocks: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: system.stable, cache_control: { type: "ephemeral" } },
     { type: "text", text: system.context },
@@ -209,7 +199,6 @@ async function answerWithOpenAI(
   tools: boolean,
   runTool: ToolRunner,
 ): Promise<string> {
-  // OpenAI caches a repeated prompt prefix on its own, so the docs come first and stay identical.
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: "system", content: system.stable },
     { role: "system", content: system.context },
@@ -247,7 +236,7 @@ async function answerWithOpenAI(
 export async function answer(input: {
   conversation: Conversation
   context: ReportContext
-  // Tests replace the API clients and the Postgres-backed limiter.
+
   api?: { anthropic?: Pick<Anthropic, "beta">; openai?: Pick<OpenAI, "chat"> }
   limiter?: typeof hit
 }): Promise<AssistantResult> {

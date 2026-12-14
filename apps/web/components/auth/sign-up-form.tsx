@@ -6,15 +6,17 @@ import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
 import { cn } from "@sniptide/ui/lib/utils"
 import { isValidUsername, USERNAME_PATTERN } from "@workspace/auth/username"
+import { useTranslations } from "next-intl"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslations } from "next-intl"
 import * as React from "react"
+
 import { useSiteHost } from "@/components/site-host"
 import { track } from "@/lib/analytics"
 import type { SocialProvider } from "@/lib/auth"
 import { authClient } from "@/lib/auth-client"
 import type { ProductEmailOffer } from "@/lib/broadcasts/subscription"
+
 import { authInputClass, authSubmitClass, FormError, inlineLinkClass, SwitchPrompt } from "./fields"
 import { NewPasswordField } from "./password-field"
 import { EmailDivider, rememberSignInMethod, SocialButtons } from "./social-buttons"
@@ -46,9 +48,6 @@ function useUsernameAvailability(username: string) {
   return status
 }
 
-// `redirectTo` is where the new account goes next (lib/auth-redirect.ts). `offerProductEmails`
-// shows an unticked box for product emails on servers that send them, labeled with the kinds it
-// turns on.
 export function SignUpForm({
   socialProviders,
   redirectTo = "/dashboard",
@@ -163,7 +162,7 @@ export function SignUpForm({
                 className="h-full w-0 min-w-0 flex-1 bg-transparent px-2.5 font-mono text-base outline-none lg:text-[13px]"
               />
             </div>
-            {/* Phones show only "@" in the field, so the full address sits under it. */}
+
             <p className="truncate font-mono text-xs text-muted-foreground lg:hidden">
               {host}/@{username}
             </p>

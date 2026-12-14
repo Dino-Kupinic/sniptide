@@ -7,12 +7,14 @@ import { Label } from "@sniptide/ui/components/label"
 import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { toast } from "@sniptide/ui/components/toast"
 import { CopyIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useFormatter, useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { z } from "zod"
+
 import type { SecretDetail } from "@/lib/env/web-store"
 import { copyText } from "@/lib/feedback"
+
 import { SecretRequestError, useSecretRequest } from "./client"
 import { Panel } from "./panel"
 

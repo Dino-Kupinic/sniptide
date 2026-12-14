@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { saveDashboardLayout } from "@/lib/dashboard/actions"
 import {
   availableLayout,
@@ -15,6 +17,7 @@ import { getDashboardData } from "@/lib/pastes/dashboard"
 import { readPreferences } from "@/lib/preference-store"
 import { parsePreferences } from "@/lib/preferences-schema"
 import { DAY } from "@/lib/time"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const testDb = hasDatabase ? test : test.skip

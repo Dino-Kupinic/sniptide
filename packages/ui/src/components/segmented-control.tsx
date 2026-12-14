@@ -4,8 +4,6 @@ import { Radio } from "@base-ui/react/radio"
 import { RadioGroup } from "@base-ui/react/radio-group"
 import { cn } from "cn"
 
-// Single-choice control from the Paper designs (Visibility: Private / Unlisted / Public).
-// A radio group underneath, so arrow keys move between options.
 function SegmentedControl<Value extends string>({
   value,
   onValueChange,

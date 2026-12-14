@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process"
 import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+
 import { publicPackage, versionParts } from "./npm-registry.mjs"
 import { verifyRegistryVersion } from "./verify-mcp-registry.mjs"
 

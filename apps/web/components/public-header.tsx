@@ -4,11 +4,10 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import type * as React from "react"
+
 import { LanguageMenu } from "@/components/language-switcher"
 import { getAppOrigin } from "@/lib/site"
 
-// Header for pages visitors see without signing in (the public share page). Plain <a> tags, not
-// <Link>: this page can be served on a different domain than the app (see getAppOrigin).
 export function PublicHeader({
   signedIn,
   languageMenu = true,
@@ -16,9 +15,9 @@ export function PublicHeader({
   className,
 }: {
   signedIn: boolean
-  // The paste page offers the language below the code card instead.
+
   languageMenu?: boolean
-  // Ahead of Create a paste, such as Edit for the owner of the paste on screen.
+
   actions?: React.ReactNode
   className?: string
 }) {

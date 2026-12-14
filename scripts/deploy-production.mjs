@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises"
+
 import { sshPreDeployBackup } from "./pre-deploy-backup.mjs"
 
 const shaPattern = /^[a-f0-9]{40}$/
@@ -106,8 +107,7 @@ export async function deployProduction(
     !String(app.destination_type ?? "").endsWith("StandaloneDocker")
   )
     throw new Error("Resource failed image, health or rolling-update preflight")
-  // v4.6 hides logs unless the token can read sensitive deployment data. Verify access
-  // before changing the resource; the finished deployment must prove its image and rollout.
+
   const history = await coolify(`/deployments/applications/${appId}?take=1`)
   const previous = history.deployments?.[0]
   if (!previous || typeof previous.logs !== "string" || !Array.isArray(JSON.parse(previous.logs)))
@@ -132,8 +132,7 @@ export async function deployProduction(
     if (item.application_id === applicationId) throw new Error("Another deployment is active")
   }
   await current()
-  // A snapshot taken after every preflight check and before the image changes is the restore
-  // point for this release. The new container applies migrations on start, so it must exist first.
+
   if (config.preDeployBackup) {
     const snapshot = await config.preDeployBackup()
     if (!snapshotPattern.test(snapshot ?? ""))
@@ -149,7 +148,7 @@ export async function deployProduction(
     method: "PATCH",
     body: JSON.stringify({ docker_registry_image_tag: imageTag }),
   })
-  // PATCH may have taken effect even if a subsequent request fails. Never guess at rollback.
+
   await current()
   const result = await coolify("/deploy", { method: "POST", body: JSON.stringify({ uuid: appId }) })
   const deploymentId = result.deployments?.find(
@@ -180,7 +179,7 @@ export async function deployProduction(
         !logs.some((entry) => entry.output === "Rolling update completed.")
       )
         throw new Error("Deployment logs do not verify image and rolling update")
-      // Coolify's application status refresh can lag behind the completed deployment.
+
       for (let poll = 0; poll < 12; poll++) {
         const after = await coolify(`/applications/${appId}`)
         if (after.docker_registry_image_tag !== imageTag)

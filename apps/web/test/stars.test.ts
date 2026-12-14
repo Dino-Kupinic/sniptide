@@ -1,10 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { toRows } from "@/lib/pastes/rows"
 import { sharePaste } from "@/lib/pastes/shares"
 import { navCounts, setStarred } from "@/lib/pastes/store"
+
 import {
   hasDatabase,
   resetDatabase,
@@ -15,9 +18,6 @@ import {
   unlock,
 } from "./harness"
 import { listOwnPastes, listStarred } from "./lists"
-
-// A star lists the paste's title, slug and owner on the starrer's page, so it must never be a way
-// to learn about a paste the starrer can't open.
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -100,7 +100,6 @@ describeDb("starring", () => {
     await setStarred("pw", true)
     expect(await titles()).toEqual(["title-of-pw"])
 
-    // Without the unlock cookie (a new session, or the password changed) it is hidden again.
     const { request } = await import("./request")
     request.cookies.clear()
     expect(await titles()).toEqual([])
@@ -125,7 +124,6 @@ describeDb("starring", () => {
       .where(eq(paste.slug, "unl"))
     expect(await titles()).toEqual([])
 
-    // The stars survive, so making the paste public again brings them back.
     await db.update(paste).set({ visibility: "public" }).where(eq(paste.slug, "pub"))
     expect(await titles()).toEqual(["title-of-pub"])
   })

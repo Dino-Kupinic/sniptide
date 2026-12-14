@@ -3,7 +3,6 @@ import { meterReads } from "@/lib/api/meter"
 import { collectionCaptures } from "@/lib/api/pastes"
 import { earliestExpiry, markApiResponseCacheable } from "@/lib/http-fast-path-shared"
 
-// A collection's pastes in full, oldest first, a page at a time. `sniptide pull collection:<slug>`.
 export async function GET(
   request: Request,
   { params }: RouteContext<"/api/v1/collections/[slug]/pastes">,

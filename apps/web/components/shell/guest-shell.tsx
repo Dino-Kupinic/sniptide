@@ -3,11 +3,9 @@
 import { Logo } from "@sniptide/ui/components/logo"
 import { TooltipProvider } from "@sniptide/ui/components/tooltip"
 import { useTranslations } from "next-intl"
+
 import { DesktopHeaderProvider, HeaderSlotsProvider, type PageTopBarProps } from "./page-header"
 
-// The frame around the editor for a visitor without a session. The editor renders the desktop bar
-// via PageTopBar so its action buttons are included in the server HTML. Phones show the editor's
-// own top bar and bottom bar instead, as they do inside the app.
 export function GuestShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("Workspace")
   return (

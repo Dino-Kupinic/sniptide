@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { PasteEditor } from "@/components/paste/paste-editor"
 import { getPreferences, getSession, getSocialProviders, isSignUpClosed } from "@/lib/auth"
 import { GUEST_CLAIM_SCOPE } from "@/lib/auth-redirect"
@@ -21,8 +22,6 @@ type Draft = {
   files: { name: string; content: string }[]
 }
 
-// The chosen files of a gist, for the import sheet's "Open in editor". Only the gist id
-// and the file names travel in the URL; the text is read here, and nothing is saved.
 async function gistDraft(
   link: string,
   names: string[],
@@ -50,12 +49,6 @@ async function gistDraft(
   }
 }
 
-// `?from=<slug>` starts from a copy of an existing paste (the Duplicate action).
-// `?gist=<id>&file=<name>…` starts from files of a gist (the import sheet).
-// `?template=<name>` starts from a template on the marketing site (Use template on its page).
-// `?claim=1` is where a guest lands after signing in from this editor: it creates the paste they
-// wrote (lib/auth-redirect.ts).
-// Visitors without a session can use this page: the app layout renders it in the guest shell.
 export default async function Page({ searchParams }: PageProps<"/new">) {
   const { from, gist, file, template, title, claim } = await searchParams
   const [copied, preferences, collections, imported, templated, session, t] = await Promise.all([
@@ -67,7 +60,7 @@ export default async function Page({ searchParams }: PageProps<"/new">) {
     getSession(),
     getTranslations("Core"),
   ])
-  // An encrypted paste's files are ciphertext, so there is nothing to start a copy from.
+
   const source = copied?.encryptionKeyId ? null : copied
   const draft = (imported && "draft" in imported ? imported.draft : null) ?? templated
   const claiming = Boolean(session) && claim === "1"
@@ -84,9 +77,7 @@ export default async function Page({ searchParams }: PageProps<"/new">) {
     <PasteEditor
       collections={collections}
       handle={session?.user.username}
-      // A copy, an import or a template starts from other text, so its draft is kept apart from a
-      // blank paste.
-      // A guest's drafts are kept apart from every account's, until sign-in hands one over.
+
       draftScope={
         claiming
           ? GUEST_CLAIM_SCOPE
@@ -104,7 +95,6 @@ export default async function Page({ searchParams }: PageProps<"/new">) {
       secretDetection={preferences.secretDetection}
       notice={imported && "error" in imported ? imported.error : undefined}
       initial={{
-        // ?title= names a blank paste, as the command menu's "New paste named" action does.
         title:
           draft?.title ??
           (source
@@ -117,7 +107,7 @@ export default async function Page({ searchParams }: PageProps<"/new">) {
         visibility: suggestedVisibility(files, source?.visibility ?? preferences.defaultVisibility),
         expiry: preferences.defaultExpiry,
         slug: "",
-        // A copy of a paste shared with the viewer can't go in its owner's collection.
+
         collection: source && !source.owner ? source.collection : null,
         hasPassword: false,
         burnAfterRead: source ? false : preferences.defaultBurnAfterRead,

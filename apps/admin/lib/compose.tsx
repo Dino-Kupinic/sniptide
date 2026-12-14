@@ -1,9 +1,8 @@
 import { render } from "@react-email/render"
+
 import { Action, Broadcast, Cover, MarkdownBody, type Operator, Rating } from "./email"
 import { type EmailKind, KINDS } from "./kinds"
 
-// The fields only some kinds use. A survey links to its form and can ask one question with a
-// one-click rating; a guide names its full version and how long it takes to read.
 export type EmailDetails = {
   heading?: string
   url?: string
@@ -12,8 +11,6 @@ export type EmailDetails = {
   minutes?: number
 }
 
-// What a writer fills in for one email. The rest (logo, header, footer, unsubscribe link) comes
-// from the broadcast layout.
 export interface BroadcastContent {
   kind: EmailKind
   subject: string
@@ -24,7 +21,6 @@ export interface BroadcastContent {
   details: EmailDetails
 }
 
-// The words a kind uses when the writer leaves a field empty.
 export const FALLBACKS = {
   surveyHeading: "Help shape Sniptide",
   surveyButton: "Take the survey",
@@ -32,7 +28,6 @@ export const FALLBACKS = {
   guideButton: "Read the full guide",
 }
 
-// "November 2026": the cover label a new product update starts with.
 export function monthLabel(date: Date) {
   return date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })
 }
@@ -46,8 +41,6 @@ function issueDate(date: Date) {
   })
 }
 
-// Only https links load in mail clients without a warning, so anything else is left out. Local
-// addresses pass so a development instance can preview its own images.
 export function safeUrl(value: string | null | undefined) {
   if (!value) return null
   try {
@@ -110,7 +103,6 @@ function Content({ content, appUrl }: { content: BroadcastContent; appUrl?: stri
   }
 }
 
-// The title and the muted line under it for each kind.
 function header(content: BroadcastContent, date: Date) {
   const heading = content.details.heading?.trim()
   switch (content.kind) {
@@ -156,12 +148,8 @@ export function BroadcastEmail({
   )
 }
 
-// The width of the email's text column: 600px less 24px of padding on each side.
 const BODY_WIDTH = 552
 
-// Images uploaded in the editor carry their size in the address (lib/images.ts). Outlook on
-// Windows ignores max-width, so each such image in the body gets a width attribute: its own width,
-// or the text column's when it is wider. Other clients still scale it down on narrow screens.
 export function fitImages(html: string) {
   return html.replace(/<img\b[^>]*>/g, (tag) => {
     if (/\swidth=/.test(tag)) return tag
@@ -177,7 +165,7 @@ export async function renderBroadcastEmail(input: Parameters<typeof BroadcastEma
   return {
     subject: input.content.subject,
     html: fitImages(await render(element)),
-    // Headings keep their case in the plain-text part instead of html-to-text's capitals.
+
     text: await render(element, {
       plainText: true,
       htmlToTextOptions: {

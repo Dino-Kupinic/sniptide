@@ -3,10 +3,12 @@
 import { Button } from "@sniptide/ui/components/button"
 import { Input } from "@sniptide/ui/components/input"
 import { Label } from "@sniptide/ui/components/label"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { authClient } from "@/lib/auth-client"
+
 import { authInputClass, authSubmitClass, FormError, inlineLinkClass, SwitchPrompt } from "./fields"
 
 export function BackToSignIn() {
@@ -24,8 +26,6 @@ export function BackToSignIn() {
   )
 }
 
-// The answer is the same whether or not an account uses the address, so the form can't be used
-// to find out who has an account.
 export function ForgotPasswordForm() {
   const t = useTranslations("Auth")
   const [sentTo, setSentTo] = React.useState<string | null>(null)
@@ -99,7 +99,6 @@ export function ForgotPasswordForm() {
   )
 }
 
-// Without SMTP there's no way to prove who owns an address, so reset goes through the admin.
 export function ResetUnavailable({ social }: { social: boolean }) {
   const t = useTranslations("Auth")
   return (

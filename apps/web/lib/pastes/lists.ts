@@ -19,9 +19,11 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
+
 import { cursorKey } from "./cursor"
 import { PASTE_PAGE_SIZE, type PasteListQuery, sortDirection } from "./list-query"
 import {
@@ -100,10 +102,10 @@ function listFilters(
 function hasActiveFilters(query: PasteListQuery) {
   return Boolean(
     query.q ||
-      query.languages.length ||
-      query.visibility.length ||
-      query.collections.length ||
-      query.owner !== "all",
+    query.languages.length ||
+    query.visibility.length ||
+    query.collections.length ||
+    query.owner !== "all",
   )
 }
 
@@ -210,7 +212,10 @@ export async function listPastePage(scope: PasteListScope, query: PasteListQuery
           .where(base)
           .groupBy(firstLanguageSql),
         hasActiveFilters(query)
-          ? db.select({ count: sql<number>`count(*)::int` }).from(pasteTable).where(filters)
+          ? db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(pasteTable)
+              .where(filters)
           : [],
       ])
       const totalAll = facets.reduce((sum, row) => sum + row.count, 0)

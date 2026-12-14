@@ -1,14 +1,11 @@
 import "server-only"
 
-// Sharing a paste with other accounts (paste_share): who a paste is shared with, inviting and
-// removing people, and leaving or rejoining a share. An invited person sees the paste in Shared
-// with me and can open it whatever its visibility or password.
-
 import { parseAllowlist } from "@workspace/auth/allowlist"
 import type { Database } from "@workspace/db"
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { notification, pasteShare, paste as pasteTable, user } from "@workspace/db/schema"
+import { notification, paste as pasteTable, pasteShare, user } from "@workspace/db/schema"
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { initials } from "@/lib/format"
@@ -20,9 +17,6 @@ import type { Access, Share, SharePerson } from "./types"
 
 type PasteRecord = typeof pasteTable.$inferSelect
 
-// What makes a paste show up for someone it's shared with: a share row for them on a live paste
-// someone else owns. A burn-after-read paste is read once through its link, so a share never
-// opens it in the app, and an expired one is gone for everyone but its owner.
 export function sharedWithWhere(viewer: string) {
   return and(
     eq(pasteShare.userId, viewer),
@@ -38,7 +32,6 @@ function toShare(slug: string, row: typeof pasteShare.$inferSelect): Share & { s
   return { slug, access: row.access, sharedAt: ms(row.createdAt), seen: row.seenAt !== null }
 }
 
-// The viewer's share of a paste someone else owns, if it's open to them.
 export async function getShare(slug: string): Promise<(Share & { seen: boolean }) | null> {
   const viewer = await viewerId()
   if (!viewer) return null
@@ -103,7 +96,6 @@ function handle(person: {
   return username ? `@${username}` : person.email
 }
 
-// Everyone the viewer's paste is shared with, oldest invite first. Null when it isn't theirs.
 export async function listPasteShares(slug: string): Promise<SharePerson[] | null> {
   const record = await findOwned(slug)
   if (!record || record.deletedAt) return null
@@ -143,8 +135,6 @@ export type PersonLookup =
   | { status: "missing" }
   | { status: "self" }
 
-// Finds the account behind an exact email or username, for an invite. There's deliberately no
-// partial match, so nobody can browse the accounts on an instance by typing letters.
 export async function findPerson(identifier: string): Promise<PersonLookup> {
   const viewer = await requireViewerId()
   const text = identifier.trim().replace(/^@/, "").toLowerCase()
@@ -185,9 +175,6 @@ export async function findPerson(identifier: string): Promise<PersonLookup> {
   }
 }
 
-// Gives someone access to one of the viewer's pastes, or changes the access they have. A new
-// invite shows up as unseen in their Shared with me. `sharedAt` backdates a new share, for undoing
-// a revoke.
 export async function sharePaste(
   slug: string,
   userId: string,
@@ -303,8 +290,6 @@ export async function leaveShare(slug: string) {
   })
 }
 
-// Undoes `leaveShare`. False when there's nothing to take back: the viewer never left, or the
-// owner revoked the share in the meantime (which deletes the row).
 export async function restoreShare(slug: string) {
   const viewer = await requireViewerId()
   const record = await findRecord(slug)

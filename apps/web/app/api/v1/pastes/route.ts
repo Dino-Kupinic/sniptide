@@ -6,7 +6,6 @@ import { PASTE_REQUEST_BYTES } from "@/lib/request-body"
 
 export const dynamic = "force-dynamic"
 
-// The token owner's pastes: GET lists and searches them, POST captures new code.
 export async function GET(request: Request) {
   return withToken(request, "read", async ({ userId }) => {
     const query = parseListQuery(new URL(request.url).searchParams)
@@ -23,7 +22,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return withToken(request, "write", async (owner) => {
     const { userId, tokenId } = owner
-    // Room for a full-size paste plus its JSON escaping and metadata.
+
     const body = await readJson(request, PASTE_REQUEST_BYTES)
     const key = parseIdempotencyKey(request.headers.get("idempotency-key"))
     return json(

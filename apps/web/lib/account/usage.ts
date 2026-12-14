@@ -3,6 +3,7 @@ import "server-only"
 import type { Database } from "@workspace/db"
 import { accountUsage, apiTokenUsageDay } from "@workspace/db/schema"
 import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm"
+
 import { flushMeter } from "@/lib/api/meter"
 import { getDb } from "@/lib/db"
 import { DAY } from "@/lib/time"
@@ -10,8 +11,6 @@ import { DAY } from "@/lib/time"
 export const USAGE_HISTORY_DAYS = 30
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 
-// The trigger-kept counters that limits are enforced against, so the Usage tab and the phone
-// settings meter show the same numbers.
 export async function getAccountTotals(owner: string) {
   const [usage] = await getDb().select().from(accountUsage).where(eq(accountUsage.ownerId, owner))
   if (!usage) throw new Error("Account usage is missing.")
@@ -25,8 +24,6 @@ export async function getAccountTotals(owner: string) {
 }
 
 export async function getAccountUsage(owner: string, now = new Date()) {
-  // Requests counted in this process since the last flush belong in the answer, including the
-  // request that is asking.
   await flushMeter()
   const today = Math.floor(now.getTime() / DAY)
   const [totals, apiRequests] = await Promise.all([
@@ -52,8 +49,7 @@ export async function getAccountUsage(owner: string, now = new Date()) {
 
 async function recount(tx: Transaction, owners: string[]) {
   if (!owners.length) return
-  // The counter locks are acquired in an earlier statement, so this snapshot includes every
-  // delta committed before the locks. Writers still in flight apply their deltas afterward.
+
   await tx.execute(sql`
     UPDATE account_usage AS usage SET
       storage_bytes = (SELECT coalesce(sum(bytes), 0) FROM paste WHERE owner_id = usage.owner_id),

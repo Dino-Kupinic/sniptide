@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server"
+
 import { AuthScreen } from "@/components/auth/auth-screen"
 import { LegalNotice } from "@/components/auth/legal-notice"
 import { SignUpClosed } from "@/components/auth/sign-up-closed"
@@ -17,8 +18,6 @@ export default async function Page({ searchParams }: PageProps<"/sign-up">) {
   const [{ host }, t] = await Promise.all([getSiteOrigin(), getTranslations("Auth")])
   const legal = <LegalNotice action="signUp" />
 
-  // ALLOW_SIGN_UP=false, or "first" once an account exists: no accounts can be created, not even
-  // for invited emails.
   if (await isSignUpClosed()) {
     return (
       <AuthScreen
@@ -40,8 +39,7 @@ export default async function Page({ searchParams }: PageProps<"/sign-up">) {
   return (
     <AuthScreen
       title={t("signUpHeading")}
-      // Invite-only keeps its subtitle, since it says whose email the server accepts. The same
-      // form still offers GitHub and Google; the server refuses emails not on ALLOWED_EMAILS.
+
       subtitle={isInviteOnly() ? t("inviteOnlySubtitle") : undefined}
       legal={legal}
       pitch={{

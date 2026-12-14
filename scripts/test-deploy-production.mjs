@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+
 import { deployProduction } from "./deploy-production.mjs"
 
 const sha = "a".repeat(40)

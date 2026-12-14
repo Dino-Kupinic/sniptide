@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test"
+
 import {
   customLink,
   customLinkName,
@@ -38,7 +39,7 @@ test("any handle holds links with any well-formed name", () => {
   expect(isCustomLink("@dino/deploy-script", "dino")).toBe(true)
   expect(isCustomLink(`@dino/${"a".repeat(40)}`, "dino")).toBe(true)
   expect(isCustomLink("@dino/x", "dino")).toBe(true)
-  // The "@" keeps links apart from paste pages and app routes, so these names and handles are fine.
+
   expect(isCustomLink("@dino/raw", "dino")).toBe(true)
   expect(isCustomLink("@pastes/deploy", "pastes")).toBe(true)
   expect(isCustomLink(`@dino/${"a".repeat(41)}`, "dino")).toBe(false)

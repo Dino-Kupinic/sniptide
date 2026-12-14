@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto"
+
 import type { App, Screen } from "e2e"
 import { expect } from "e2e"
-import { test } from "./fixtures"
 
-// The server rules for trash, collections and bulk actions have database tests. These tests
-// check that the screens reach them: selection, the selection bar, the Undo toast, the trash
-// list, the collection dialog and the phone Library.
+import { test } from "./fixtures"
 
 async function createPaste(app: App, screen: Screen, title: string) {
   await app.open("/new")
@@ -15,7 +13,6 @@ async function createPaste(app: App, screen: Screen, title: string) {
   await expect(screen.getByRole("heading", title)).toBeVisible()
 }
 
-// The sidebar lists pastes too, so a table row is found by its selection checkbox.
 function row(screen: Screen, title: string) {
   return screen.getByRole("checkbox", `Select “${title}”`)
 }

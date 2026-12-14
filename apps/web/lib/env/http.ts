@@ -10,9 +10,7 @@ const secretHeaders = {
 export function secretJson(body: unknown, status = 200, headers?: HeadersInit) {
   return Response.json(body, { status, headers: { ...secretHeaders, ...headers } })
 }
-// Whether a browser request comes from this app. The standalone server sees its own address in
-// request.url (0.0.0.0:3000 behind a reverse proxy), so the Origin is compared with
-// BETTER_AUTH_URL and with the host the proxy forwarded instead.
+
 export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin")
   if (!origin) return false

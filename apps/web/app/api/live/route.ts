@@ -4,11 +4,8 @@ import { subscribeToChanges } from "@/lib/live/changes"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-// Comments keep idle proxies and load balancers from closing the stream.
 const HEARTBEAT_MS = 25_000
 
-// A server-sent event stream that says "change" whenever the signed-in account's pastes or
-// collections change, so open tabs can fetch fresh data. It never carries the data itself.
 export async function GET(request: Request) {
   const session = await getSession()
   if (!session) {
@@ -42,7 +39,7 @@ export async function GET(request: Request) {
       }
       if (request.signal.aborted) return close()
       request.signal.addEventListener("abort", close, { once: true })
-      // Wait 5 seconds before reconnecting after a drop.
+
       send("retry: 5000\n\n")
     },
     cancel() {
@@ -55,7 +52,7 @@ export async function GET(request: Request) {
       "content-type": "text/event-stream; charset=utf-8",
       "cache-control": "private, no-store, no-transform",
       connection: "keep-alive",
-      // Stops nginx from buffering the stream behind a reverse proxy.
+
       "x-accel-buffering": "no",
     },
   })

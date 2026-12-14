@@ -1,10 +1,9 @@
 import path from "node:path"
+
 import type { NextConfig } from "next"
 
 const isDev = process.env.NODE_ENV === "development"
 
-// The email preview is an iframe with srcdoc, which inherits this policy, so it allows https
-// images (screenshots and the logo) and fonts from the Sniptide app.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -30,10 +29,9 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
-  // Self-contained server for the Docker image (apps/admin/.next/standalone), traced from the repo
-  // root so the workspace packages are included.
+
   output: "standalone",
-  // The floating dev badge would cover Sign out in the sidebar.
+
   devIndicators: false,
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
   poweredByHeader: false,

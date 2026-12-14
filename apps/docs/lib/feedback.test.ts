@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
+
 import { feedbackEvent, posthogConfig } from "./feedback"
 
 const saved = { key: process.env.POSTHOG_KEY, host: process.env.POSTHOG_HOST }

@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto"
 import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import path from "node:path"
+
 import { DEFAULT_BASE_URL, normalizeBaseUrl as normalize } from "@sniptide/contracts/http"
+
 import { record, string } from "./contract"
 import { CliError, isMissing } from "./errors"
 
@@ -43,7 +45,7 @@ export async function resolveConfig(env: NodeJS.ProcessEnv, baseUrl?: string): P
   const resolvedUrl = normalizeBaseUrl(
     baseUrl ?? env.SNIPTIDE_BASE_URL ?? saved?.baseUrl ?? DEFAULT_BASE_URL,
   )
-  // Saved credentials belong to exactly one instance, including its path prefix.
+
   const token =
     env.SNIPTIDE_TOKEN?.trim() || (saved?.baseUrl === resolvedUrl ? saved.token : undefined)
   return { baseUrl: resolvedUrl, token }

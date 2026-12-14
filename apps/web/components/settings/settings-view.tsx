@@ -16,10 +16,11 @@ import {
   SlidersHorizontalIcon,
   UserIcon,
 } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import { useRouter, useSearchParams } from "next/navigation"
 import * as React from "react"
+
 import { LanguageSwitcher } from "@/components/language-switcher"
 import {
   GroupedCanvas,
@@ -41,6 +42,7 @@ import { type Locale, localeNames } from "@/lib/i18n/config"
 import type { IntegrationSummary } from "@/lib/integrations/store"
 import type { Preferences } from "@/lib/preferences"
 import type { ReleaseStatus } from "@/lib/release"
+
 import {
   ConnectedAccountsSection,
   DeleteAccountSection,
@@ -77,8 +79,6 @@ function tabHref(tab: SettingsTab) {
 
 const titleClass = "font-heading text-[30px] leading-9 font-bold tracking-[-0.02em]"
 
-// The same counter the Usage tab reads. No limit (a self-hosted server that turned it off) leaves
-// nothing to measure against.
 function StorageMeter({ used, limit }: { used: number; limit: number | null }) {
   const t = useTranslations("Settings")
   const locale = useLocale()
@@ -104,16 +104,10 @@ function StorageMeter({ used, limit }: { used: number; limit: number | null }) {
   )
 }
 
-// Desktop shows the sections as tabs. On phones /settings is a list of section rows, and
-// /settings?tab=… opens one section on its own screen with a back button.
-// The settings page around its sections: the title, the tab strip on desktop and the section
-// list on phones. None of it needs account data, so the loading state draws it as it is.
 function SettingsFrame({
   phoneList,
   children,
 }: {
-  // The phone's list of settings, given a way to open a section on its own screen. Without
-  // it, as while loading, phones list the sections by name.
   phoneList: (open: (tab: SettingsTab) => void) => React.ReactNode
   children: (tab: SettingsTab) => React.ReactNode
 }) {
@@ -128,8 +122,7 @@ function SettingsFrame({
     { value: "api", label: t("apiTokens"), icon: KeyRoundIcon },
     { value: "usage", label: t("usage"), icon: ChartColumnIcon },
   ]
-  // The tab lives in the URL, so it survives a reload, can be linked to, and the phone back
-  // gesture closes an open section. pushState and replaceState update useSearchParams.
+
   const opened = parseTab(useSearchParams().get("tab"))
   const tab = opened ?? "general"
   const pushed = React.useRef(false)
@@ -233,7 +226,6 @@ function SettingsFrame({
   )
 }
 
-// Sign out as the last row of the phone's list, centered like an iOS action row.
 function SignOutRow() {
   const t = useTranslations("Settings")
   const router = useRouter()
@@ -256,8 +248,6 @@ function SignOutRow() {
   )
 }
 
-// A row of the phone's list that opens one section on its own screen. A modified click keeps
-// the link's usual behavior, such as opening the section in a new tab.
 function SectionRow({
   tab,
   open,
@@ -283,9 +273,6 @@ function SectionRow({
   )
 }
 
-// The phone's Settings screen: the profile first, the settings that shape new pastes and the
-// app with their current values, the account and usage, then storage and sign out. Every row
-// opens its section. Before the account's data arrives, the values it holds wait in skeletons.
 function PhoneSettingsList({
   open,
   profile,
@@ -389,7 +376,6 @@ function PhoneSettingsList({
   )
 }
 
-// Settings before the account's data arrives. The sections follow under the frame.
 export function SettingsLoading() {
   const viewer = useViewer()
   return (
@@ -414,7 +400,7 @@ export function SettingsView({
   release,
 }: {
   usage: React.ReactNode
-  // Resolves after the page renders, because the latest release may come from GitHub.
+
   release: Promise<ReleaseStatus>
   profile: ProfileState
   preferences: Preferences

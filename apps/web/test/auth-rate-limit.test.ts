@@ -1,17 +1,17 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { createAuth } from "@workspace/auth"
 import { authRateLimit } from "@workspace/db/schema"
+
 import {
   PEER_ADDRESS_HEADER,
-  RESOLVED_IP_HEADER,
   recordPeerAddresses,
+  RESOLVED_IP_HEADER,
   withResolvedIp,
 } from "@/lib/client-ip"
 import { getDb } from "@/lib/db"
-import { hasDatabase, resetDatabase } from "./harness"
 
-// Better Auth's sign-in limit (3 tries per 10 seconds) must count per visitor, as the configured
-// CLIENT_IP_SOURCE names them, and live in Postgres so it holds across instances and restarts.
+import { hasDatabase, resetDatabase } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -28,7 +28,6 @@ function makeAuth() {
   })
 }
 
-// The way the auth route hands requests to better-auth.
 function signIn(auth: ReturnType<typeof makeAuth>, headers: Record<string, string>) {
   return auth.handler(
     new Request(`${BASE}/api/auth/sign-in/email`, {
@@ -62,7 +61,6 @@ describeDb("better-auth rate limits", () => {
     }
     expect((await signIn(auth, { "cf-connecting-ip": "198.51.100.30" })).status).toBe(429)
 
-    // Another visitor is not held back by the first one.
     expect((await signIn(auth, { "cf-connecting-ip": "198.51.100.31" })).status).not.toBe(429)
 
     const rows = await getDb().select().from(authRateLimit)

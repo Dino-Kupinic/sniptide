@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   notification,
   paste,
@@ -8,6 +9,7 @@ import {
   pasteVisit,
 } from "@workspace/db/schema"
 import { eq, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { sharePaste } from "@/lib/pastes/shares"
 import { readRawFile, readSharedPaste, revealSharedPaste } from "@/lib/pastes/store"
@@ -18,6 +20,7 @@ import {
   visitQueuePressure,
   visitQueueSnapshot,
 } from "@/lib/pastes/visits"
+
 import {
   hasDatabase,
   pasteRow,
@@ -460,7 +463,6 @@ describeDb("durable ordinary visits", () => {
     const day = Math.floor(Date.now() / 86_400_000)
     for (let i = 0; i < 12; i++) enqueueBufferedVisit(row.id, day)
 
-    // While another worker holds the advisory lock, drainVisits skips and preserves buffered counts.
     const held = deferred()
     const release = deferred()
     const blocker = getDb().transaction(async (tx) => {

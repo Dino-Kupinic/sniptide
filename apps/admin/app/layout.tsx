@@ -4,6 +4,7 @@ import localFont from "next/font/local"
 import "./globals.css"
 import { Toaster } from "@sniptide/ui/components/toast"
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { ThemeProvider } from "@/components/theme-provider"
 
 const fontHeading = Archivo({ subsets: ["latin"], weight: "700", variable: "--font-heading" })

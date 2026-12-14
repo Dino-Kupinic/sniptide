@@ -2,6 +2,7 @@
 
 import { cn } from "@sniptide/ui/lib/utils"
 import { useState } from "react"
+
 import { type Rating, ratings } from "@/lib/feedback"
 import { getMessages, type Messages } from "@/lib/messages"
 
@@ -14,8 +15,6 @@ const faces: Record<Rating, { emoji: string; label: keyof Messages }> = {
 
 type State = { status: "idle" } | { status: "sent" | "failed"; rating: Rating }
 
-// "Was this helpful?" at the end of a page: four faces from worst to best. The faces stay grey
-// until hovered or chosen, and an answer can be changed. Answers go to app/api/feedback.
 export function Feedback({ lang, path }: { lang: string; path: string }) {
   const t = getMessages(lang)
   const [state, setState] = useState<State>({ status: "idle" })

@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("navigation flushes the latest pending local draft", async ({ app, browser, screen }) => {
@@ -10,10 +11,7 @@ test("navigation flushes the latest pending local draft", async ({ app, browser,
   await expect
     .poll(async () => {
       await editor.press("Control+s")
-      return browser.evaluate(() =>
-        // biome-ignore lint/performance/useDomNodeTextContent: innerText leaves out hidden text, so this matches only a notice on screen
-        document.body.innerText.includes("Draft saved on this device"),
-      )
+      return browser.evaluate(() => document.body.innerText.includes("Draft saved on this device"))
     })
     .toBe(true)
   await expect
@@ -54,7 +52,7 @@ test("navigation flushes the latest pending local draft", async ({ app, browser,
   })
   await editor.fill("newest unsaved text")
   await expect(browser.locator("html")).toHaveAttribute("data-pending-draft", "true")
-  // The sidebar's link, since the breadcrumb can name the dashboard too.
+
   await screen.getByRole("navigation", "Main").getByRole("link", "Dashboard").tap()
   await expect(browser).toHaveURL(/\/dashboard$/)
   await app.open("/new")

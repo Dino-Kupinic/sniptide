@@ -11,9 +11,11 @@ import {
 } from "node:http"
 import type { Socket } from "node:net"
 import test from "node:test"
+
 import { defineRelations, sql } from "drizzle-orm"
 import { integer, pgTable } from "drizzle-orm/pg-core"
 import { drizzle } from "drizzle-orm/postgres-js"
+
 import { getConfig } from "../lib/config"
 import { createRequestAdmission, isAdmissionError } from "../lib/request-admission"
 import { instrumentDatabase } from "../lib/telemetry"
@@ -62,7 +64,6 @@ async function close(listener: Server) {
   await new Promise<void>((resolve) => listener.close(() => resolve()))
 }
 
-// Drizzle decodes postgres.js results from raw mode, which carries column metadata on the rows.
 function rawRows(rows: never[]) {
   return Object.assign(rows, { columns: [] })
 }
@@ -565,7 +566,6 @@ test("postgres Promise subclasses remain lazy and all execution paths share the 
     constructor() {
       super((resolve, reject) => hold.promise.then(resolve, reject))
     }
-    // biome-ignore lint/suspicious/noThenProperty: postgres.js starts its Promise subclass when then is called.
     override then<TResult1 = unknown[], TResult2 = never>(
       resolve?: ((value: unknown[]) => TResult1 | PromiseLike<TResult1>) | null,
       reject?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,

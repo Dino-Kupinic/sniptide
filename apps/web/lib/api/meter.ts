@@ -2,27 +2,19 @@ import "server-only"
 
 import { apiToken, apiTokenUsageDay, paste, rateLimit } from "@workspace/db/schema"
 import { inArray, sql } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { type Hit, hit, type Limit, settle } from "@/lib/rate-limit"
 import { runMaintenanceWork } from "@/lib/request-admission"
 import { DAY } from "@/lib/time"
+
 import { tokenRequestLimit } from "./tokens"
 
-// What a token request counts: the token's rate limit, the account's daily usage, the token's
-// last-used time and reads of a paste. A request counts in memory and returns; the totals are
-// written together once a second. A read of a paste therefore commits nothing, where it used to
-// commit the usage and rate-limit counters and then the read count.
-//
-// The cost is precision. A process learns what other processes counted against a token when it
-// writes its own counts, so a token can pass its limit by what the other processes admit in that
-// second. A process that stops without flushing loses up to a second of counts.
-
 const FLUSH_INTERVAL_MS = 1000
-// Past this many distinct keys the meter flushes at once, so a burst can't grow it without bound.
+
 const MAX_PENDING_KEYS = 20_000
 
 interface Window {
-  // Hits the database held when this process last wrote to it, and hits counted here since.
   stored: number
   pending: number
   resetsAt: number
@@ -49,7 +41,6 @@ globalMeter.__sniptideMeter ??= {
 const meter = globalMeter.__sniptideMeter
 
 function schedule() {
-  // Tests flush by hand, so a timer never writes into a database another test has reset.
   if (meter.timer || process.env.NODE_ENV === "test") return
   meter.timer = setInterval(() => void flushMeter(), FLUSH_INTERVAL_MS)
   meter.timer.unref()
@@ -59,8 +50,6 @@ function pendingKeys() {
   return meter.windows.size + meter.usage.size + meter.reads.size + meter.used.size
 }
 
-// Synchronous fast-path for warm token windows: counts usage and checks the in-process quota
-// without allocating Promises or touching Postgres. Returns null when the window is cold.
 export function meterRequestSync(
   owner: { userId: string; tokenId: string },
   nowMs = Date.now(),
@@ -91,8 +80,6 @@ export function meterRequestSync(
   ])
 }
 
-// Counts one request with a token and says whether the token is within its rate limit. The
-// first request of a window asks the database, which holds what every process has counted.
 export async function meterRequest(
   owner: { userId: string; tokenId: string },
   now = new Date(),
@@ -117,8 +104,6 @@ export async function meterRequest(
     window = undefined
   }
   if (!window) {
-    // Requests that arrive while the first one asks the database wait for its answer and then
-    // count here, so a burst on a new token costs one statement.
     const opening = meter.opening.get(limit.key)
     if (opening !== undefined) {
       await opening.catch(() => null)
@@ -130,7 +115,6 @@ export async function meterRequest(
       const counted = await asked
       const [quota] = counted.quotas
       meter.windows.set(limit.key, {
-        // A refused first hit is over the limit by an unknown amount; one over is enough.
         stored: counted.allowed ? limit.max - (quota?.remaining ?? 0) : limit.max + 1,
         pending: 0,
         resetsAt: now.getTime() + (quota?.resetSeconds ?? Number(limit.windowSeconds)) * 1000,
@@ -145,7 +129,7 @@ export async function meterRequest(
 
 async function meterWindow(limit: Limit, now: Date): Promise<Hit> {
   const window = meter.windows.get(limit.key)
-  // The first request failed to open the window, so this one asks the database itself.
+
   if (!window) return hit([limit])
   window.pending++
   if (pendingKeys() > MAX_PENDING_KEYS) void flushMeter()
@@ -158,15 +142,11 @@ async function meterWindow(limit: Limit, now: Date): Promise<Hit> {
   ])
 }
 
-// Counts a read with a token on each paste, for "Read N times through MCP or the CLI" on the
-// paste page. Only reads the caller asked for count: never search results or the read-back after
-// a write. The count changes no version or edit time, so open editors see no conflict.
 export function meterReads(ids: string[]) {
   for (const id of new Set(ids)) meter.reads.set(id, (meter.reads.get(id) ?? 0) + 1)
   if (ids.length) schedule()
 }
 
-// Marks a token as used, for the last-used time in Settings.
 export function meterTokenUse(tokenId: string) {
   meter.used.add(tokenId)
   schedule()
@@ -294,7 +274,6 @@ export async function flushMeter() {
   await meter.flushing
 }
 
-// Forgets everything counted and every window, so the next request asks the database again.
 export function resetMeter() {
   meter.windows.clear()
   meter.usage.clear()

@@ -3,18 +3,19 @@
 import { Button } from "@sniptide/ui/components/button"
 import { FormError } from "@sniptide/ui/components/form-error"
 import { PlugIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useLocale, useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { GitHubIcon } from "@/components/auth/social-buttons"
 import { runAction } from "@/lib/feedback"
 import { formatDate } from "@/lib/format"
 import type { Locale } from "@/lib/i18n/config"
 import { connectIntegration, disconnectIntegration } from "@/lib/integrations/actions"
 import type { IntegrationSummary } from "@/lib/integrations/store"
+
 import { SettingsSection } from "./section"
 
-// Slack's mark in the text color, like the GitHub mark beside it.
 function SlackIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-foreground">
@@ -23,7 +24,6 @@ function SlackIcon() {
   )
 }
 
-// Linear's mark in the text color.
 function LinearIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-foreground">
@@ -32,7 +32,6 @@ function LinearIcon() {
   )
 }
 
-// Notion's mark in the text color.
 function NotionIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-foreground">
@@ -41,7 +40,6 @@ function NotionIcon() {
   )
 }
 
-// A provider without a logo here gets the plug.
 const icons: Record<string, React.ComponentType> = {
   github: GitHubIcon,
   slack: SlackIcon,
@@ -49,8 +47,6 @@ const icons: Record<string, React.ComponentType> = {
   notion: NotionIcon,
 }
 
-// Accounts at other services that Sniptide imports from or sends pastes to. Separate from Connected accounts on the
-// Account tab, which are ways to sign in.
 export function IntegrationsSection({
   integrations,
   error: initialError,
@@ -67,7 +63,7 @@ export function IntegrationsSection({
   async function connect(id: string) {
     setPending(id)
     setError(null)
-    // A successful call leaves for the provider, so only a failure comes back.
+
     const result = await connectIntegration(id).catch(() => null)
     if (result && !result.ok) setError(result.error)
     else if (!result) setError(t("couldnTConnect"))

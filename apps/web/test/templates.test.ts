@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
+
 import { NextRequest } from "next/server"
+
 import TemplatesPage from "@/app/(app)/(private)/templates/page"
 import {
   parseTemplate,
@@ -11,9 +13,6 @@ import {
 } from "@/lib/pastes/templates"
 import { matchesTemplateQuery } from "@/lib/template-filter"
 import { proxy } from "@/proxy"
-
-// /new?template=<name> reads <TEMPLATES_URL>/<name>.json from the marketing site and opens the
-// editor with its files.
 
 const realFetch = globalThis.fetch
 const edition = process.env.SNIPTIDE_EDITION
@@ -100,7 +99,6 @@ describe("templateDraft", () => {
   })
 })
 
-// The dashboard's Paste templates widget lists <TEMPLATES_URL>.json.
 const catalogUrl = "https://sniptide.com/templates.json"
 const entry = {
   name: "claude-md",

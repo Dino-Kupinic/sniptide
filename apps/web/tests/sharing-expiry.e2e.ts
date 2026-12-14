@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto"
+
 import { createDb } from "@workspace/db"
 import { paste, pasteFile, pasteShare, pasteStar, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
 import { expect } from "e2e"
+
 import { formatDateTime } from "../lib/format"
 import { databaseUrl } from "./environment"
 import { test } from "./fixtures"
@@ -53,7 +55,6 @@ for (const width of [1280, 390]) {
         return row
       }
 
-      // Phones keep the expiry slider in the sheet behind More options.
       const settings = screen.getByRole("button", "More options", { visible: true })
       const sheet = screen.getByRole("dialog", "Paste settings", { visible: true })
       const slider = screen.getByRole("slider", "Expires after", { visible: true })
@@ -80,7 +81,6 @@ for (const width of [1280, 390]) {
       if (width === 390) await settings.tap()
       await expect(slider).toHaveAttribute("aria-valuetext", "1h")
 
-      // Reselect the same duration while its first save is still in flight.
       let held = false
       await browser.route(`**/pastes/${slug}/edit`, async (route) => {
         if (!held && route.request.method === "POST") {
@@ -123,7 +123,7 @@ for (const mobile of [false, true]) {
       ? screen.getByRole("listitem").filter({ hasText: title })
       : screen.getByRole("row").filter({ hasText: title })
     await expect(row.getByText("Expired", { exact: true })).toBeVisible()
-    // Phone rows open the paste, whose own menu is checked below.
+
     if (!mobile) {
       await row.getByRole("button", `Actions for ${title}`).tap()
       await expect(
@@ -192,18 +192,22 @@ test("an owner can revoke existing access after expiry", async ({ account, app, 
   }
 })
 
-test("an open Share dialog stops distributing a link when its deadline passes", {
-  timeout: 60_000,
-}, async ({ account, app, screen }) => {
-  const { slug } = await seedOwned(account.email, new Date(Date.now() + 20_000))
-  await app.open(`/pastes/${slug}`)
-  await screen.getByRole("button", "Share", { exact: true, visible: true }).tap()
-  const dialog = screen.getByRole("dialog", { visible: true })
-  const copy = dialog.getByRole("button", "Copy", { exact: true }).first()
-  await expect(copy).toBeEnabled()
-  await expect(copy).toBeDisabled({ timeout: 30_000 })
-  await expect(dialog.getByRole("textbox", "Email or username")).toBeDisabled()
-  await expect(dialog.getByRole("status")).toContainText("This paste has expired.")
-  await dialog.getByRole("button", "Close", { exact: true }).tap()
-  await expect(screen.getByRole("button", "Share", { exact: true, visible: true })).toBeDisabled()
-})
+test(
+  "an open Share dialog stops distributing a link when its deadline passes",
+  {
+    timeout: 60_000,
+  },
+  async ({ account, app, screen }) => {
+    const { slug } = await seedOwned(account.email, new Date(Date.now() + 20_000))
+    await app.open(`/pastes/${slug}`)
+    await screen.getByRole("button", "Share", { exact: true, visible: true }).tap()
+    const dialog = screen.getByRole("dialog", { visible: true })
+    const copy = dialog.getByRole("button", "Copy", { exact: true }).first()
+    await expect(copy).toBeEnabled()
+    await expect(copy).toBeDisabled({ timeout: 30_000 })
+    await expect(dialog.getByRole("textbox", "Email or username")).toBeDisabled()
+    await expect(dialog.getByRole("status")).toContainText("This paste has expired.")
+    await dialog.getByRole("button", "Close", { exact: true }).tap()
+    await expect(screen.getByRole("button", "Share", { exact: true, visible: true })).toBeDisabled()
+  },
+)

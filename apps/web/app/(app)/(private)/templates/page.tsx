@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { notFound } from "next/navigation"
+
 import { PageHeader } from "@/components/page-header"
 import { TemplateCatalog } from "@/components/templates/template-catalog"
 import { gallerySource, templateCatalog } from "@/lib/pastes/templates"
@@ -13,7 +14,6 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value
 }
 
-// Cloud instances with a template source offer a searchable gallery.
 export default async function Page({ searchParams }: PageProps<"/templates">) {
   if (!gallerySource()) notFound()
   const [templates, query, t] = await Promise.all([

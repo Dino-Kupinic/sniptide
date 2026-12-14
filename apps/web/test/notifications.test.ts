@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { notification, paste, user } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET as feedRoute } from "@/app/api/notifications/route"
 import { getDb } from "@/lib/db"
 import { dismiss, markAllRead, markRead } from "@/lib/notifications/actions"
@@ -16,10 +18,8 @@ import { purgeStaleData } from "@/lib/pastes/purge"
 import { leaveShare, sharePaste, unsharePaste } from "@/lib/pastes/shares"
 import { readSharedPaste, revealSharedPaste } from "@/lib/pastes/store"
 import { drainVisits } from "@/lib/pastes/visits"
-import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The bell's notifications (WRK-136): the events that make them, what the feed returns for whom,
-// and how reading them works.
+import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 const DAY = 86_400_000
@@ -71,7 +71,7 @@ describeDb("notifications", () => {
       href: "/trash",
       title: "“title-of-burn” was read",
     })
-    // The reader has nothing of their own to be told.
+
     expect(await kinds("reader")).toEqual([])
   })
 
@@ -110,7 +110,7 @@ describeDb("notifications", () => {
     await seedPaste({ slug: "shared", owner: "owner", visibility: "private" })
     signInAs("owner")
     expect(await sharePaste("shared", "friend", "view")).toEqual({ status: "ok" })
-    // Changing the access they have is not a new share.
+
     expect(await sharePaste("shared", "friend", "edit")).toEqual({ status: "ok" })
 
     const feed = await feedFor("friend")
@@ -150,7 +150,6 @@ describeDb("notifications", () => {
     await leaveShare("shared")
     expect(await kinds("friend")).toEqual([])
 
-    // Inviting someone who left is news again.
     signInAs("owner")
     await sharePaste("shared", "friend", "view")
     expect(await kinds("friend")).toEqual(["shared"])
@@ -166,13 +165,13 @@ describeDb("notifications", () => {
       .update(paste)
       .set({ createdAt: new Date(Date.now() - 6 * DAY) })
       .where(eq(paste.id, id))
-    // Chosen to last a day: its owner knows.
+
     await seedPaste({
       slug: "short",
       owner: "owner",
       expiresAt: new Date(Date.now() + 10 * 3_600_000),
     })
-    // Not for a few days yet.
+
     const later = await seedPaste({
       slug: "later",
       owner: "owner",
@@ -316,7 +315,7 @@ describeDb("notifications", () => {
     expect(after.items.map((item) => item.id)).not.toContain(first.id)
     expect(after.items).toHaveLength(1)
     expect(after.unread).toBe(1)
-    // Kept as read for a pending email, and for the maintenance job to delete later.
+
     const [row] = await getDb().select().from(notification).where(eq(notification.id, first.id))
     expect(row?.inApp).toBe(false)
     expect(row?.readAt).not.toBeNull()

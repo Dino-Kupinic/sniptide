@@ -1,13 +1,12 @@
 import "server-only"
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto"
-import { z } from "zod"
-import { seal, unseal } from "@/lib/sealed"
-import type { IntegrationProvider, OAuthCredentials } from "./types"
 
-// The OAuth 2 authorization code flow, with PKCE where the provider allows it, that connects an external account. What must
-// survive the trip to the provider and back (the state, the PKCE verifier and who started it)
-// travels in an encrypted, HttpOnly cookie, so nothing is stored until the connection exists.
+import { z } from "zod"
+
+import { seal, unseal } from "@/lib/sealed"
+
+import type { IntegrationProvider, OAuthCredentials } from "./types"
 
 export const STATE_COOKIE = "sniptide_integration"
 export const STATE_SECONDS = 10 * 60
@@ -32,7 +31,6 @@ function callbackUrl(provider: IntegrationProvider, origin: string) {
   return `${origin}${provider.oauth.callbackPath ?? `/api/integrations/${provider.id}/callback`}`
 }
 
-// Where to send the user, and the cookie that `finishAuthorization` checks the way back against.
 export function startAuthorization(
   provider: IntegrationProvider,
   credentials: OAuthCredentials,
@@ -47,7 +45,7 @@ export function startAuthorization(
     response_type: "code",
     client_id: credentials.clientId,
     redirect_uri: callbackUrl(provider, origin),
-    // Notion grants access per page in its own picker and takes no scopes.
+
     ...(provider.oauth.scopes.length > 0
       ? { scope: provider.oauth.scopes.join(provider.oauth.scopeSeparator ?? " ") }
       : {}),
@@ -102,7 +100,7 @@ async function requestTokens(
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
   if (!response?.ok) return null
-  // Providers such as GitHub answer 200 with an `error` field, which fails the schema.
+
   const tokens = tokenSchema.safeParse(await response.json().catch(() => null))
   if (!tokens.success) return null
   return {
@@ -119,8 +117,6 @@ function sameText(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-// Trades the provider's `code` for tokens. Null when the redirect doesn't belong to a connection
-// this user started for this provider in the last ten minutes, or the provider refuses the code.
 export async function finishAuthorization(
   provider: IntegrationProvider,
   credentials: OAuthCredentials,

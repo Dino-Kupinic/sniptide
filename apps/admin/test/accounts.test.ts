@@ -1,8 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import path from "node:path"
+
 import { migrateDb } from "@workspace/db/migrate"
 import { accountUsage, apiTokenUsageDay, user } from "@workspace/db/schema"
 import { eq, inArray } from "drizzle-orm"
+
 import {
   type AccountRow,
   listAccountUsage,
@@ -134,7 +136,7 @@ describeDb("account usage", () => {
     await getDb()
       .insert(user)
       .values(ids.map((id) => ({ id, name: id, email: `${id}@example.com` })))
-    // A trigger creates each account's usage row when the user is inserted.
+
     await getDb()
       .update(accountUsage)
       .set({ storageBytes: 95 * MB, pasteCount: 120 })
@@ -148,7 +150,7 @@ describeDb("account usage", () => {
       .insert(apiTokenUsageDay)
       .values([
         { ownerId: "agent", tokenId: token, day: today, requests: 80_000 },
-        // Outside the seven-day window.
+
         { ownerId: "light", tokenId: token, day: today - 10, requests: 86_000 },
       ])
     setResendClientForTests({

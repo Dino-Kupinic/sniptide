@@ -8,8 +8,8 @@
     "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start --port 3001",
-    "lint": "biome lint .",
-    "format": "biome format --write .",
+    "lint": "oxlint .",
+    "format": "bun fmt .",
     "typecheck": "next typegen && bun check --no-script",
     "test": "bun test",
     "last-modified": "bun scripts/last-modified.ts"

@@ -3,10 +3,10 @@ import "server-only"
 import type { Database } from "@workspace/db"
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
 import {
+  paste as pasteTable,
   pasteFile,
   pasteRevision,
   pasteShare,
-  paste as pasteTable,
   pasteViewDay,
   user,
 } from "@workspace/db/schema"
@@ -24,11 +24,13 @@ import {
   sql,
 } from "drizzle-orm"
 import { cache } from "react"
+
 import { getDb } from "@/lib/db"
 import { recordAccountRead } from "@/lib/instance-activity"
 import { agentClientOf } from "@/lib/onboarding"
+
 import { ms, recordExpired, viewerId } from "./records"
-import { type AuthorRow, canOpenLink, type PasteRecord, pasteAuthor, utcDay } from "./shared-access"
+import { type AuthorRow, canOpenLink, pasteAuthor, type PasteRecord, utcDay } from "./shared-access"
 import { sharedWithWhere } from "./shares"
 import type { Paste, PasteSummary, Person } from "./types"
 

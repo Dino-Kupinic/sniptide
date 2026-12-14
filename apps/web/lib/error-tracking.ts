@@ -5,21 +5,10 @@ import { getConfig } from "@/lib/config"
 import { toExceptionList } from "@/lib/error-scrub"
 import { deploymentVersion } from "@/lib/support/server"
 
-// Server exceptions go to PostHog error tracking, in the same project as product analytics. Off
-// unless POSTHOG_KEY is set, so a self-hosted instance sends no exceptions without a key.
-// Preview deployments and
-// local development stay quiet for the same reason as their analytics (isAnalyticsHost).
-//
-// Events carry the scrubbed exception (lib/error-scrub.ts) and a fixed set of tags: the route
-// file (app/[slug]/page, never the visited path), the release and the runtime. They never carry
-// the request's path, query, headers or body.
-
 export type ErrorSource =
   | { source: "request"; route: string; routeType: string; method: string; host?: string }
   | { source: "job"; job: string }
 
-// A failure loop must not flood PostHog or hold up the server, so each process sends at most
-// this many exceptions a minute and gives up on PostHog after a few seconds.
 const PER_MINUTE = 30
 const TIMEOUT_MS = 3000
 const state = globalThis as typeof globalThis & {
@@ -81,11 +70,6 @@ export function exceptionEvent(error: unknown, source: ErrorSource, key: string,
   }
 }
 
-// A request refused by admission control (lib/request-admission.ts): the server was at capacity or
-// the client had already gone away. Both are expected, answer 503 with Retry-After, and are counted
-// in /api/metrics, so they aren't exceptions worth an alert. A library can wrap the refusal, as
-// better-auth's getSession does with "Failed to get session", so a few links of the cause chain
-// are checked too. Matched by name so this module doesn't load the admission controller.
 function isAdmissionRefusal(error: unknown) {
   let current = error
   for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
@@ -95,7 +79,6 @@ function isAdmissionRefusal(error: unknown) {
   return false
 }
 
-// Sends one exception. Never throws, so callers can await it inside their own error handling.
 export async function captureServerError(error: unknown, source: ErrorSource) {
   try {
     const analytics = getConfig().analytics
@@ -107,12 +90,9 @@ export async function captureServerError(error: unknown, source: ErrorSource) {
       body: JSON.stringify(exceptionEvent(error, source, analytics.key)),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-  } catch {
-    // Reporting is best effort; the server log still has the error.
-  }
+  } catch {}
 }
 
-// Clears the per-minute budget between tests.
 export function resetErrorBudget() {
   state.__sniptideErrorBudget = undefined
 }

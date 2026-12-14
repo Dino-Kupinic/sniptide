@@ -1,6 +1,7 @@
 import "server-only"
 
 import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
+
 import { clearHtmlCache, type EncodedPayload, encodePayload, removeHtmlSlug } from "./html-cache"
 import type { PasteFile, Visibility } from "./types"
 
@@ -11,9 +12,6 @@ export {
   setCachedHtmlResponse,
 } from "./html-cache"
 
-// Short-lived in-process LRU cache for anonymous public/unlisted reads. Bounded in both entry
-// count and byte size so large pastes never inflate heap usage, and invalidated immediately by
-// paste mutations in the same process. The 5-second TTL also bounds staleness across replicas.
 const TTL_MS = 5_000
 const PREVIEW_TTL_MS = 5_000
 const MAX_SLUGS = 512
@@ -154,8 +152,7 @@ export function setCachedRaw(
   options?: { now?: number; ttlMs?: number; force?: boolean },
 ) {
   if (!enabled(options?.force)) return
-  // Ignore fallback hits for nonexistent ?file= names so arbitrary query strings cannot
-  // accumulate keys under a single slug.
+
   if (requestedFile !== null && requestedFile !== entry.file.name) return
   if (Buffer.byteLength(entry.file.content, "utf8") > MAX_CONTENT_BYTES) return
   const now = options?.now ?? Date.now()

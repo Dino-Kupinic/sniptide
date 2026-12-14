@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test"
+
 import { NextRequest } from "next/server"
+
 import { afterSignIn, GUEST_CLAIM_PATH, RETURN_TO_HEADER, signInPath } from "@/lib/auth-redirect"
 import { proxy } from "@/proxy"
 

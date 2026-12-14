@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { countryOf, deviceOf, isAutomated, isHumanVisit, referrerHost } from "@/lib/pastes/hit"
 
-// What the analytics events keep of a request: nothing from machines, and only coarse facts from
-// people.
+import { countryOf, deviceOf, isAutomated, isHumanVisit, referrerHost } from "@/lib/pastes/hit"
 
 const CHROME =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"

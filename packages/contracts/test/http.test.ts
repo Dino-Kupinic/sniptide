@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { normalizeBaseUrl, ResponseTooLargeError, readJson } from "../src/http"
+
+import { normalizeBaseUrl, readJson, ResponseTooLargeError } from "../src/http"
 
 describe("normalizeBaseUrl", () => {
   test("keeps a path prefix and drops trailing slashes", () => {
@@ -26,7 +27,6 @@ describe("readJson", () => {
     const bytes = new TextEncoder().encode(JSON.stringify({ title: "héllo" }))
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        // The cut falls inside the two-byte "é".
         controller.enqueue(bytes.slice(0, 12))
         controller.enqueue(bytes.slice(12))
         controller.close()

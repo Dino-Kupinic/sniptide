@@ -4,8 +4,7 @@ export const PASTE_PAGE_SIZE = 10
 const PASTE_SORTS = ["updated", "views", "expires", "title", "language", "visibility"] as const
 export type PasteSort = (typeof PASTE_SORTS)[number]
 export type SortDirection = "asc" | "desc"
-// Each sort starts in the direction that answers its natural question (newest, most viewed,
-// soonest, A to Z). A header click flips it, and the URL only carries a flipped direction.
+
 export const DEFAULT_SORT_DIRECTION: Record<PasteSort, SortDirection> = {
   updated: "desc",
   views: "desc",
@@ -27,7 +26,7 @@ export interface PasteListQuery {
   collections: string[]
   owner: "all" | "mine" | "shared"
   sort: PasteSort
-  // Only set when it differs from the sort's default direction.
+
   dir?: SortDirection
   page: number
   cursor?: string
@@ -42,8 +41,6 @@ export interface PageInfo {
   previousCursor?: string
 }
 
-// Bounded query inputs shared by list pages. Repeated parameters and comma-separated values
-// both work, so a filtered view can be bookmarked or opened in another tab.
 export function parsePasteListQuery(params: SearchParams): PasteListQuery {
   const { values, first, page } = listQueryFields(params)
   const sort = PASTE_SORTS.find((value) => value === first("sort")) ?? "updated"

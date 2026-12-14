@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import {
   decryptPayload,
   ENCRYPTED_FILE_NAME,
@@ -7,6 +8,7 @@ import {
   keyIdOf,
 } from "@sniptide/contracts/encryption"
 import { pasteFile, pasteRevision } from "@workspace/db/schema"
+
 import { GET as preview } from "@/app/[slug]/preview/route"
 import { GET as raw } from "@/app/[slug]/raw/route"
 import { POST as reveal } from "@/app/[slug]/reveal/route"
@@ -38,10 +40,8 @@ import {
   updateSharing,
 } from "@/lib/pastes/store"
 import type { PasteInput } from "@/lib/pastes/types"
-import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
-// What the server does with a paste it can't read. The browser produced the envelope; these
-// tests build one the same way and check every server surface around it.
+import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
 const secret = "API_KEY=sk-live-do-not-leak"
 const payload = {
@@ -89,7 +89,7 @@ describe("validation", () => {
   ] as const)("rejects %s", async (_name, overrides) => {
     const { input } = await encryptedInput()
     const changed = { ...input, ...overrides } as PasteInput
-    // The file-name case keeps the real envelope, so only the name is wrong.
+
     if (changed.files[0]?.content === "") {
       changed.files = [{ ...changed.files[0], content: input.files[0]?.content ?? "" }]
     }
@@ -232,7 +232,7 @@ describeDb("an encrypted paste on the server", () => {
     }
     const listed = await listCaptures("owner", listQuerySchema.parse({}))
     expect(listed.pastes).toEqual([])
-    // Base64 ciphertext must not turn up as a content match either.
+
     const searched = await listCaptures("owner", listQuerySchema.parse({ q: "sniptide" }))
     expect(searched.pastes).toEqual([])
     expect(await collectionCaptures("owner", "missing", null)).toBeNull()

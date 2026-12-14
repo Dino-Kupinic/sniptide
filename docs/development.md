@@ -61,7 +61,7 @@ suite, the required `Tests` check passes only when both matrix jobs pass.
 
 ## Raycast tooling
 
-The main workspace uses Biome. The standalone Raycast extension uses ESLint 10 and Raycast's
+The main workspace uses Oxlint (`@cloudflare/oxlint-config`) and `bun fmt`. The standalone Raycast extension uses ESLint 10 and Raycast's
 configuration for its extension rules and publishing checks. Type checking uses TypeScript 7
 through the `@typescript/native` alias; ESLint loads the TypeScript 6 API through the
 `typescript` alias. Keep both aliases: TypeScript 7 does not provide the compiler API required
@@ -264,8 +264,8 @@ Run these commands from the repository root:
 | Command | What it verifies | Requirements |
 | --- | --- | --- |
 | `bun run doctor` | Bun/Node versions, `.env` and `apps/web/.env.local` secrets, local Postgres reachability, and optional tools (`--json` for agents) | Installed dependencies |
-| `bun run fix` | Applies Biome formatting, import sorting, and safe lint fixes across the workspace | Installed dependencies |
-| `bun run check` | Biome formatting, lint, import order, and workspace types. A lint warning fails it like an error | Installed dependencies |
+| `bun run fix` | Applies Oxlint auto-fixes and `bun fmt` formatting and import sorting across the workspace | Installed dependencies |
+| `bun run check` | Oxlint (`--deny-warnings`), `bun fmt --check`, and workspace type checks | Installed dependencies |
 | `bun run check:unused` | Unused files, exports and exported types, plus everything `check:deps` covers | Installed dependencies |
 | `bun run check:deps` | Unused dependency declarations and undeclared package or binary usage | Installed dependencies |
 | `bun run audit:deps` | Known advisories in the complete dependency lockfile | Access to the npm advisory service |
@@ -325,7 +325,7 @@ Container smoke checks use `scripts/test-docker.sh` and `scripts/test-compose.sh
 the image. They are separate from `bun run test`.
 
 `bun run format` writes files. Use `bun run check` when you only want diagnostics. It runs
-Biome and the workspace type checks. The Next workspaces generate route types before running
+Oxlint, `bun fmt --check`, and the workspace type checks. The Next workspaces generate route types before running
 `bun check --no-script`. Production builds run their own type checks.
 
 CI runs lint, type checks, builds, and tests in parallel. Pull requests compare the checked-out

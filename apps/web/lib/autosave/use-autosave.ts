@@ -1,12 +1,11 @@
 "use client"
 
 import * as React from "react"
+
 import { Autosaver, type AutosaveState, type SaveOutcome } from "./autosaver"
 import { DraftBackupWriter, type DraftSnapshot } from "./draft-writer"
 import { type Draft, type DraftStore, indexedDbDrafts } from "./drafts"
 
-// React glue for Autosaver: keeps it fed with the latest value and saves when the page is about
-// to go away or the network comes back. `save` and `validate` may change on every render.
 export function useAutosave<T>({
   value,
   initial,
@@ -19,10 +18,9 @@ export function useAutosave<T>({
   initial: T
   save(value: T): Promise<SaveOutcome<T>>
   validate?(value: T): string | null
-  // Track unsaved changes without ever saving them (see AutosaverOptions.manual).
+
   manual?: boolean
-  // Returns false when leaving is expected and the edits are safe elsewhere, so the browser
-  // doesn't ask whether to leave. Read when the page unloads.
+
   warnOnUnload?(): boolean
 }) {
   const [state, setState] = React.useState<AutosaveState>({ kind: "idle" })
@@ -61,7 +59,7 @@ export function useAutosave<T>({
     }
     function onBeforeUnload(event: BeforeUnloadEvent) {
       if (!autosaver.hasUnsavedChanges() || warnOnUnloadRef.current?.() === false) return
-      // The local draft still has the edits, but the person should know the server doesn't yet.
+
       event.preventDefault()
       event.returnValue = ""
     }
@@ -74,9 +72,7 @@ export function useAutosave<T>({
       window.removeEventListener("pagehide", onPageHide)
       window.removeEventListener("online", onOnline)
       window.removeEventListener("beforeunload", onBeforeUnload)
-      // Leaving the page inside the app: send the last edits. The autosaver is never disposed, so
-      // a save that fails here keeps retrying in the background (and Strict Mode's extra cleanup
-      // in development doesn't kill it).
+
       void autosaver.flush()
     }
   }, [autosaver])
@@ -84,9 +80,6 @@ export function useAutosave<T>({
   return { autosaver, state }
 }
 
-// Reads the draft saved for `key` once, and keeps it up to date while `dirty`: written shortly
-// after each change, removed as soon as the value is stored. Nothing is written or removed until
-// `enabled`, so the editor can decide what to do with an old draft first.
 export function useDraftBackup<T>({
   key,
   value,
@@ -157,7 +150,6 @@ export interface PasteBroadcast {
   version: number
 }
 
-// Tells other tabs with the same paste open that this one saved it, and listens for theirs.
 export function useSaveBroadcast(key: string, onSavedElsewhere: (message: PasteBroadcast) => void) {
   const handler = React.useRef(onSavedElsewhere)
   handler.current = onSavedElsewhere

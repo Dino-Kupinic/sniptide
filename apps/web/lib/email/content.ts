@@ -1,4 +1,5 @@
 import { createTranslator } from "next-intl"
+
 import { defaultLocale, type Locale } from "@/lib/i18n/config"
 import type { NotificationKind } from "@/lib/notifications/types"
 import de from "@/messages/de/email.json"
@@ -9,8 +10,6 @@ import zh from "@/messages/zh/email.json"
 
 const catalogs = { en, de, es, ja, zh }
 
-// One run of text in a paragraph. `strong` sets an address or name the reader should check apart
-// from the sentence around it.
 type Segment = string | { strong: string }
 export type Paragraph = Segment[]
 
@@ -19,32 +18,25 @@ interface EmailLink {
   href: string
 }
 
-// Everything one email says, written once. The HTML layout and the plain-text version both render
-// from it, so the two always carry the same sentences, links and footer.
 export interface EmailContent {
   locale: Locale
   subject: string
-  // The preheader: the line inbox lists show after the subject. It adds context and never repeats
-  // the subject.
+
   preview: string
-  // The Sniptide lockup, served by this instance. Without an app URL the email shows the name as
-  // text instead.
+
   logo?: { light: string; dark: string; alt: string }
-  // The folder this instance serves the Archivo and Inter files from, for clients that load web
-  // fonts. The others use the system fonts in the stack.
+
   fontsUrl?: string
   heading: string
   body: Paragraph[]
   action: EmailLink
-  // The sentence above the action's full URL, for links that carry a token the reader can't find
-  // another way. Emails whose action is a plain page of the app leave it out.
+
   buttonFallback?: string
-  // What the product can do, after the action: a heading over groups of features, each a linked
-  // title with an icon over one sentence.
+
   features?: { heading: string; groups: FeatureGroup[] }
-  // Paragraphs after the action, such as what happens once the reader follows it.
+
   after?: Paragraph[]
-  // Who should ignore the email, in muted text below the action.
+
   note?: string
   footer: {
     reason: string
@@ -55,8 +47,7 @@ export interface EmailContent {
 
 export interface Feature extends EmailLink {
   body: string
-  // A 20px Lucide icon (ISC license) in the link color, served by the instance as PNGs at three
-  // times the size. Clients with dark mode support swap in the lighter version.
+
   icon: { light: string; dark: string }
 }
 
@@ -72,7 +63,7 @@ export interface Operator {
 
 interface Common {
   to: string
-  // The instance's public URL, which serves the logo images.
+
   appUrl?: string
   operator?: Operator
   locale?: Locale
@@ -87,8 +78,6 @@ type Translator = ReturnType<typeof translator>
 const open = "\u0001"
 const close = "\u0002"
 
-// Turns a message with <b> tags into segments, so the HTML can set the tagged part in bold and the
-// plain text can keep it as is.
 function paragraph(t: Translator, key: Parameters<Translator["markup"]>[0], values = {}) {
   const marked = t.markup(key, { ...values, b: (chunks) => `${open}${chunks}${close}` })
   return marked
@@ -97,8 +86,6 @@ function paragraph(t: Translator, key: Parameters<Translator["markup"]>[0], valu
     .map((part): Segment => (part.startsWith(open) ? { strong: part.slice(1, -1) } : part))
 }
 
-// Names who sends the email and where, from OPERATOR_NAME and OPERATOR_ADDRESS, so every email
-// identifies its sender with a postal address next to the unsubscribe link.
 export function senderLine(operator: Operator | undefined, locale: Locale = defaultLocale) {
   if (!operator) return undefined
   const t = translator(locale)
@@ -182,8 +169,6 @@ export function resetPassword(input: Common & { url: string }): EmailContent {
   }
 }
 
-// Notification emails carry no paste title, slug, content or person, so a forwarded or leaked
-// email reveals nothing about the paste. The reader signs in to see the details.
 export function notificationEmail(
   input: Common & {
     kind: NotificationKind
@@ -218,8 +203,6 @@ export function notificationEmail(
   }
 }
 
-// The features the welcome email shows, in four groups of three. Each links to the page of the
-// documentation that explains it, and its icon is public/email/icons/<icon>.png.
 const WELCOME_FEATURES = {
   share: {
     share: "core-concepts/sharing",
@@ -241,7 +224,6 @@ const WELCOME_FEATURES = {
 
 type FeatureGroupName = keyof typeof WELCOME_FEATURES
 
-// One group of the welcome email's features, each linked to its page of the documentation.
 function featureGroup(
   t: Translator,
   group: FeatureGroupName,
@@ -267,8 +249,6 @@ function featureGroup(
   }
 }
 
-// Sent once, when a new account starts its first session. It points to the editor, then shows
-// every main feature with a link to its documentation, which is where most people go next.
 export function welcomeEmail(input: Common & { appUrl: string; docsUrl: string }): EmailContent {
   const locale = input.locale ?? defaultLocale
   const t = translator(locale)
@@ -293,8 +273,6 @@ export function welcomeEmail(input: Common & { appUrl: string; docsUrl: string }
   }
 }
 
-// The win-back emails (lib/winback). Like notification emails, they name no paste: a count of
-// pastes and views, or an expiry date, is the most they say.
 export type WinbackMessage =
   | { step: "views"; pastes: number; views: number }
   | { step: "question" }
@@ -315,7 +293,7 @@ export function winbackEmail(
     docsUrl: string
     settingsUrl: string
     unsubscribeUrl: string
-    // Whether replies reach a person (WINBACK_REPLY_TO). The question step asks for one.
+
     replies: boolean
   },
 ): EmailContent {
@@ -376,8 +354,7 @@ export function winbackEmail(
       }
     }
   })()
-  // Each step shows one group of features the person likely hasn't tried: sharing options after
-  // their pastes got views, organizing after a week, and agents and the CLI once they went quiet.
+
   const group = featureGroup(t, WINBACK_FEATURES[message.step], input.appUrl, input.docsUrl)
   return {
     ...shared(t, { ...input, locale }),

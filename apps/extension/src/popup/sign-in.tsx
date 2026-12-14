@@ -5,6 +5,7 @@ import { Label } from "@sniptide/ui/components/label"
 import { Logo } from "@sniptide/ui/components/logo"
 import { instanceOrigin, OAuthError } from "@workspace/oauth-client"
 import { useState } from "react"
+
 import { messages } from "../lib/messages"
 import { HOSTED_INSTANCE, type State } from "../lib/protocol"
 import { ask, errorMessage } from "./rpc"
@@ -21,8 +22,7 @@ export function SignIn({ onState }: { onState: (state: State) => void }) {
     try {
       if (selfHosted) {
         instance = instanceOrigin(address)
-        // The hosted app is in the manifest. Any other address needs the reader's permission, and
-        // Chrome only asks from a click.
+
         const granted = await chrome.permissions.request({ origins: [`${instance}/*`] })
         if (!granted) throw new OAuthError(messages.permissionDenied)
       }

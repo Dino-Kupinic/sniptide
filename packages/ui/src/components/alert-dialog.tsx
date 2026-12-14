@@ -3,8 +3,6 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import { cn } from "cn"
 
-// Confirmation dialog for destructive actions (delete forever, empty trash). Square, with the
-// hard offset shadow the popovers use.
 const AlertDialog = AlertDialogPrimitive.Root
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger
 const AlertDialogClose = AlertDialogPrimitive.Close

@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { redirect } from "next/navigation"
 import { z } from "zod"
+
 import { SecretActivity } from "@/components/secrets/secret-activity"
 import { getSession } from "@/lib/auth"
 import { listAudit } from "@/lib/env/audit"

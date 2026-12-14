@@ -2,10 +2,6 @@ import { describe, expect, test } from "bun:test"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 
-// Drift checks between the documentation and the code it describes. Each one fails when the code
-// gains something the docs don't mention, or a page links to a page or heading that doesn't exist,
-// so a change that forgets its docs fails `bun run test:docs` instead of reaching readers.
-
 const root = join(import.meta.dir, "..", "..", "..")
 const contentDir = join(import.meta.dir, "..", "content", "docs")
 const read = (path: string) => readFileSync(join(root, path), "utf8")
@@ -18,7 +14,6 @@ function mdxFiles(dir: string): string[] {
   })
 }
 
-// The page's URL as the docs site serves it: content/docs/a/index.mdx is /a.
 function pageUrl(file: string) {
   const path = relative(contentDir, file)
     .replace(/\.mdx$/, "")
@@ -26,8 +21,6 @@ function pageUrl(file: string) {
   return `/${path}`
 }
 
-// Heading ids as Fumadocs generates them (github-slugger): lowercase, punctuation dropped,
-// spaces turned into hyphens.
 function slug(heading: string) {
   return heading
     .trim()
@@ -37,7 +30,6 @@ function slug(heading: string) {
     .replace(/ /g, "-")
 }
 
-// Prose without fenced code, so a `## comment` inside a code block isn't read as a heading.
 const prose = (text: string) => text.replace(/```[\s\S]*?```/g, "")
 
 const pages = new Map(
@@ -56,8 +48,6 @@ const page = (url: string) => {
 }
 
 describe("sitemap dates", () => {
-  // lib/last-modified.json dates each page for the sitemap. scripts/last-modified.ts writes it from
-  // Git, because the Docker build has no history.
   test("every page has a date, and every date belongs to a page", () => {
     const dates: Record<string, string> = JSON.parse(read("apps/docs/lib/last-modified.json"))
     const files = mdxFiles(contentDir).map((file) => relative(contentDir, file))

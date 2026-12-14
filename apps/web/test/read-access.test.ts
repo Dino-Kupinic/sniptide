@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { getPaste, getUnlockHash, readRawFile, readSharedPaste } from "@/lib/pastes/store"
+
 import {
   hasDatabase,
   marker,
@@ -9,9 +11,6 @@ import {
   signInAs,
   unlock,
 } from "./harness"
-
-// Who may read which paste, on every way of reading one. The audit found content in responses
-// that looked denied, so these check what comes back, not just whether it is a 404.
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -131,7 +130,7 @@ describeDb("read access", () => {
       const read = await readSharedPaste("pw")
       expect(read).toEqual({ status: "locked", owned: true, signedIn: true })
       expect(JSON.stringify(read)).not.toContain(marker("pw"))
-      // Their raw files and their own pages don't need it.
+
       expect((await readRawFile("pw", null)).status).toBe("ok")
       expect((await getPaste("pw"))?.files[0]?.content).toBe(marker("pw"))
       await unlock("pw")

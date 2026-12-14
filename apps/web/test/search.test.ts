@@ -1,13 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, pasteFile } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { GET } from "@/app/api/search/route"
 import { getDb } from "@/lib/db"
 import { searchOwnPastes } from "@/lib/pastes/store"
-import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The ⌘K menu searches the viewer's own pastes the way search_snippets does: every word anywhere
-// in the title, slug, description, tags, file names or code.
+import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
@@ -77,13 +77,13 @@ describeDb("command menu search", () => {
       line: 3,
       excerpt: "export async function retryFetch(url) {",
     })
-    // Every word has to match somewhere, and the line shown is for a word the title doesn't hold.
+
     expect((await searchOwnPastes("backoff settimeout")).hits[0]?.match).toMatchObject({
       line: 4,
       excerpt: "setTimeout(go, 100)",
     })
     expect((await searchOwnPastes("backoff missing")).total).toBe(0)
-    // A word the title already shows needs no line.
+
     expect((await searchOwnPastes("backoff")).hits[0]?.match).toBeNull()
   })
 

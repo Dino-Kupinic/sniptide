@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server"
+
 import { ImportGistButton } from "@/components/lists/import-gist"
 import { PasteList } from "@/components/lists/paste-list"
 import { listCollections } from "@/lib/collections/store"

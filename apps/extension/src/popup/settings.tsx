@@ -4,6 +4,7 @@ import { SegmentedControl } from "@sniptide/ui/components/segmented-control"
 import { Switch } from "@sniptide/ui/components/switch"
 import { ArrowLeftIcon } from "lucide-react"
 import { useEffect, useId, useState } from "react"
+
 import { messages } from "../lib/messages"
 import type { Account, Settings, State } from "../lib/protocol"
 import { IconButton } from "./icon-button"

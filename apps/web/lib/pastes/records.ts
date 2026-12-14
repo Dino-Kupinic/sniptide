@@ -3,10 +3,9 @@ import "server-only"
 import { allowedPaste } from "@workspace/db/moderation"
 import { paste as pasteTable } from "@workspace/db/schema"
 import { and, eq } from "drizzle-orm"
+
 import { getSession } from "@/lib/auth"
 import { getDb } from "@/lib/db"
-
-// The viewer and the paste rows that the session-side paste modules start from.
 
 type PasteRecord = typeof pasteTable.$inferSelect
 
@@ -20,7 +19,6 @@ export async function requireViewerId() {
   return id
 }
 
-// The tables store timestamps; the screens work in epoch milliseconds.
 export function ms(date: Date): number
 export function ms(date: Date | null): number | null
 export function ms(date: Date | null) {
@@ -35,7 +33,6 @@ export async function findRecord(slug: string, includeRestricted = false) {
   return record ?? null
 }
 
-// A paste the viewer owns, trashed or not.
 export async function findOwned(slug: string, includeRestricted = false) {
   const viewer = await requireViewerId()
   const record = await findRecord(slug, includeRestricted)

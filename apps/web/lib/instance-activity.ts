@@ -1,9 +1,11 @@
 import "server-only"
 
 import { AsyncLocalStorage } from "node:async_hooks"
+
 import type { Database } from "@workspace/db"
 import { accountActivityDay, instanceActivity } from "@workspace/db/schema"
 import { and, eq, isNull, sql } from "drizzle-orm"
+
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 import { runMaintenanceWork } from "@/lib/request-admission"
@@ -22,8 +24,6 @@ export async function configureActivityTracking() {
     .where(and(eq(instanceActivity.id, 1), eq(instanceActivity.tracking, !enabled)))
 }
 
-// Called only after an authorized operation succeeds. Mutation callers use their transaction,
-// so a rollback cannot activate an installation or count a failed edit.
 let activationRecorded = false
 
 export async function recordAccountActivity(
@@ -54,14 +54,12 @@ export async function recordAccountActivity(
           .returning({ id: instanceActivity.id })
       : Promise.resolve(null),
   ])
-  // Only cache after a committed transaction already set activation_day (0 rows updated),
-  // so a rolled-back first create can never suppress activation.
+
   if (activated && activated.length === 0 && process.env.NODE_ENV === "production") {
     activationRecorded = true
   }
 }
 
-// Reads use a bounded one-second buffer, so opening a paste adds no synchronous database write.
 const readState = globalThis as typeof globalThis & {
   __sniptideAccountReads?: {
     pending: Map<string, { ownerId: string; surface: ActivitySurface; at: Date; count: number }>

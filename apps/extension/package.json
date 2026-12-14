@@ -8,8 +8,8 @@
   "scripts": {
     "build": "bun scripts/build.ts",
     "dev": "bun scripts/build.ts --watch",
-    "lint": "biome lint .",
-    "format": "biome format --write .",
+    "lint": "oxlint .",
+    "format": "bun fmt .",
     "typecheck": "bun check --no-script",
     "test": "bun test ./test"
   },

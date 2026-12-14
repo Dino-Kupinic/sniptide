@@ -1,10 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { paste, pasteFile, pasteShare } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { getDb } from "@/lib/db"
 import { listSharedPage } from "@/lib/pastes/lists"
 import { parseSharedListQuery, sharedListSearch } from "@/lib/pastes/shared-list-query"
 import { DAY } from "@/lib/time"
+
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
 const query = (params: Parameters<typeof parseSharedListQuery>[0] = {}) =>
@@ -86,7 +89,7 @@ describeDb("shared pages", () => {
     expect(pages[0]?.languageOptions).toEqual(["text", "typescript"])
     expect(pages[0]?.ownerOptions.map(({ id }) => id)).toEqual(["alice", "bob"])
     expect(pages[0]?.peopleCount).toBe(2)
-    // Every share and paste has the same time, so the paste id alone decides the order.
+
     const expected = (await getDb().select({ slug: paste.slug }).from(paste).orderBy(paste.id)).map(
       (row) => row.slug,
     )

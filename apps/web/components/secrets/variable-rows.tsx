@@ -6,6 +6,7 @@ import { toast } from "@sniptide/ui/components/toast"
 import { FileUpIcon, MinusCircleIcon, PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useRef } from "react"
+
 import { parseEnvFile } from "@/lib/env/dotenv"
 
 export type DraftRow = { key: string; name: string; value: string }
@@ -16,11 +17,8 @@ export const draftRow = (name = "", value = ""): DraftRow => ({
   value,
 })
 
-// Rows filled with something, ready to send.
 export const filledRows = (rows: DraftRow[]) => rows.filter((row) => row.name || row.value)
 
-// Key and value pairs for adding variables, as on Vercel: paste a whole .env file into any key
-// field, or import one from disk, and every variable becomes its own row.
 export function VariableRows({
   rows,
   onChange,

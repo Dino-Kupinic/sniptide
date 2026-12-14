@@ -2,14 +2,16 @@
 
 import { TooltipProvider } from "@sniptide/ui/components/tooltip"
 import { cn } from "@sniptide/ui/lib/utils"
-import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
+
 import { CommandMenuProvider } from "@/components/command-menu/command-menu"
 import { TourProvider } from "@/components/onboarding/tour"
 import { ShortcutsProvider } from "@/components/shortcuts/shortcuts-help"
 import { matchesCombo, shortcut } from "@/lib/shortcuts"
 import type { ViewerSummary } from "@/lib/viewer"
+
 import { NavTrailProvider } from "./back-crumb"
 import { LiveUpdates } from "./live-updates"
 import { MobileTopBar } from "./mobile-top-bar"
@@ -22,9 +24,9 @@ import {
   type SectionId,
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MIN_WIDTH,
+  sidebarMaxWidth,
   type SidebarShape,
   type SidebarState,
-  sidebarMaxWidth,
   writeSidebarState,
 } from "./sidebar-state"
 import { createStore, type Store, useStore } from "./store"
@@ -35,8 +37,6 @@ type SidebarUpdate = (change: (state: SidebarState) => SidebarState) => void
 
 const SidebarUpdateContext = React.createContext<SidebarUpdate | null>(null)
 
-// Changes the sidebar layout from outside the sidebar, such as reordering collections on the
-// Collections page, so the open sidebar and its cookie stay in step.
 export function useSidebarUpdate() {
   const update = React.useContext(SidebarUpdateContext)
   if (!update) throw new Error("useSidebarUpdate must be used inside AppShell")
@@ -45,7 +45,6 @@ export function useSidebarUpdate() {
 
 const ViewerContext = React.createContext<ViewerSummary | null>(null)
 
-// The signed-in account, for screens that name it before their own data arrives.
 export function useViewer() {
   const viewer = React.useContext(ViewerContext)
   if (!viewer) throw new Error("useViewer must be used inside AppShell")
@@ -54,15 +53,12 @@ export function useViewer() {
 
 const SidebarStateContext = React.createContext<Store<SidebarState> | null>(null)
 
-// The sidebar's layout as it stands now, for screens that follow its order.
 export function useSidebarState() {
   const state = React.useContext(SidebarStateContext)
   if (!state) throw new Error("useSidebarState must be used inside AppShell")
   return useStore(state)
 }
 
-// Stable module-scope renderer so DesktopHeaderProvider keeps a fixed component identity while
-// reading live sidebar state from AppShell contexts.
 function AppTopBar({ title, actions, parent }: PageTopBarProps) {
   const layout = useSidebarState()
   const update = useSidebarUpdate()
@@ -91,9 +87,9 @@ export function AppShell({
 }: SidebarProps & {
   initialSidebar: SidebarState
   demo?: boolean
-  // Whether the tour starts by itself on the dashboard, which it does once for a new account.
+
   tour?: boolean
-  // The lists and counts the shell shows. Still loading when the frame first renders.
+
   data: Promise<ShellData>
   children: React.ReactNode
 }) {
@@ -103,7 +99,7 @@ export function AppShell({
   const chrome = mobileChrome(pathname)
   const [sidebarState] = React.useState(() => createStore(initialSidebar))
   const layout = useStore(sidebarState)
-  // While the edge is being dragged: the width under the pointer, which can go below the minimum.
+
   const [dragWidth, setDragWidth] = React.useState<number | null>(null)
 
   const update = React.useCallback(
@@ -132,7 +128,6 @@ export function AppShell({
     [update],
   )
 
-  // Kept in the cookie, so the next request can greet by the viewer's time of day.
   React.useEffect(() => {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (timeZone) update((state) => (state.timeZone === timeZone ? state : { ...state, timeZone }))
@@ -143,7 +138,6 @@ export function AppShell({
     [update],
   )
 
-  // The tour points at the sidebar on desktop, so a hidden sidebar comes back for it.
   const showSidebar = React.useCallback(
     () => update((state) => (state.collapsed ? { ...state, collapsed: false } : state)),
     [update],
@@ -152,12 +146,11 @@ export function AppShell({
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (matchesCombo(event, shortcut("toggle-sidebar").keys)) {
-        // Below lg there is no sidebar to collapse; navigation lives in the tab bar.
         if (!window.matchMedia("(min-width: 1024px)").matches) return
         event.preventDefault()
         toggleSidebar()
       }
-      // ⌘, opens settings, as shown in the account menu.
+
       if (matchesCombo(event, shortcut("settings").keys)) {
         event.preventDefault()
         router.push("/settings")
@@ -168,7 +161,6 @@ export function AppShell({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [toggleSidebar, router])
 
-  // A window made smaller than four times the sidebar squeezes it back to a quarter.
   const [maxWidth, setMaxWidth] = React.useState<number | null>(null)
   React.useEffect(() => {
     const measure = () => setMaxWidth(sidebarMaxWidth(window.innerWidth))
@@ -238,8 +230,7 @@ export function AppShell({
                                           JSON.stringify(layout.views.pastes) ||
                                         JSON.stringify(views.starred) !==
                                           JSON.stringify(layout.views.starred)
-                                      // Write the cookie before refreshing, so the server lists what the filter
-                                      // asks for.
+
                                       update((state) => ({ ...state, views }))
                                       if (refetch) router.refresh()
                                     }}
@@ -253,7 +244,6 @@ export function AppShell({
                                   onRelease={(next) => {
                                     setDragWidth(null)
                                     if (next < SIDEBAR_MIN_WIDTH) {
-                                      // Collapse like the header button does, and come back at the last good width.
                                       update((state) => ({ ...state, collapsed: true }))
                                     } else {
                                       update((state) => ({ ...state, width: next }))
@@ -292,7 +282,7 @@ export function AppShell({
 
                               {chrome.tabBar ? <TabBar /> : null}
                             </div>
-                            {/* The demo's visitors share one guest account, so they don't follow its changes. */}
+
                             {demo ? null : <LiveUpdates />}
                           </TourProvider>
                         </CommandMenuProvider>
@@ -309,12 +299,8 @@ export function AppShell({
   )
 }
 
-// How far below the minimum the edge still follows the pointer before it stops.
 const DRAG_FLOOR = 120
 
-// The sidebar's right edge. Dragging it resizes the sidebar between the minimum and a quarter of
-// the window; letting go below the minimum collapses it. Arrow keys resize it too, and a double
-// click puts it back to the default width.
 function ResizeHandle({
   width,
   settledWidth,
@@ -371,7 +357,6 @@ function ResizeHandle({
   }
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a focusable separator is the ARIA pattern for a resize handle; <hr> can't take focus or pointer events.
     <div
       role="separator"
       aria-orientation="vertical"

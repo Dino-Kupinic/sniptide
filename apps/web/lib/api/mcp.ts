@@ -1,7 +1,9 @@
 import "server-only"
 import { type SniptideBackend, ToolError } from "@sniptide/mcp"
 import { ZodError } from "zod"
+
 import { recordAccountRead } from "@/lib/instance-activity"
+
 import { createApiCollection, listApiCollections } from "./collections"
 import { ApiError } from "./http"
 import { meterReads } from "./meter"
@@ -17,7 +19,6 @@ import {
 } from "./pastes"
 import type { TokenOwner } from "./tokens"
 
-// Tools use the same service as /api/v1 without forwarding a token over a loopback request.
 export function mcpBackend(owner: TokenOwner): SniptideBackend {
   async function safe<T>(run: () => Promise<T>): Promise<T> {
     try {

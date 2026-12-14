@@ -9,6 +9,7 @@ import { useI18n } from "fumadocs-ui/contexts/i18n"
 import { useNotebookLayout } from "fumadocs-ui/layouts/notebook"
 import { ArrowUpRightIcon, LanguagesIcon, MenuIcon } from "lucide-react"
 import type { ComponentProps } from "react"
+
 import { useAppUrl } from "@/components/app-url"
 import { GitHubMark } from "@/components/github-mark"
 import { localePath } from "@/lib/i18n"
@@ -19,14 +20,9 @@ import { gitHubUrl } from "@/lib/site"
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
-// A section tab: text in the secondary colour on a 2px underline that turns blue on the current
-// section, so the docs read as a reference with sections rather than as a site with menus.
 const tab =
   "-mb-px flex h-10 items-center gap-1 border-b-2 border-transparent text-sm leading-5 font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
 
-// The docs header: the logo with a Docs label, search as the main control, the language, and one
-// raised button into the app. From lg up a second row holds the sections as tabs. Phones keep the
-// logo, search and the menu button that opens the sidebar, which holds the language switch.
 export function DocsHeader(props: ComponentProps<"header">) {
   const { slots } = useNotebookLayout()
   const appUrl = useAppUrl()

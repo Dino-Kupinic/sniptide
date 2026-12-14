@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from "lucide-react"
-import Link from "next/link"
 import { getLocale, getTranslations } from "next-intl/server"
+import Link from "next/link"
+
 import { AnalyticsControls } from "@/components/analytics-page/controls"
 import { Overview } from "@/components/analytics-page/overview"
 import {
@@ -64,7 +65,7 @@ export default async function Page({ searchParams }: PageProps<"/analytics">) {
           />
         }
         className="lg:items-end"
-        // Phones pick the range in their own switch below the title.
+
         phoneTitleOnly
       />
 
@@ -82,7 +83,6 @@ export default async function Page({ searchParams }: PageProps<"/analytics">) {
         />
       </div>
 
-      {/* With no views at all, phones get one empty state instead of five empty cards. */}
       {views === 0 ? (
         <div className="rounded-lg flex flex-col items-start gap-2 bg-card p-4 lg:hidden">
           <p className="text-sm text-muted-foreground">{workspace("analytics_empty")}</p>

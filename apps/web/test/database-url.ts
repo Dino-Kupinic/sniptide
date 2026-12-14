@@ -27,8 +27,7 @@ export function validateTestDatabaseUrl(value: string): string {
     value.includes("#")
   )
     throw invalid()
-  // postgres.js forwards unknown query keys as startup parameters. A database override there
-  // must not replace the pathname we validated. Keep ordinary SSL and timeout options usable.
+
   const overrides = new Set(["database", "db", "dbname", "host", "hostname", "port", "path"])
   for (const [key, parameter] of url.searchParams) {
     if (overrides.has(key.toLowerCase()) || hasControl(key) || hasControl(parameter))

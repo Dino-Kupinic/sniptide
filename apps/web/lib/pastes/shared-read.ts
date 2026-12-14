@@ -1,13 +1,15 @@
 import "server-only"
 
 import { allowedPaste } from "@workspace/db/moderation"
-import { pasteFile, pasteShare, paste as pasteTable, pasteVisit, user } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile, pasteShare, pasteVisit, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { headers as requestHeaders } from "next/headers"
 import { cache } from "react"
+
 import { runAfter } from "@/lib/after"
 import { getDb } from "@/lib/db"
 import { recordAccountRead } from "@/lib/instance-activity"
+
 import { recordPasteEvent } from "./events"
 import { isLive, liveWhere, openToAnyone } from "./lifecycle"
 import { getCachedSharedSnapshot, setCachedSharedSnapshot } from "./read-cache"
@@ -18,8 +20,8 @@ import {
   canOpenSnapshot,
   type PasteRecord,
   type SharedPageMeta,
-  type Transaction,
   toSharedPaste,
+  type Transaction,
   utcDay,
 } from "./shared-access"
 import type { PasteFile, SharedPaste } from "./types"

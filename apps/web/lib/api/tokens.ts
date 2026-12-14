@@ -1,29 +1,28 @@
 import "server-only"
 
 import { createHash, randomBytes } from "node:crypto"
+
 import { apiToken, oauthClient, user } from "@workspace/db/schema"
 import { and, asc, eq, sql } from "drizzle-orm"
 import { z } from "zod"
+
 import { getDb } from "@/lib/db"
 import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { announceAuthRevoke } from "@/lib/live/changes"
 import { agentClientFromName } from "@/lib/onboarding"
 import type { Hit, Limit } from "@/lib/rate-limit"
 import { DAY, HOUR_SECONDS } from "@/lib/time"
+
 import { meterRequest, meterTokenUse } from "./meter"
-import { SCOPES, type Scope } from "./scopes"
+import { type Scope, SCOPES } from "./scopes"
 import {
   clearTokenAuthCache,
   invalidateTokenAuthCache,
-  type TokenOwner,
   tokenAuthCache,
+  type TokenOwner,
 } from "./token-cache"
 
 export { clearTokenAuthCache, invalidateTokenAuthCache, type TokenOwner }
-
-// Personal API tokens (packages/db/src/schema/tokens.ts). A token acts for the account that made
-// it, limited to its scopes: `read` lists and pulls pastes and env groups, `write` creates them.
-// Only a hash is stored, so a lost token can't be shown again; it's revoked and replaced.
 
 export const TOKEN_PREFIX = "snpt_"
 export const MAX_TOKENS = 25
@@ -34,7 +33,7 @@ const EXPIRY_DAYS: Record<Exclude<TokenExpiry, "never">, number> = {
   "90d": 90,
   "1y": 365,
 }
-// last_used_at is a hint for the settings list, so it's written at most once a minute per token.
+
 const LAST_USED_GRANULARITY_MS = 60_000
 const TOKEN_AUTH_TTL_MS = 5_000
 const TOKEN_AUTH_MAX_ENTRIES = 4_096
@@ -48,13 +47,13 @@ export interface TokenSummary {
   createdAt: number
   lastUsedAt: number | null
   expiresAt: number | null
-  // Held by an app the owner connected through OAuth (lib/oauth) rather than made in Settings.
+
   connectedApp: boolean
 }
 
 const tokenInputSchema = z.object({
   name: z.string().trim().min(1, "Name the token.").max(60, "Use at most 60 characters."),
-  // Writing without reading back what you wrote isn't useful, so write always comes with read.
+
   write: z.boolean(),
   expiry: z.enum(TOKEN_EXPIRIES),
 })
@@ -76,17 +75,15 @@ function summary(row: typeof apiToken.$inferSelect): TokenSummary {
     scopes: scopesOf(row.scopes),
     createdAt: row.createdAt.getTime(),
     lastUsedAt: row.lastUsedAt?.getTime() ?? null,
-    // A connected app renews its hourly access token, so the grant ends with its refresh token.
+
     expiresAt: (row.clientId ? row.refreshExpiresAt : row.expiresAt)?.getTime() ?? null,
     connectedApp: row.clientId !== null,
   }
 }
 
 export type CreateTokenResult =
-  | { ok: true; token: string; summary: TokenSummary }
-  | { ok: false; error: string }
+  { ok: true; token: string; summary: TokenSummary } | { ok: false; error: string }
 
-// Makes a token for `owner` and returns it in full, the only time it's ever available.
 export async function createToken(owner: string, input: TokenInput): Promise<CreateTokenResult> {
   const parsed = tokenInputSchema.safeParse(input)
   if (!parsed.success)
@@ -95,7 +92,6 @@ export async function createToken(owner: string, input: TokenInput): Promise<Cre
   const token = `${TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`
   const now = Date.now()
   return getDb().transaction(async (tx) => {
-    // Serializes token creation per account, so two at once can't both pass the limit.
     await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update")
     const [count] = await tx
       .select({ count: sql<number>`count(*)::int` })
@@ -123,7 +119,6 @@ export async function createToken(owner: string, input: TokenInput): Promise<Cre
   })
 }
 
-// The account's tokens, oldest first. Never includes the tokens themselves.
 export async function listTokens(owner: string): Promise<TokenSummary[]> {
   const rows = await getDb()
     .select()
@@ -133,7 +128,6 @@ export async function listTokens(owner: string): Promise<TokenSummary[]> {
   return rows.map(summary)
 }
 
-// Deleting the row is the revocation: the next request with that token gets a 401.
 export async function revokeToken(owner: string, id: string) {
   if (!z.uuid().safeParse(id).success) return false
   const rows = await getDb()
@@ -144,8 +138,6 @@ export async function revokeToken(owner: string, id: string) {
   return rows.length > 0
 }
 
-// The limit every request with a valid token counts against, so a leaked token or a looping agent
-// can't hammer the server.
 export function tokenRequestLimit(tokenId: string): Limit {
   return {
     policy: "api-token",
@@ -223,7 +215,6 @@ function extractBearerHash(header: string | null | undefined): string | null {
   return match?.[1]?.startsWith(TOKEN_PREFIX) ? hashToken(match[1]) : null
 }
 
-// Synchronous auth lookup for the production HTTP fast-path (cache hits only).
 export function authenticateCachedSync(
   authHeader: string | undefined,
   options?: { now?: number; force?: boolean },
@@ -241,9 +232,6 @@ function isTokenActive(
   return !row.expiresAt || row.expiresAt.getTime() > now
 }
 
-// The account and scopes behind a request's `Authorization: Bearer <token>`, or null for a
-// missing, malformed, unknown, revoked or expired token, or one whose account is suspended. A token whose last-used time is stale
-// is marked for the next meter flush, so looking a token up writes nothing.
 export async function authenticate(
   request: Request,
   options?: { useCache?: boolean },
@@ -255,7 +243,7 @@ export async function authenticate(
   const cached = useCache ? readCachedTokenAuth(hash, now) : null
   if (cached) return cached
   const row = await lookupTokenRow(hash)
-  // A suspended account's tokens answer like revoked ones until it is reinstated.
+
   if (!isTokenActive(row, now)) return null
   const lastUsedMs = row.lastUsedAt?.getTime() ?? 0
   const staleLastUsed = lastUsedMs < now - LAST_USED_GRANULARITY_MS
@@ -278,8 +266,6 @@ export async function authenticate(
   return owner
 }
 
-// `authenticate` for a request that is about to be served: it also counts the request in the
-// account's usage and against the token's rate limit, and returns that verdict.
 export async function admitToken(
   request: Request,
   now = new Date(),

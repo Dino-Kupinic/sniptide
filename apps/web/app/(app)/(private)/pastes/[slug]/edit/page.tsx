@@ -1,5 +1,6 @@
-import { notFound, redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
+import { notFound, redirect } from "next/navigation"
+
 import { PasteEditor } from "@/components/paste/paste-editor"
 import { getPreferences, getSession } from "@/lib/auth"
 import { listCollections } from "@/lib/collections/store"
@@ -19,7 +20,7 @@ export default async function Page({ params }: PageProps<"/pastes/[slug]/edit">)
   const slug = slugFromRoute((await params).slug)
   const paste = await getPaste(slug)
   if (!paste) notFound()
-  // An encrypted paste's content is fixed; its page is the place to change how it's shared.
+
   if (paste.encryptionKeyId) redirect(`/pastes/${slug}`)
 
   const [share, preferences, collections, session] = await Promise.all([
@@ -49,7 +50,7 @@ export default async function Page({ params }: PageProps<"/pastes/[slug]/edit">)
         visibility: paste.visibility,
         expiry: "keep",
         slug,
-        // The owner's collection isn't one of the viewer's.
+
         collection: shared ? null : paste.collection,
         hasPassword: Boolean(paste.password),
         burnAfterRead: paste.burnAfterRead,

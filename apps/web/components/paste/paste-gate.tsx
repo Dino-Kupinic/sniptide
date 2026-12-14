@@ -1,8 +1,5 @@
 import type * as React from "react"
 
-// The card a share link shows before its paste: the password prompt and the burn-after-read
-// confirmation. It reads like a dialog (20px title, 24px padding, the dialog shadow) and ends in a
-// strip naming the link, so a reader with several tabs open knows which paste is asking.
 export function PasteGate({
   slug,
   icon,
@@ -41,8 +38,6 @@ export function PasteGate({
   )
 }
 
-// Centers the gate card in the page and keeps anything after it, such as the sign-up prompt, at
-// the bottom, so the card sits in the middle whether or not that line shows.
 export function GateLayout({
   children,
   after,

@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test"
 import path from "node:path"
+
 import { migrateDb } from "@workspace/db/migrate"
 import { broadcast, broadcastImage } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import { type BroadcastContent, fitImages, renderBroadcastEmail } from "@/lib/compose"
 import { getDb } from "@/lib/db"
 import { imageInfo, MAX_IMAGE_BYTES, publicImageUrl, storeImage } from "@/lib/images"
@@ -15,7 +17,6 @@ if (testDatabaseUrl && !/\/[A-Za-z0-9_-]+_test(\?.*)?$/.test(testDatabaseUrl))
 if (testDatabaseUrl) process.env.DATABASE_URL = testDatabaseUrl
 const describeDb = testDatabaseUrl ? describe : describe.skip
 
-// The smallest headers each format needs for imageInfo to read its size.
 function png(width: number, height: number) {
   const bytes = new Uint8Array(33)
   const view = new DataView(bytes.buffer)
@@ -37,7 +38,6 @@ function gif(width: number, height: number) {
 }
 
 function jpeg(width: number, height: number) {
-  // SOI, an APP0 segment to skip, then a baseline start-of-frame.
   return new Uint8Array([
     0xff,
     0xd8,
@@ -98,7 +98,7 @@ describe("email images", () => {
     const narrow = `<img src="https://app.example.com/api/email-images/${"b".repeat(22)}-320x240.gif" alt="">`
     expect(fitImages(wide)).toContain('<img width="552" src=')
     expect(fitImages(narrow)).toContain('<img width="320" src=')
-    // Images from elsewhere and images that already have a width stay as written.
+
     expect(fitImages('<img src="https://example.com/a.png">')).toBe(
       '<img src="https://example.com/a.png">',
     )

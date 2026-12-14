@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto"
+
 import type { Browser } from "@e2e-dev/web"
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
-// A key pressed before the page hydrates goes nowhere, and the page can look loaded a moment
-// before it is, so press until a dialog shows up.
 async function pressUntilDialog(browser: Browser, key: string) {
   const dialogOpen = () =>
     browser.evaluate(() => document.querySelector('[role="dialog"]') !== null)
@@ -45,7 +45,6 @@ test("n starts a new paste and / opens search, but not while typing", async ({
   await browser.keyboard.press("n")
   await expect(browser).toHaveURL(/\/new$/)
 
-  // Typed into a field, the same keys are just letters.
   const title = screen.getByLabel("Title")
   await title.press("n")
   await title.press("?")
@@ -57,7 +56,7 @@ test("n starts a new paste and / opens search, but not while typing", async ({
 test("T then T flips the theme but a lone D does not", async ({ app, browser, screen }) => {
   await app.open("/dashboard")
   const isDark = () => browser.evaluate(() => document.documentElement.classList.contains("dark"))
-  // Wait for hydration with a shortcut that opens something, then close it again.
+
   await pressUntilDialog(browser, "/")
   await browser.keyboard.press("Escape")
   await expect(screen.getByLabel("Search pastes, collections, or run a command")).not.toBeVisible()
@@ -92,13 +91,8 @@ test("Ctrl+S keeps a draft and Ctrl+Enter creates the paste", async ({ app, brow
   const editor = screen.getByLabel("Contents of untitled.txt")
   await editor.fill("saved from the keyboard")
 
-  // Ctrl+S stays in the editor and says where the draft went. The draft is only kept once the
-  // editor has started backing up, so press until the notice shows.
   const toastShown = () =>
-    browser.evaluate(() =>
-      // biome-ignore lint/performance/useDomNodeTextContent: innerText leaves out hidden text, so this matches only a notice on screen
-      document.body.innerText.includes("Draft saved on this device"),
-    )
+    browser.evaluate(() => document.body.innerText.includes("Draft saved on this device"))
   await expect
     .poll(async () => {
       await editor.press("Control+s")

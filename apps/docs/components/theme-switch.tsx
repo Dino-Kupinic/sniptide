@@ -13,10 +13,6 @@ const options = [
 
 type Labels = { legend: string; light: string; system: string; dark: string }
 
-// The marketing footer's three-stop slider for the colour scheme (sniptide-web
-// components/theme-switch.tsx), driven by next-themes as Fumadocs is. The thumb springs to the
-// chosen stop, and under reduced motion it snaps. Until the stored choice is known on the client,
-// no stop is drawn as chosen.
 export function ThemeSwitch({ className, labels }: { className?: string; labels: Labels }) {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)

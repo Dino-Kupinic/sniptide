@@ -1,10 +1,11 @@
 import "server-only"
 
-import type { CodeFile as ApiFile, ApiPaste } from "@sniptide/contracts"
+import type { ApiPaste, CodeFile as ApiFile } from "@sniptide/contracts"
 import type { Database } from "@workspace/db"
 import { allowedParent, allowedPaste } from "@workspace/db/moderation"
-import { pasteFile, paste as pasteTable } from "@workspace/db/schema"
+import { paste as pasteTable, pasteFile } from "@workspace/db/schema"
 import { and, asc, eq, inArray, isNull, type SQL } from "drizzle-orm"
+
 import { liveWhere } from "@/lib/pastes/lifecycle"
 import { getSiteOrigin, getSiteOriginFromHeaders } from "@/lib/site"
 

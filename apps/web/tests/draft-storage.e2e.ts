@@ -1,4 +1,5 @@
 import { expect } from "e2e"
+
 import { test } from "./fixtures"
 
 test("saving with unavailable local storage reports failure and preserves typing", async ({

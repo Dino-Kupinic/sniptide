@@ -4,6 +4,7 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import { readdirSync } from "node:fs"
 import { type IncomingMessage, Server, type ServerResponse } from "node:http"
 import path from "node:path"
+
 import { errorBody } from "@/lib/api/errors"
 import { type Config, getConfig } from "@/lib/config"
 
@@ -130,7 +131,7 @@ export function createRequestAdmission(
     }
   }
   function drainQueue() {
-    for (let index = 0; index < waiting.length; ) {
+    for (let index = 0; index < waiting.length;) {
       const waiter = waiting[index]
       if (!waiter) break
       const release = acquireDatabase(waiter.lane)
@@ -234,8 +235,6 @@ export function createRequestAdmission(
     response.once("finish", complete)
     response.once("close", complete)
 
-    // Next may wrap a rendering error, or a handler may catch it. Keep the refusal at the
-    // transport boundary so either path still emits a temporary 503 before headers are sent.
     const writeHead = response.writeHead
     const write = response.write
     const end = response.end

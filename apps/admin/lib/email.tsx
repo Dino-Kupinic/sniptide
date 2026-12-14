@@ -3,11 +3,6 @@ import { fonts, light } from "@workspace/email/theme"
 import type { ReactNode } from "react"
 import { Button, Heading, Img, Link, Markdown, Section, Text } from "react-email"
 
-// Emails to subscribers (product updates, surveys and guides) sent as Resend Broadcasts, built on
-// the same frame as the app's emails. They are written in English, because one segment holds every
-// subscriber.
-
-// Who sends the email: marketing email has to name its sender with a postal address.
 export interface Operator {
   name: string
   address?: string
@@ -22,12 +17,9 @@ function senderLine(operator: Operator | undefined) {
   return address ? `Sent by ${operator.name}, ${address}.` : `Sent by ${operator.name}.`
 }
 
-// Resend swaps this for each contact's own unsubscribe link when it sends.
 const UNSUBSCRIBE_URL = "{{{RESEND_UNSUBSCRIBE_URL}}}"
 
 export interface BroadcastProps {
-  // The instance that serves the logo and fonts and that links point into, such as
-  // https://app.sniptide.com.
   appUrl?: string
   operator?: Operator
 }
@@ -46,11 +38,11 @@ export function Broadcast({
   subject: string
   preview: string
   title: string
-  // The muted line under the title, such as an issue's date or a guide's reading time.
+
   meta?: string
-  // A public copy of the same update, such as a changelog entry, linked as "View in browser".
+
   browserUrl?: string
-  // The kind of email the reader turned on, as the footer names it, such as "guides and tips".
+
   audience?: string
   children: ReactNode
 }) {
@@ -122,9 +114,6 @@ export function Broadcast({
   )
 }
 
-// The banner under the title: the white mark, a short label and a large title on a blue panel, with
-// an optional screenshot beside it. Phones stack the screenshot under the panel. The panel is a table
-// cell rather than an image, so its words show when images are blocked.
 export function Cover({
   appUrl,
   label,
@@ -134,7 +123,7 @@ export function Cover({
   appUrl?: string
   label?: string
   title: string
-  // A screenshot served by the instance or another HTTPS host, at least 700px wide.
+
   image?: { src: string; alt: string }
 }) {
   const stack = image ? "st-stack" : undefined
@@ -231,8 +220,6 @@ const heading = {
   color: light.foreground,
 }
 
-// The body of a broadcast, written in Markdown. Styles are inlined for clients that drop the
-// stylesheet, and the st-md class lets clients with dark mode recolor them.
 export function MarkdownBody({ children }: { children: string }) {
   return (
     <div className="st-md">
@@ -276,7 +263,6 @@ export function MarkdownBody({ children }: { children: string }) {
   )
 }
 
-// The email's one action, as the raised blue button from the app.
 export function Action({ href, label, note }: { href: string; label: string; note?: string }) {
   return (
     <Section style={{ margin: "8px 0 24px" }}>
@@ -292,8 +278,6 @@ export function Action({ href, label, note }: { href: string; label: string; not
   )
 }
 
-// A link to the same survey for each score, so a reader can answer the question in one click. The
-// survey receives the score as ?rating=1 to ?rating=5.
 export function ratingLinks(url: string) {
   return [1, 2, 3, 4, 5].map((score) => {
     const link = new URL(url)
@@ -302,8 +286,6 @@ export function ratingLinks(url: string) {
   })
 }
 
-// A question with a row of five scores under it, ends labeled. Each score is a linked cell, so it
-// stays a large tap target on phones and shows its number when images are blocked.
 export function Rating({ question, url }: { question: string; url: string }) {
   const cell = {
     display: "block",

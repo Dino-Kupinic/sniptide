@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+
 import { AnalyticsPreferences } from "@/components/analytics-preferences"
 
 export const metadata: Metadata = {

@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+
 import { createDb } from "@workspace/db"
-import { MIGRATION_LOCK, migrateDb } from "@workspace/db/migrate"
+import { migrateDb, MIGRATION_LOCK } from "@workspace/db/migrate"
+
 import { hasDatabase, testDatabaseUrl } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -106,9 +108,6 @@ describeDb("migration coordination", () => {
   }, 15_000)
 })
 
-// Statements Postgres can't roll back, or won't run inside a transaction. Every pending migration
-// runs in one transaction (migrateDb), so one of these would either fail every upgrade or, worse,
-// leave part of a failed upgrade behind. Keep migrations to ordinary, transactional DDL and DML.
 const NON_TRANSACTIONAL = [
   /\bconcurrently\b/i,
   /\balter\s+type\b[^;]*\badd\s+value\b/i,
@@ -123,7 +122,6 @@ const ROLLING_INCOMPATIBLE = [
   /\badd\b[^;]*\bgenerated\s+always\s+as\s*\([^;]*\bstored\b/i,
 ]
 
-// These released migrations predate the rolling-upgrade check. Their SQL is immutable.
 const LEGACY_ROLLING_INCOMPATIBLE = new Set([
   "20261010172500_collection_icons",
   "20261019205307_paste_version",
@@ -187,7 +185,6 @@ describe("migration files", () => {
   })
 })
 
-// A copy of the real migrations plus extra ones, in a throwaway folder.
 function folderWith(extra: Record<string, string>) {
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), "sniptide-migrations-"))
   fs.cpSync(folder, copy, { recursive: true })
@@ -418,8 +415,6 @@ describeDb("upgrading a database", () => {
         )
       const before = await recorded()
 
-      // The first extra migration is valid and the second one fails, so a half-applied upgrade
-      // would leave `upgrade_probe` behind.
       const broken = folderWith({
         "99990101000000_probe": 'CREATE TABLE "upgrade_probe" ("id" integer);',
         "99990101000001_boom": 'SELECT * FROM "table_that_does_not_exist";',
@@ -430,7 +425,6 @@ describeDb("upgrading a database", () => {
       expect(probe?.found).toBeNull()
       expect(await recorded()).toEqual(before)
 
-      // And the database still upgrades once the broken migration is gone.
       const fixed = folderWith({
         "99990101000000_probe": 'CREATE TABLE "upgrade_probe" ("id" integer);',
       })

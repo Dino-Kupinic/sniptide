@@ -3,6 +3,7 @@
 import { cn } from "@sniptide/ui/lib/utils"
 import { CodeIcon, EyeIcon, FileCodeIcon, LinkIcon, UsersIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
+
 import type { Visibility } from "@/lib/pastes/types"
 
 const visibilityReach: Record<Visibility, string> = {
@@ -11,9 +12,6 @@ const visibilityReach: Record<Visibility, string> = {
   public: "reachPublic",
 }
 
-// The Share dialog's picture of who can open the paste: the paste at the root, with a branch for
-// its link, the people invited and the embed, and how often it has been opened. A branch that
-// gives no one access is drawn muted, and its text says so.
 export function ShareReach({
   slug,
   visibility,
@@ -49,8 +47,7 @@ export function ShareReach({
               key={branch.text}
               className={cn(
                 "relative flex items-center gap-2 py-1.5 pl-5 text-[13px]",
-                // The trunk runs down each row and stops halfway into the last one, and a tick
-                // joins it to the row.
+
                 "before:absolute before:top-0 before:left-0 before:h-full before:border-l before:border-border last:before:h-1/2",
                 "after:absolute after:top-1/2 after:left-0 after:w-3.5 after:border-t after:border-border",
                 !branch.on && "text-muted-foreground",

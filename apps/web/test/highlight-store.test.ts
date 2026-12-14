@@ -1,9 +1,12 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { highlightCache } from "@workspace/db/schema"
+
 import { getDb } from "@/lib/db"
 import { highlightFiles, packRuns, unpackRuns } from "@/lib/highlight/highlight"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { telemetrySnapshot } from "@/lib/telemetry"
+
 import { hasDatabase } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -33,7 +36,7 @@ describe("stored highlight runs", () => {
 
 describeDb("highlight store", () => {
   const capacity = process.env.HIGHLIGHT_CACHE_BYTES
-  // With no room in memory every call has to go to the database or tokenize again.
+
   beforeEach(async () => {
     process.env.HIGHLIGHT_CACHE_BYTES = "0"
     await getDb().delete(highlightCache)

@@ -1,8 +1,6 @@
 export const WEBHOOK_TARGETS = ["slack", "discord"] as const
 export type WebhookTarget = (typeof WEBHOOK_TARGETS)[number]
 
-// Only provider-owned incoming webhook endpoints, with no credentials, query or alternate port.
-// These are server settings, never destinations supplied by a share action.
 export function isWebhookUrl(value: string, target: WebhookTarget) {
   try {
     const url = new URL(value)

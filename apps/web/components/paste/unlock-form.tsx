@@ -4,9 +4,10 @@ import { Button } from "@sniptide/ui/components/button"
 import { FormError } from "@sniptide/ui/components/form-error"
 import { Input } from "@sniptide/ui/components/input"
 import { EyeIcon, EyeOffIcon, LockIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { PasteGate } from "./paste-gate"
 
 type UnlockError =
@@ -16,8 +17,6 @@ type UnlockError =
   | "unlockPasswordLength"
   | "thatPasswordIsnTRight"
 
-// The password prompt on a protected paste's share page. Everyone who opens the link sees it, its
-// owner included, so the owner gets a line that says so and a way into their own copy.
 export function UnlockForm({ slug, ownerHref }: { slug: string; ownerHref?: string }) {
   const t = useTranslations("Paste")
   const router = useRouter()
@@ -103,7 +102,6 @@ export function UnlockForm({ slug, ownerHref }: { slug: string; ownerHref?: stri
   )
 }
 
-// For the owner on their own gate: why they see it, and a link to their copy in the app.
 export function OwnerNote({ message, href }: { message: string; href: string }) {
   const t = useTranslations("Paste")
   return (

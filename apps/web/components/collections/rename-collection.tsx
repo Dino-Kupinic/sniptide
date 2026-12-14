@@ -1,14 +1,15 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
+import { useRouter } from "next/navigation"
 import * as React from "react"
+
 import { renameCollection } from "@/lib/collections/actions"
 import type { Collection } from "@/lib/collections/types"
+
 import { CollectionLookPicker } from "./icon-picker"
 import { CollectionNameDialog } from "./name-dialog"
 
-// Mounted when opened, so cancelling discards the draft name, icon and color.
 export function RenameCollectionDialog({
   collection,
   onOpenChange,

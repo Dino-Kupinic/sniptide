@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync } from "node:fs"
 import path from "node:path"
-import { internalRoutes, openApiDocument } from "@/lib/openapi"
 
-// Keeps the API reference honest: every route handler is documented or listed as internal, every
-// documented operation has a handler, and each entry carries what a reader needs.
+import { internalRoutes, openApiDocument } from "@/lib/openapi"
 
 const appDir = path.join(import.meta.dir, "../app")
 interface Parameter {
@@ -13,7 +11,6 @@ interface Parameter {
 }
 const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
-// The URL path of a route.ts file: route groups drop out and [slug] becomes {slug}.
 function urlPath(file: string) {
   const segments = path
     .dirname(path.relative(appDir, file))
@@ -30,11 +27,10 @@ function routeFiles(dir: string): string[] {
   })
 }
 
-// "METHOD /path" for every exported handler, with the document's {param} spelling.
 const handlers = routeFiles(appDir).flatMap((file) => {
   const source = readFileSync(file, "utf8")
   const route = urlPath(file)
-  // `export function GET`, `export const GET` and `export { handle as GET }`.
+
   return METHODS.filter(
     (method) =>
       new RegExp(`export\\s+(async\\s+)?(function|const)\\s+${method}\\b`).test(source) ||

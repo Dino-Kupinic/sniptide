@@ -3,12 +3,10 @@
 import "@sniptide/ui/globals.css"
 import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import { cn } from "@sniptide/ui/lib/utils"
+
 import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { ErrorCode } from "@/components/error/error-code"
 
-// Replaces the root layout when it throws, so there are no providers, no translations and no
-// fonts here: English copy, the system font stack and the light theme, because the theme provider
-// that applies the user's choice is part of the layout that failed.
 export default function GlobalError({
   error,
   retry,

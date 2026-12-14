@@ -13,9 +13,10 @@ import {
 import { FormError } from "@sniptide/ui/components/form-error"
 import { toast } from "@sniptide/ui/components/toast"
 import { ChevronDownIcon, CircleDotIcon, FileTextIcon, HashIcon, LockIcon } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "next-intl"
+import Link from "next/link"
 import * as React from "react"
+
 import { listExportDestinations, sendToDestination } from "@/lib/integrations/actions"
 import type { DestinationKind, ExportDestination } from "@/lib/integrations/types"
 
@@ -26,9 +27,6 @@ export interface ShareDestinationProvider {
   connected: boolean
 }
 
-// "Send to Slack", "Attach to Linear", "Save to Notion" and any other service a paste can be sent
-// to, in the Share dialog. A connected service lists its destinations when the row opens; an
-// unconnected one points to Settings.
 export function IntegrationShare({
   slug,
   providers,
@@ -37,7 +35,7 @@ export function IntegrationShare({
 }: {
   slug: string
   providers: ShareDestinationProvider[]
-  // What the destination receives, from the content policy in lib/integrations/exports.ts.
+
   reveal: "details" | "link"
   unavailableReason?: string
 }) {
@@ -202,7 +200,6 @@ function DestinationLabel({
   kind: DestinationKind
   destination: ExportDestination
 }) {
-  // A lock marks a private channel. Issues and pages keep their own icon.
   const Icon = kind === "channel" && destination.private ? LockIcon : kindIcons[kind]
   return (
     <>

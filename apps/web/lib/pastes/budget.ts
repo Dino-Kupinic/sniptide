@@ -4,13 +4,14 @@ import { allowedPaste } from "@workspace/db/moderation"
 import { accountUsage, paste, user } from "@workspace/db/schema"
 import { and, eq, sql } from "drizzle-orm"
 import { cache } from "react"
+
 import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 export class PasteBudgetError extends Error {}
-// The limits from ACCOUNT_STORAGE_BYTES and ACCOUNT_PASTE_LIMIT; null means no limit.
+
 export function accountBudget() {
   return getConfig().accountLimits
 }
@@ -27,8 +28,7 @@ export const storageUsage = cache(async () => {
     .where(and(allowedPaste(), eq(paste.ownerId, owner)))
   return { bytes: row?.bytes ?? 0, pastes: row?.pastes ?? 0, limit }
 })
-// Serialize account budgets before paste rows. Key-share locks from invite notification foreign
-// keys must remain compatible, because invites already hold the paste row.
+
 export async function lockAccount(tx: Transaction, owner: string) {
   await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("no key update")
 }
@@ -46,8 +46,6 @@ async function readExistingBytes(tx: Transaction, edit: BudgetEditContext | unde
   return row?.bytes ?? 0
 }
 
-// Trash still occupies storage. Deletion can only reduce usage, and an over-budget account
-// may still shrink a paste.
 export async function enforceBudget(
   tx: Transaction,
   owner: string,
@@ -58,11 +56,9 @@ export async function enforceBudget(
   if (!edit?.accountLocked) await lockAccount(tx, owner)
   const limit = accountBudget()
   if (limit.bytes === null && limit.pastes === null) return
-  // Shrinking or same-size edits cannot violate either paste count or storage byte limits.
+
   if (edit && edit.existingBytes !== undefined && bytes <= edit.existingBytes) return
-  // The trigger-kept totals, which count trash too. They are read in a statement of their own,
-  // after the lock: a statement that waited for the lock would still see the totals from before
-  // the wait. Summing the account's pastes instead would read every one of them on each write.
+
   const [usage] = await tx
     .select({ bytes: accountUsage.storageBytes, pastes: accountUsage.pasteCount })
     .from(accountUsage)

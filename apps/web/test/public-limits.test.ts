@@ -1,27 +1,24 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test"
+
 import { POST as copy } from "@/app/[slug]/copy/route"
 import { GET as preview } from "@/app/[slug]/preview/route"
 import { GET as raw } from "@/app/[slug]/raw/route"
 import { POST as reveal } from "@/app/[slug]/reveal/route"
 import { GET as markdown } from "@/app/api/agent-share/[...path]/route"
-import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser } from "./harness"
 
-// The public routes that need no account count requests per visitor, so one address can't flood
-// the database with reads and event writes. The caps are far above what a person does.
+import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
 
 const env = { ...process.env }
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) }) as never
 
-// A request from `address`, as Cloudflare would name it.
 const from = (address: string | null, method = "GET") =>
   new Request("http://x/slug", {
     method,
     headers: address ? { "cf-connecting-ip": address } : {},
   })
 
-// The status of each of `count` requests in a row.
 async function statuses(count: number, send: () => Promise<Response>) {
   const result: number[] = []
   for (let request = 0; request < count; request++) result.push((await send()).status)
@@ -93,7 +90,7 @@ describeDb("public route limits", () => {
 
   test("a refused reveal never burns the paste", async () => {
     await seedPaste({ slug: "burn", owner: "owner", burnAfterRead: true, allowRaw: false })
-    // Use up the allowance on a paste that doesn't exist.
+
     for (let request = 0; request < 30; request++) {
       await reveal(from("198.51.100.5", "POST"), params("nothing"))
     }

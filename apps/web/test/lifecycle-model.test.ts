@@ -1,15 +1,6 @@
 import { expect, test } from "bun:test"
-import { pasteState, restoredFields } from "@/lib/pastes/lifecycle"
 
-// An exhaustive model check of the paste lifecycle under concurrency. Every interleaving of two
-// Restores, two reveals and a trash is explored from a burn-after-read paste in the trash, and
-// each reached state must satisfy:
-//
-//   - a burn-after-read paste is read through its link at most once
-//   - a burned paste is in the trash (burnedAt implies deletedAt)
-//
-// Restore is modelled as the code runs it: a read of the row, then a write. Reveal and trash each
-// run as one step, because both lock the row for their whole transaction.
+import { pasteState, restoredFields } from "@/lib/pastes/lifecycle"
 
 interface Row {
   deletedAt: Date | null
@@ -38,7 +29,6 @@ function trash(): Process {
   return [(row) => (row.deletedAt ? row : { ...row, deletedAt: now })]
 }
 
-// Decides the restored fields from a row read before the write, without a lock.
 function staleRestore(): Process {
   return [
     (row, local) => {
@@ -50,7 +40,6 @@ function staleRestore(): Process {
   ]
 }
 
-// Decides the restored fields from the row it holds locked, as `restorePaste` does.
 function lockedRestore(): Process {
   return [
     (row, local) => {
@@ -108,8 +97,7 @@ test("a Restore that trusts a row read before its write lets a burn paste be rea
   const processes = [staleRestore(), staleRestore(), reveal(), reveal(), trash()]
   const shortest = (violations: string[][]) =>
     violations.reduce((a, b) => (b.length < a.length ? b : a))
-  // Both Restores read the trashed row, one restores it, a visitor burns it, and the other
-  // restores it with the fields of a trashed paste: live, burned, burn after read still on.
+
   expect(shortest(explore(processes, trashedBurnPaste, burnedInTrash))).toEqual([
     "p0.0",
     "p1.0",
@@ -117,7 +105,7 @@ test("a Restore that trusts a row read before its write lets a burn paste be rea
     "p2.0",
     "p1.1",
   ])
-  // The next visitor reads it a second time.
+
   expect(shortest(explore(processes, trashedBurnPaste, readOnce))).toEqual([
     "p0.0",
     "p1.0",

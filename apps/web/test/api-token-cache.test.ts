@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+
 import { apiToken } from "@workspace/db/schema"
 import { eq } from "drizzle-orm"
+
 import {
   authenticate,
   clearTokenAuthCache,
@@ -9,6 +11,7 @@ import {
   revokeToken,
 } from "@/lib/api/tokens"
 import { getDb } from "@/lib/db"
+
 import { hasDatabase, resetDatabase, seedUser } from "./harness"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -37,15 +40,12 @@ describeDb("token auth cache", () => {
     expect(first?.userId).toBe("ada")
     expect(first?.scopes).toEqual(["read", "write"])
 
-    // Second call hits the in-process cache without requiring another DB lookup.
     const second = await authenticate(req(), { useCache: true })
     expect(second).toEqual(first)
 
-    // Revoking evicts immediately so the next call returns null.
     expect(await revokeToken("ada", created.summary.id)).toBe(true)
     expect(await authenticate(req(), { useCache: true })).toBeNull()
 
-    // Owner-level invalidation clears all cached tokens for that user.
     const next = await createToken("ada", { name: "cached-2", write: false, expiry: "never" })
     if (!next.ok) throw new Error(next.error)
     const req2 = () =>

@@ -2,21 +2,18 @@ import "server-only"
 
 import { accountUsage, apiTokenUsageDay, user } from "@workspace/db/schema"
 import { desc, eq, gte, sql } from "drizzle-orm"
+
 import { getConfig } from "./config"
 import { getDb } from "./db"
 
 const DAY = 24 * 60 * 60 * 1000
 
-// A token may make 3,600 requests an hour (apps/web/lib/api/tokens.ts), so one token's busiest day
-// is measured against 24 times that.
 export const TOKEN_DAILY_CEILING = 3600 * 24
-// An account counts as close to a limit from this share of it.
+
 export const NEAR_LIMIT = 0.8
-// Days of API usage the page looks back over.
+
 const API_WINDOW_DAYS = 7
 
-// "share" orders by each account's highest share of any limit, so the accounts closest to one
-// come first. It is the default and has no column of its own.
 export type AccountSort = "share" | "storage" | "pastes" | "api"
 export const SORTS: AccountSort[] = ["share", "storage", "pastes", "api"]
 
@@ -27,9 +24,9 @@ export interface AccountRow {
   createdAt: Date
   storageBytes: number
   pasteCount: number
-  // The busiest single token-day in the window.
+
   apiPeakDay: number
-  // Each figure as a share of its limit, or null when the limit is off.
+
   shares: { storage: number | null; pastes: number | null; api: number }
 }
 
@@ -49,7 +46,6 @@ export function sharesOf(
   }
 }
 
-// The highest share among an account's limits.
 export function highestShare(shares: AccountRow["shares"]) {
   return Math.max(shares.storage ?? 0, shares.pastes ?? 0, shares.api)
 }
@@ -70,8 +66,6 @@ export function sortAccounts(rows: AccountRow[], sort: AccountSort, direction: "
   })
 }
 
-// Every account with its usage, read from the app's reconciled counters (account_usage) and its
-// daily token meter (api_token_usage_day). Only metadata: no paste is read.
 export async function listAccountUsage(now = new Date()): Promise<AccountRow[]> {
   const db = getDb()
   const limits = getConfig().limits
