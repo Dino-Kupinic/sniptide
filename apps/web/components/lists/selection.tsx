@@ -8,19 +8,16 @@ import { useTranslations } from "next-intl"
 import * as React from "react"
 
 export interface RowSelection {
-  // The selected keys, in the order the rows are shown.
   keys: string[]
   count: number
   all: boolean
   has: (key: string) => boolean
-  // `range` extends the selection from the last row clicked, as Shift-click does.
+
   toggle: (key: string, checked: boolean, range?: boolean) => void
   toggleAll: (checked: boolean) => void
   clear: () => void
 }
 
-// Which rows of a list are checked. `keys` are the rows on screen, in order. A key that leaves
-// the list (another page, a filter, a deleted row) leaves the selection with it.
 export function useRowSelection(keys: string[]): RowSelection {
   const [selected, setSelected] = React.useState<ReadonlySet<string>>(() => new Set())
   const anchor = React.useRef<string | null>(null)
@@ -30,7 +27,6 @@ export function useRowSelection(keys: string[]): RowSelection {
     anchor.current = null
   }, [])
 
-  // Drop keys that left the list while rendering, as React suggests for state derived from props.
   const signature = keys.join("\u0000")
   const [shown, setShown] = React.useState(signature)
   if (shown !== signature) {
@@ -67,9 +63,6 @@ export function useRowSelection(keys: string[]): RowSelection {
   }
 }
 
-// Whether Shift was held for the click or key press that toggles a checkbox. Base UI reports the
-// change from its hidden input, so the modifier is read from the event on the box itself. A
-// Shift-click would also select the text between the rows, so its mousedown is cancelled.
 function useShiftRef() {
   const shift = React.useRef(false)
   const record = (event: React.PointerEvent | React.KeyboardEvent) => {
@@ -85,8 +78,6 @@ function useShiftRef() {
   }
 }
 
-// The checkbox column's header: selects every row on the page, and shows a dash while only some
-// are checked.
 export function SelectAllHead({ selection }: { selection: RowSelection }) {
   const t = useTranslations("Workspace")
   return (
@@ -102,7 +93,6 @@ export function SelectAllHead({ selection }: { selection: RowSelection }) {
   )
 }
 
-// A row's checkbox. It sits above the row's stretched link, so checking it doesn't open the paste.
 export function SelectCell({
   selection,
   rowKey,
@@ -127,9 +117,6 @@ export function SelectCell({
   )
 }
 
-// The bar of bulk actions that floats at the bottom of a list while rows are checked. It sticks
-// to the bottom of the window as the list scrolls, and Escape clears the selection. It starts at
-// the list's left edge, so the Undo toast in the bottom-right corner never covers it.
 export function SelectionBar({
   selection,
   children,
@@ -144,7 +131,7 @@ export function SelectionBar({
     if (count === 0) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return
-      // A menu or dialog opened from the bar closes first.
+
       const target = event.target instanceof Element ? event.target : null
       if (target?.closest("[role=dialog],[role=alertdialog],[role=menu],input,textarea")) return
       clear()

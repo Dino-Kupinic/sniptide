@@ -9,12 +9,8 @@ import { siteName } from "@/lib/site"
 
 const ogSize = { width: 1200, height: 630 }
 
-// The pink field card from the Paper file (Brand, "OG v2 · B · Pink field"): the brand pink with the
-// logo and the title in pink ink and a Tide blue pixel tide along the bottom. It sets the docs apart
-// from the blue card of the marketing site. The image renders outside the page, so the colors are
-// the brand values rather than the theme variables.
 const pink = "#f6a9d3"
-// Pink ink on pink clears 9.9:1.
+
 const pinkInk = "#2b0a1f"
 const blue = "#2a26ec"
 
@@ -22,9 +18,6 @@ async function font(file: string) {
   return readFile(join(process.cwd(), "assets/fonts", file))
 }
 
-// The 1200 by 630 card for one docs page: the logo and the page title above the tide. The page
-// description travels in the preview text, so the card leaves it out. Pages are rendered once at
-// build time.
 export async function renderOgImage({ title }: { title: string }) {
   const heading = await font("Archivo-500.woff")
 
@@ -71,8 +64,7 @@ export async function renderOgImage({ title }: { title: string }) {
         style={{
           display: "flex",
           fontFamily: "Archivo",
-          // One size for every page. Today's titles take two lines at most, which stay above the
-          // tide.
+
           fontSize: 96,
           lineHeight: 0.96,
           letterSpacing: -3.5,

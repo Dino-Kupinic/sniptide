@@ -17,8 +17,6 @@ export async function generateMetadata() {
   return { title: `${t("new")} · Sniptide` }
 }
 
-// Standalone guest /new route rewritten by proxy.ts when no session cookie is present. Keeps
-// AppShell, Sidebar, drag-and-drop and workspace skeletons out of the anonymous /new bundle.
 export default async function GuestNewPage({
   searchParams,
 }: {

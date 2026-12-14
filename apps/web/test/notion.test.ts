@@ -15,8 +15,6 @@ import { listIntegrations } from "@/lib/integrations/store"
 
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// Saving a paste as a Notion page through a connected workspace. Only Notion's answers are faked.
-
 process.env.BETTER_AUTH_SECRET = "test-secret-that-is-long-enough-for-better-auth"
 
 const describeDb = hasDatabase ? describe : describe.skip

@@ -12,7 +12,6 @@ export async function generateMetadata() {
   return { title: `${t("collections")} · Sniptide` }
 }
 
-// Listed in the sidebar's order, so phones see and reorder the same list.
 export default async function Page() {
   const [collections, cookieStore, locale] = await Promise.all([
     listCollections(),

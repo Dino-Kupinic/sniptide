@@ -1,8 +1,6 @@
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { cn } from "cn"
 
-// 30×18 square toggle from the Paper designs: grey track with a white thumb when off, primary
-// track when on.
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
   return (
     <SwitchPrimitive.Root

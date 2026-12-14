@@ -12,8 +12,6 @@ import {
   unlock,
 } from "./harness"
 
-// The share page's metadata must not leak a title the visitor couldn't read, and must not count
-// or burn anything.
 const describeDb = hasDatabase ? describe : describe.skip
 
 describeDb("share page metadata", () => {

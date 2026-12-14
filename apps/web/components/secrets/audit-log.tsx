@@ -11,9 +11,6 @@ import { profilePath } from "@/lib/profile-path"
 
 const code = (chunks: ReactNode) => <span className="font-mono text-[13px]">{chunks}</span>
 
-// A person named in an entry: their profile picture, or initials without one, and display name on
-// a muted chip, with the handle on hover. The chip links to the person's public profile when they
-// have one. An entry with no account at all reads as plain text.
 function PersonChip({ person, fallback }: { person: AuditPerson | null; fallback: string }) {
   const origin = useSiteOrigin()
   if (!person) return <span className="text-muted-foreground">{fallback}</span>
@@ -48,8 +45,6 @@ function PersonChip({ person, fallback }: { person: AuditPerson | null; fallback
   )
 }
 
-// Audit entries as one sentence each, with how the request arrived and when. `showGroup` adds the
-// group's name on lists that span groups.
 export function AuditLog({ entries, showGroup }: { entries: AuditEntry[]; showGroup?: boolean }) {
   const t = useTranslations("Secrets")
   const format = useFormatter()

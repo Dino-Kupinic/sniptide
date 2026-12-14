@@ -8,12 +8,6 @@ import { getDb } from "@/lib/db"
 import { type AuditSource, recordAudit } from "./audit"
 import { decryptValue, encryptValue } from "./crypto"
 
-// Env groups (packages/db/src/schema/env.ts): named sets of environment variables that
-// `sniptide env push` uploads from a .env file and `env pull` / `env run` bring back. Each group
-// belongs to one account, and these functions reach it only through that account's session or
-// API tokens. Groups shared with an account are reached in the app (web-store.ts). A read of the
-// values and every change is recorded in the audit log under `source`.
-
 export { GROUP_SLUG, MAX_GROUPS } from "./inputs"
 
 import { groupSlugSchema, MAX_GROUPS, type Variable, variablesSchema } from "./inputs"
@@ -28,8 +22,7 @@ export interface EnvGroupSummary {
 export interface EnvGroup {
   slug: string
   updatedAt: number
-  // Goes up by one with every change. A push that names the revision it started from is refused
-  // once the group has moved past it, so a stale .env can't silently replace newer variables.
+
   revision: number
   variables: Variable[]
 }
@@ -55,7 +48,6 @@ export async function listGroups(owner: string): Promise<EnvGroupSummary[]> {
   }))
 }
 
-// A group with its values decrypted, or null when the owner has none by that name.
 export async function readGroup(
   owner: string,
   slug: string,
@@ -95,9 +87,6 @@ function present(
 export type WriteResult =
   { status: "ok"; group: EnvGroup } | { status: "limit" } | { status: "conflict"; revision: number }
 
-// Replaces a group's variables with `variables`, creating the group if it's new. A push is the
-// whole .env file, so anything left out of it is removed. With `expectedRevision`, the write only
-// happens while the group is still at that revision (a group that doesn't exist yet is at 0).
 export async function writeGroup(
   owner: string,
   slug: string,
@@ -109,7 +98,6 @@ export async function writeGroup(
   const variables = variablesSchema.parse(input)
   const now = new Date()
   return getDb().transaction(async (tx) => {
-    // Serializes group creation per account, so the group limit holds under concurrent pushes.
     await tx.select({ id: user.id }).from(user).where(eq(user.id, owner)).for("update")
     let [group] = await tx
       .select()

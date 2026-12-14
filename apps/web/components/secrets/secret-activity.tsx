@@ -13,8 +13,6 @@ import { AUDIT_FILTERS, type AuditFilter } from "@/lib/env/inputs"
 
 import { AuditLog } from "./audit-log"
 
-// The audit log of every secret group the account owns, or of one group when the link names it,
-// filtered by kind of event and paged from the newest entry.
 export function SecretActivity({
   entries,
   more,

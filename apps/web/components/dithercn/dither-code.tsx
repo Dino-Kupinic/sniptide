@@ -8,7 +8,6 @@ import type { Rgba } from "@/lib/dither/tokens"
 
 const STILL_SWEEP = 0.7 * 1.8 - 0.3
 
-/** Cell kinds: 0 empty, 1 face, 2 and up the extruded side (2 = nearest the face). */
 interface Raster {
   cols: number
   rows: number

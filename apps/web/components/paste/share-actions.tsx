@@ -9,16 +9,12 @@ import { useTranslations } from "next-intl"
 import { reportCopy, useCopy } from "./copy-button"
 import { useActiveFile } from "./file-viewer"
 
-// Raw / Print / Download / Copy on the public page, for the paste's first file. Print needs
-// the slug, so a burn-after-read paste that is already gone doesn't offer it. The compact row for
-// phones follows the file open in the code card when an ActiveFileProvider wraps the page.
 export function ShareActions({
   slug,
   rawHref,
   content,
   compact = false,
 }: {
-  // Without one the copy isn't reported, as on a burn-after-read paste that is already gone.
   slug?: string
   rawHref?: string
   content?: string

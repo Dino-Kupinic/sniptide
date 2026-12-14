@@ -52,7 +52,6 @@ async function save(
 
 const lookSchema = z.object({ icon: z.enum(ICONS), hue: z.enum(HUES) })
 
-// `look` is the icon and hue picked in the New collection dialog; without it the store picks.
 export async function createCollection(name: string, look?: { icon: string; hue: string }) {
   const parsed = look ? lookSchema.parse(look) : undefined
   return save(name, (next) => store.createCollection(next, parsed))
@@ -74,7 +73,6 @@ export async function setCollectionIcon(slug: string, icon: string, hue: string)
   await revalidateWorkspace(user)
 }
 
-// Returns what was removed, for `restoreCollection` to take back; null when it was already gone.
 export async function deleteCollection(slug: string): Promise<store.CollectionSnapshot | null> {
   const user = await assertSignedIn()
   const snapshot = await store.deleteCollection(slug)
@@ -83,8 +81,6 @@ export async function deleteCollection(slug: string): Promise<store.CollectionSn
 }
 
 const snapshotSchema = z.object({
-  // The snapshot comes back from the browser, so its link has to be one `createCollection` could
-  // have made: what /collections/<slug> and the API's 40-character collection field can address.
   slug: z.string().regex(/^[a-z0-9-]{1,40}$/),
   name: nameSchema,
   icon: z.enum(ICONS),
@@ -99,14 +95,13 @@ const restoreFailures = {
   taken: "A collection with that link exists now.",
 } as const
 
-// Undoes `deleteCollection`: brings the collection back with its pastes.
 export async function restoreCollection(
   snapshot: store.CollectionSnapshot,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await assertSignedIn()
   const parsed = snapshotSchema.safeParse(snapshot)
   if (!parsed.success) return { ok: false, error: await actionError("collectionRestore") }
-  // The date only places it in the list; it can't be from the future.
+
   const createdAt = Math.min(parsed.data.createdAt, Date.now())
   const result = await store.restoreCollection({ ...parsed.data, createdAt })
   if (result.status !== "ok")
@@ -115,8 +110,6 @@ export async function restoreCollection(
   return { ok: true }
 }
 
-// Deletes several collections at once, for the Collections page's selection bar. Returns what was
-// removed, for `restoreCollections` to take back.
 export async function deleteCollections(slugs: string[]): Promise<store.CollectionSnapshot[]> {
   const user = await assertSignedIn()
   const parsed = z
@@ -133,8 +126,6 @@ export async function deleteCollections(slugs: string[]): Promise<store.Collecti
   return snapshots
 }
 
-// Undoes `deleteCollections`. Brings back every collection it can and fails with the first reason
-// one could not come back.
 export async function restoreCollections(
   snapshots: store.CollectionSnapshot[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {

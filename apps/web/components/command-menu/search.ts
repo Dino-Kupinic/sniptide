@@ -1,8 +1,5 @@
-// Which results the command menu shows: everything by default, or only commands after a leading
-// `>` in the field.
 export type Scope = "all" | "commands"
 
-// The scope a typed value implies and the text to search for.
 export function parseQuery(value: string): { scope: Scope; text: string } {
   if (value.startsWith(">")) return { scope: "commands", text: value.slice(1).trim() }
   return { scope: "all", text: value.trim() }
@@ -17,7 +14,6 @@ export interface Segment {
   match: boolean
 }
 
-// Splits `value` around every case-insensitive occurrence of `text`, for highlighting.
 export function highlight(value: string, text: string): Segment[] {
   if (!text) return [{ text: value, match: false }]
   const segments: Segment[] = []
@@ -33,8 +29,6 @@ export function highlight(value: string, text: string): Segment[] {
   return segments
 }
 
-// Splits `value` around every case-insensitive occurrence of any word of `text`. Paste results
-// match each word anywhere in the paste, so each word is marked on its own.
 export function highlightWords(value: string, text: string): Segment[] {
   const words = [...new Set(text.toLowerCase().split(/\s+/).filter(Boolean))]
   const haystack = value.toLowerCase()

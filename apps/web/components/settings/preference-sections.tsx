@@ -19,8 +19,6 @@ import { updatePreferences } from "@/lib/settings-actions"
 
 import { SaveStatus, SettingRow, SettingsSection } from "./section"
 
-// Keeps the controls instant: the local copy changes right away and the server action saves
-// it; a failed save puts the old value back.
 function usePreferences(initial: Preferences) {
   const t = useTranslations("Settings")
   const [preferences, setPreferences] = React.useState(initial)
@@ -45,7 +43,6 @@ function usePreferences(initial: Preferences) {
   return { preferences, change, status }
 }
 
-// Segmented options grow to a 40px touch target on phones.
 const segmentItemClass = "px-3 max-sm:py-[9px]"
 const selectTriggerClass = "h-10 w-full sm:h-9"
 
@@ -58,7 +55,7 @@ export const themeOptions = [
 function ThemeControl({ className }: { className?: string }) {
   const t = useTranslations("Settings")
   const { theme, setTheme } = useTheme()
-  // The theme is only known in the browser; render "system" until mounted.
+
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 

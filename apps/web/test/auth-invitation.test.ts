@@ -109,7 +109,7 @@ describeDb("invited email ownership", () => {
       },
     })
     await signUp(auth)
-    // The welcome email waits until the invited address is verified.
+
     expect(welcomed).toEqual([])
     const link = sender.links[0]
     if (!link) throw new Error("missing verification link")

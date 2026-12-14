@@ -7,12 +7,6 @@ import { useEffect, useId, useRef, useState } from "react"
 const confettiClicks = 5
 const confettiClickWindow = 1500
 
-/**
- * The tide that flows through the logo on click: a band that starts below the
- * logo and travels past its top edge, clipped to the logo shapes. The
- * `logo-flow` keyframes translate by percentages of the SVG view box, so the
- * same band works for the mark and the wordmark.
- */
 function LogoFlow({
   clipId,
   gradientId,
@@ -122,11 +116,6 @@ export function Logo({ className }: { className?: string }) {
 
   const ref = useRef<HTMLSpanElement>(null)
 
-  // The effect belongs to a logo that links somewhere, so a logo shown as plain
-  // branding stays still. The listener sits on the link so that keyboard
-  // activation triggers it too. Reduced motion skips it entirely. Five clicks
-  // in quick succession, each within a second and a half of the last, set off
-  // confetti.
   useEffect(() => {
     const link = ref.current?.closest("a")
     if (!link) return

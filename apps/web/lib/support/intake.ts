@@ -13,8 +13,6 @@ import {
   reportTitle,
 } from "./report"
 
-// Every report from one account, from the dialog and from the assistant together. Enough for a
-// bad afternoon, too few to flood the triage queue.
 const REPORTS_PER_HOUR = 10
 
 export type ReportResult =
@@ -30,9 +28,9 @@ export async function submitReport(input: {
   description: string
   context: ReportContext
   screenshot?: File
-  // Appended after the context, such as the assistant conversation that led to the report.
+
   appendix?: string
-  // Tests replace the Postgres-backed limiter.
+
   limiter?: typeof hit
 }): Promise<ReportResult> {
   const settings = getConfig().support.linear
@@ -43,7 +41,6 @@ export async function submitReport(input: {
     return { ok: false, reason: "rate_limited", retryAfterSeconds: quota.retryAfterSeconds }
 
   try {
-    // A failed upload still files the report; the text matters more than the picture.
     const screenshotUrl = input.screenshot
       ? await uploadToLinear(settings, input.screenshot).catch((error) => {
           console.error("support: screenshot upload failed", error)

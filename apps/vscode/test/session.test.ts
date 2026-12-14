@@ -4,10 +4,8 @@ import { fakeInstance, INSTANCE } from "@workspace/oauth-client/testing"
 
 import { CLIENT_NAME, createSessions, type Session, SignedOutError } from "../src/lib/session"
 
-// What asExternalUri gives a desktop editor: its own scheme, with a query Sniptide must keep.
 const REDIRECT = "vscode://sniptide.sniptide-vscode/oauth?windowId=1"
 
-// One editor window: its own copy of the extension on the storage every window shares.
 function windowOn(
   instance: ReturnType<typeof fakeInstance>,
   storage: { value: Session | null },
@@ -23,7 +21,7 @@ function windowOn(
     },
     fetch: fetcher,
     redirectUri: async () => REDIRECT,
-    // The editor hands the extension the query of the address Sniptide redirected to.
+
     authorize: async (url) => new URL(await instance.authorize(url)).search.slice(1),
     now: () => clock.now,
   })
@@ -51,7 +49,6 @@ const create = (sessions: Sessions) =>
     client.createPaste({ title: "t", files: [{ name: "a.txt", content: "a" }] }),
   )
 
-// A personal API token the instance accepts.
 function issueToken(instance: ReturnType<typeof fakeInstance>) {
   const token = "snpt_personal_token_0001"
   instance.state.access.add(token)
@@ -244,7 +241,7 @@ describe("several editor windows on one stored session", () => {
     const { sessions: first, instance, storage, clock, oauth } = setup()
     await first.signIn(INSTANCE)
     const stale = oauth()
-    // The second window holds the session in memory, mid-request, while the first renews.
+
     let release: (session: Session | null) => void = () => {}
     const held = new Promise<Session | null>((resolve) => {
       release = resolve

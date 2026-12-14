@@ -1,4 +1,3 @@
-/** Theme variables the pieces take their colors from, so they follow light and dark. */
 const colorVariables = [
   "--primary",
   "--link",
@@ -24,11 +23,6 @@ type Piece = {
   spin: number
 }
 
-/**
- * Pours square confetti down over the whole viewport from a fixed canvas that
- * ignores the pointer and removes itself once the last piece has fallen out of
- * view. Does nothing under prefers-reduced-motion.
- */
 export function launchConfetti() {
   if (typeof window === "undefined") return
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -58,8 +52,6 @@ export function launchConfetti() {
   const colors = colorVariables.map((name) => styles.getPropertyValue(name).trim()).filter(Boolean)
   if (colors.length === 0) colors.push("currentColor")
 
-  // Pieces start staggered above the top edge, so they pour in rather than
-  // arriving as one sheet.
   const pieces: Piece[] = Array.from({ length: pieceCount }, () => ({
     x: Math.random() * width,
     y: -Math.random() * height * 0.5 - 20,
@@ -90,7 +82,7 @@ export function launchConfetti() {
       visible++
 
       const x = piece.x + Math.sin(elapsed * piece.swaySpeed + piece.phase) * piece.sway
-      // Squashing one axis with the spin reads as a piece tumbling in 3D.
+
       const tumble = Math.cos(piece.rotation * 1.5)
       context.save()
       context.translate(x, piece.y)

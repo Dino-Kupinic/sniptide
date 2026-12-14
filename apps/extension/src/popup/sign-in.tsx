@@ -22,8 +22,7 @@ export function SignIn({ onState }: { onState: (state: State) => void }) {
     try {
       if (selfHosted) {
         instance = instanceOrigin(address)
-        // The hosted app is in the manifest. Any other address needs the reader's permission, and
-        // Chrome only asks from a click.
+
         const granted = await chrome.permissions.request({ origins: [`${instance}/*`] })
         if (!granted) throw new OAuthError(messages.permissionDenied)
       }

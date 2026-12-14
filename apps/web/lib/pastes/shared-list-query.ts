@@ -22,7 +22,7 @@ export interface SharedListQuery {
   owners: string[]
   access: Access[]
   sort: SharedSort
-  // Only set when it differs from the sort's default direction.
+
   dir?: SortDirection
   page: number
 }

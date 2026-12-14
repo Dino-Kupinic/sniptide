@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 
 import { signOut as signOutAccount } from "@/lib/auth-client"
 
-// Signs out and lands on the sign-in page, the same way the account menu's Log out does.
 export function SwitchAccount() {
   const t = useTranslations("NotFound")
   const router = useRouter()

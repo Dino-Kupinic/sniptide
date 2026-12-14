@@ -1,7 +1,5 @@
 import { cn } from "@sniptide/ui/lib/utils"
 
-// Fields and buttons are 40px everywhere (buttons use size="xl"). Phones get 16px text so iOS
-// doesn't zoom on focus.
 export const authInputClass = "h-10 text-base lg:text-sm"
 export const authSubmitClass = "w-full"
 

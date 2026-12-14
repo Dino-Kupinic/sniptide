@@ -37,9 +37,6 @@ interface EmbedFile {
   markdownCode?: Record<string, HighlightedLines>
 }
 
-// The paste card at /<slug>/embed, filling the iframe another site puts it in: the title (linking
-// to the paste in a new tab), file tabs when there is more than one file, and the code, which
-// scrolls inside the frame. Links leave the frame so the host page stays where it is.
 export function EmbedViewer({
   slug,
   url,

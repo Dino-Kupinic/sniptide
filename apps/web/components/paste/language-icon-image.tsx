@@ -1,7 +1,5 @@
 import { cn } from "@sniptide/ui/lib/utils"
 
-// Renders a language logo from public/languages without importing the full language catalog in
-// client bundles that only display pre-resolved language metadata.
 export function LanguageIconImage({
   icon,
   iconLight,

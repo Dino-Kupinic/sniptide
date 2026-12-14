@@ -159,12 +159,10 @@ describe("http fast-path share HTML cache", () => {
       return res
     }
 
-    // Cold miss populates pre-compressed HTML cache.
     const miss = runShare("/demo123", { headers: { "accept-encoding": "br, gzip" } })
     expect(dispatches).toBe(1)
     expect(miss.statusCode).toBe(200)
 
-    // Warm hit serves pre-compressed Brotli without invoking Next.js dispatch.
     const brHit = runShare("/demo123", { headers: { "accept-encoding": "br, gzip" } })
     expect(dispatches).toBe(1)
     expect(brHit.statusCode).toBe(200)
@@ -174,13 +172,11 @@ describe("http fast-path share HTML cache", () => {
     expect(etag).toMatch(/^W\/"h-/)
     expect(brotliDecompressSync(brHit.bodyBuffer()).toString("utf8")).toBe(sampleHtml)
 
-    // Gzip-only client gets pre-compressed gzip.
     const gzHit = runShare("/demo123", { headers: { "accept-encoding": "gzip" } })
     expect(dispatches).toBe(1)
     expect(gzHit.getHeader("content-encoding")).toBe("gzip")
     expect(gunzipSync(gzHit.bodyBuffer()).toString("utf8")).toBe(sampleHtml)
 
-    // Conditional GET with matching ETag returns 304 and zero body bytes.
     const notModified = runShare("/demo123", {
       headers: { "accept-encoding": "br, gzip", "if-none-match": etag },
     })
@@ -188,7 +184,6 @@ describe("http fast-path share HTML cache", () => {
     expect(notModified.statusCode).toBe(304)
     expect(notModified.bodyBuffer().byteLength).toBe(0)
 
-    // HEAD hit returns headers and zero body bytes.
     const headHit = runShare("/demo123", {
       method: "HEAD",
       headers: { "accept-encoding": "br" },
@@ -198,7 +193,6 @@ describe("http fast-path share HTML cache", () => {
     expect(headHit.bodyBuffer().byteLength).toBe(0)
     expect(Number(headHit.getHeader("content-length"))).toBeGreaterThan(0)
 
-    // Invalidation immediately evicts the cached HTML response.
     invalidatePasteReadCache(["demo123"])
     runShare("/demo123", { headers: { "accept-encoding": "br" } })
     expect(dispatches).toBe(2)
@@ -266,7 +260,6 @@ describe("http fast-path share HTML cache", () => {
       expect(dispatches).toBe(before + 1)
     }
 
-    // A response that never calls markShareResponseCacheable or sets Set-Cookie is never cached.
     for (let i = 0; i < 2; i++) {
       const req = mockRequest("/private1")
       const res = new MockResponse()
@@ -450,7 +443,6 @@ describe("http fast-path static asset cache", () => {
       expect(headRes.bodyBuffer().byteLength).toBe(0)
       expect(Number(headRes.getHeader("content-length"))).toBe(brRes.bodyBuffer().byteLength)
 
-      // Path traversal and non-allowlisted extensions fall through without serving files.
       for (const badPath of [
         "/_next/static/../package.json",
         "/_next/static/%2e%2e/package.json",
@@ -547,12 +539,10 @@ describe("http fast-path token API read cache", () => {
       return res
     }
 
-    // Cold miss populates owner-a cache.
     const miss = runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA)
     expect(dispatches).toBe(1)
     expect(miss.statusCode).toBe(200)
 
-    // Warm hit serves pre-compressed Brotli with RFC RateLimit headers and zero dispatches.
     const brHit = runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA)
     expect(dispatches).toBe(1)
     expect(brHit.statusCode).toBe(200)
@@ -561,7 +551,6 @@ describe("http fast-path token API read cache", () => {
     expect(String(brHit.getHeader("ratelimit"))).toContain("r=3599")
     expect(brotliDecompressSync(brHit.bodyBuffer()).toString("utf8")).toBe(payloadA)
 
-    // Conditional 304 returns zero body bytes.
     const etag = String(brHit.getHeader("etag"))
     expect(etag).toMatch(/^W\/"a-/)
     const cond = runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA, {
@@ -571,7 +560,6 @@ describe("http fast-path token API read cache", () => {
     expect(cond.statusCode).toBe(304)
     expect(cond.bodyBuffer().byteLength).toBe(0)
 
-    // Owner B with the exact same URL never sees Owner A's cached payload.
     const missB = runApi("/api/v1/pastes?limit=20", tokenB, "user-b", payloadB)
     expect(dispatches).toBe(2)
     expect(missB.bodyBuffer().toString("utf8")).toBe(payloadB)
@@ -580,14 +568,12 @@ describe("http fast-path token API read cache", () => {
     expect(hitB.getHeader("content-encoding")).toBeUndefined()
     expect(hitB.bodyBuffer().toString("utf8")).toBe(payloadB)
 
-    // Invalidating owner-a evicts only owner-a.
     invalidateOwnerApiCache("user-a")
     runApi("/api/v1/pastes?limit=20", tokenA, "user-a", payloadA)
     expect(dispatches).toBe(3)
     runApi("/api/v1/pastes?limit=20", tokenB, "user-b", payloadB)
     expect(dispatches).toBe(3)
 
-    // Exhausted quota returns 429 from the fast-path without dispatching.
     const tokenExhausted = "snpt_cccccccccccccccccccccccc"
     seedWarmToken(tokenExhausted, "tok-c", "user-b", 3600)
     const throttled = runApi("/api/v1/pastes?limit=20", tokenExhausted, "user-b", payloadB)
@@ -690,15 +676,12 @@ describe("http fast-path visitor IP preservation and share single-flight", () =>
         return res.statusCode
       }
 
-      // Direct mode: peer A hits 120/min limit on request 121; peer B keeps its own bucket.
       for (let i = 0; i < 120; i++) {
         expect(hitRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.10" })).toBe(200)
       }
       expect(hitRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.10" })).toBe(429)
       expect(hitRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.11" })).toBe(200)
 
-      // Proxied mode (SHARE_PROXY_SECRET): two proxied visitors behind the same peer IP get
-      // independent 120/min buckets instead of sharing one bucket.
       resetRateLimitCache()
       process.env.SHARE_PROXY_SECRET = "proxy-secret-value"
       const proxyA = {
@@ -789,8 +772,6 @@ describe("http fast-path visitor IP preservation and share single-flight", () =>
     expect(followers[2]?.res.statusCode).toBe(200)
     expect(followers[2]?.res.bodyBuffer().byteLength).toBe(0)
 
-    // Uncacheable leader (e.g. cold Suspense stream or password gate) releases waiting followers
-    // to dispatch normally so no caller ever stalls.
     let uncachedDispatches = 0
     let finishUncached: (() => void) | null = null
     const uLeaderReq = mockRequest("/locked1")

@@ -3,10 +3,6 @@
 import { cn } from "cn"
 import * as React from "react"
 
-// Opens and closes a block by animating its height (a grid row from 0fr to 1fr) and fading it.
-// The content mounts the first time it opens and then stays, so closing can animate and nothing
-// loads before it is wanted. While closed it is inert, so it takes no focus. Under reduced motion
-// it opens and closes at once.
 function Reveal({
   open,
   id,
@@ -19,7 +15,7 @@ function Reveal({
   children: React.ReactNode
 }) {
   const [mounted, setMounted] = React.useState(open)
-  // Trails `open` by a frame on first mount, so the opening animates instead of jumping.
+
   const [expanded, setExpanded] = React.useState(open)
 
   React.useEffect(() => {

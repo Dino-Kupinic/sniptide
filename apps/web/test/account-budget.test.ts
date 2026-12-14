@@ -9,9 +9,6 @@ import { storageUsage } from "@/lib/pastes/budget"
 
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
-// What one account may keep, set with ACCOUNT_PASTE_LIMIT and ACCOUNT_STORAGE_BYTES: the paste
-// count and the combined size of current content, in the editor and through the token API.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const KB = 1024

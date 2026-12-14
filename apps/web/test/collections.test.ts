@@ -18,9 +18,6 @@ import { savePaste, setPasteCollection } from "@/lib/pastes/actions"
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { listOwnPastes } from "./lists"
 
-// Collections group one account's pastes. Nobody starts with any, they belong to their owner
-// alone, and deleting one never deletes the pastes in it.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const names = async () => (await listCollections()).map((c) => c.name)
@@ -65,7 +62,6 @@ describeDb("collections", () => {
     expect((await createCollection("api SNIPPETS")).ok).toBe(false)
     expect(await names()).toEqual(["API snippets"])
 
-    // Different names that make the same link get a numbered one.
     expect(await createCollection("api-snippets")).toEqual({ ok: true, slug: "api-snippets-2" })
     expect(await createCollection("api_snippets")).toEqual({ ok: true, slug: "api-snippets-3" })
   })
@@ -107,7 +103,7 @@ describeDb("collections", () => {
 
     await createCollection("todo")
     expect((await renameCollection("todo", "meeting NOTES")).ok).toBe(false)
-    // Keeping a name's own spelling, or changing only its case, is fine.
+
     expect((await renameCollection("todo", "TODO")).ok).toBe(true)
   })
 
@@ -139,7 +135,7 @@ describeDb("collections", () => {
       pasteCount: 1,
     })
     expect((await pasteRow("p1"))?.collection).toBe("notes")
-    // Name-only edits from the sidebar icon popover retain the saved look.
+
     await renameCollection("notes", "Notes")
     expect(await getCollection("notes")).toMatchObject({ name: "Notes", icon: "grid", hue: "teal" })
   })
@@ -176,7 +172,7 @@ describeDb("collections", () => {
     await seedPaste({ slug: "a", owner: "ada", collection: "notes" })
     await seedPaste({ slug: "gone", owner: "ada", collection: "notes", deletedAt: new Date() })
     await seedPaste({ slug: "keep", owner: "ada", collection: "other" })
-    // Bob's paste happens to use the same slug for a collection of his own.
+
     await seedPaste({ slug: "bobs", owner: "bob", collection: "notes" })
 
     await deleteCollection("notes")
@@ -191,7 +187,7 @@ describeDb("collections", () => {
 
   test("deleting can be undone: same place, same look, and its pastes come back", async () => {
     for (const name of ["first", "notes", "last"]) await createCollection(name)
-    // Spread out so the order is certain.
+
     for (const [index, slug] of ["first", "notes", "last"].entries()) {
       await getDb()
         .update(collection)
@@ -209,7 +205,6 @@ describeDb("collections", () => {
     expect(snapshot?.pastes.sort()).toEqual(["a", "gone", "moved"])
     expect(await names()).toEqual(["first", "last"])
 
-    // The viewer files one of them somewhere else before changing their mind.
     await setPasteCollection("moved", "last")
     if (!snapshot) throw new Error("nothing was deleted")
     expect(await restoreCollection(snapshot)).toEqual({ ok: true })
@@ -253,7 +248,7 @@ describeDb("collections", () => {
 
     expect(await restoreCollection({ ...snapshot, pastes: ["bobs"] })).toEqual({ ok: true })
     expect((await pasteRow("bobs"))?.collection).toBeNull()
-    // Garbage in the snapshot is refused, not stored.
+
     expect(await restoreCollection({ ...snapshot, name: "", pastes: [] })).toMatchObject({
       ok: false,
     })
@@ -267,7 +262,7 @@ describeDb("collections", () => {
     if (filed.ok) expect((await pasteRow(filed.slug))?.collection).toBe("notes")
 
     expect((await savePaste(paste("nope"))).ok).toBe(false)
-    // The old hard-coded names are no longer accepted either.
+
     expect((await savePaste(paste("api-snippets"))).ok).toBe(false)
 
     signInAs("bob")
@@ -315,7 +310,6 @@ describeDb("collections", () => {
     expect((await setPasteCollection("p1", null)).ok).toBe(true)
     expect((await pasteRow("p1"))?.collection).toBeNull()
 
-    // Someone else's paste stays where it is, even in a collection of the same name.
     await seedPaste({ slug: "bobs", owner: "bob" })
     await setPasteCollection("bobs", "notes")
     expect((await pasteRow("bobs"))?.collection).toBeNull()

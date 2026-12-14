@@ -13,7 +13,6 @@ import { PageTopBar } from "@/components/shell/page-header"
 import { useSettledShellData } from "@/components/shell/shell-data"
 import { TruncatedText } from "@/components/truncated-text"
 
-// Centered spinner delayed by `.loading-feedback` so fast navigations finish without a flash.
 function CenteredSpinner() {
   return (
     <div className="loading-feedback flex flex-1 items-center justify-center p-6">
@@ -22,8 +21,6 @@ function CenteredSpinner() {
   )
 }
 
-// A paste before it arrives. The sidebar's lists already name the pastes opened most, so the
-// title of one of those shows in the top bar at once.
 export function PasteLoading() {
   const { slug } = useParams<{ slug: string }>()
   const shell = useSettledShellData()
@@ -42,7 +39,6 @@ export function PasteLoading() {
   )
 }
 
-// The editor before the paste or the account's defaults arrive.
 export function EditorLoading({ editing = false }: { editing?: boolean }) {
   const t = useTranslations("Paste")
   return (
@@ -75,8 +71,6 @@ function AnalyticsPanel({ className }: { className?: string }) {
   )
 }
 
-// Analytics before its report arrives: the title, then the figures, the chart and the panels at
-// the sizes they take.
 export function AnalyticsLoading() {
   const t = useTranslations("Core")
   return (
@@ -129,7 +123,6 @@ export function AnalyticsLoading() {
   )
 }
 
-// The phone's analytics: the range switch, the views card with its chart and the totals.
 function PhoneAnalyticsLoading() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-7 lg:hidden">
@@ -157,7 +150,6 @@ function PhoneAnalyticsLoading() {
   )
 }
 
-// A screen with no placeholder of its own: the shell stays, and the screen appears when ready.
 export function BlankLoading() {
   return null
 }

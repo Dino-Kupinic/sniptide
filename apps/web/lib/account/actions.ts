@@ -15,7 +15,6 @@ import { hasPassword, linkedAccountId, sessionToken } from "./store"
 
 type Result = { ok: true } | { ok: false; error: string }
 
-// Better Auth's error code, or null for anything that isn't one of its API errors.
 function errorCode(error: unknown) {
   if (!isAPIError(error)) return null
   return typeof error.body?.code === "string" ? error.body.code : null
@@ -34,10 +33,6 @@ const emailSchema = z.object({
   password: z.string().max(128).optional(),
 })
 
-// With SMTP: a verified address approves the change by mail first, and the new address gets a
-// verification link. An unverified address changes at once, as it does without SMTP, where no
-// address can be verified. Accounts with a password confirm it either way, so a session left
-// open on a shared computer isn't enough to take the account.
 export async function changeEmail(
   input: z.input<typeof emailSchema>,
 ): Promise<{ ok: true; status: "changed" | "confirm" } | { ok: false; error: string }> {
@@ -84,8 +79,7 @@ export async function changeEmail(
   }
 
   if (before.emailVerified) return { ok: true, status: "confirm" }
-  // An address that's already taken is left alone without an error, so Better Auth doesn't tell
-  // strangers which addresses have accounts. Signed in, the person can be told.
+
   const [after] = await db
     .select({ email: user.email })
     .from(user)
@@ -97,8 +91,6 @@ export async function changeEmail(
 
 const passwordSchema = z.string().min(8).max(128)
 
-// For accounts that signed up with GitHub or Google: adds a password as a second way in.
-// Changing an existing password goes through Better Auth's change-password from the browser.
 export async function setPassword(newPassword: string): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: await actionError("signInAccount") }
@@ -123,7 +115,7 @@ export async function revokeSession(sessionId: string): Promise<Result> {
   if (!session) return { ok: false, error: await actionError("signInAccount") }
   if (isDemoMode()) return { ok: false, error: await actionError("demoLocked") }
   const token = await sessionToken(session.user.id, sessionId)
-  // Already gone, by expiry or from another device.
+
   if (!token) return { ok: true }
   try {
     const auth = await getAuth()
@@ -155,7 +147,7 @@ export async function unlinkProvider(providerId: "github" | "google"): Promise<R
   if (providerId !== "github" && providerId !== "google")
     return { ok: false, error: await actionError("invalid") }
   const accountId = await linkedAccountId(session.user.id, providerId)
-  // Already disconnected, from another tab or device.
+
   if (!accountId) return { ok: true }
   try {
     const auth = await getAuth()
@@ -164,7 +156,7 @@ export async function unlinkProvider(providerId: "github" | "google"): Promise<R
     const code = errorCode(error)
     if (code === "FAILED_TO_UNLINK_LAST_ACCOUNT")
       return { ok: false, error: await actionError("unlinkLast") }
-    // Unlinking needs a session from the last day.
+
     if (code === "SESSION_EXPIRED") return { ok: false, error: await actionError("signInFresh") }
     return failure(error, "unlinkFailed")
   }

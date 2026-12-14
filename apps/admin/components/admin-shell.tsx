@@ -28,8 +28,6 @@ function SignOut() {
   )
 }
 
-// The signed-in frame. From 1024px a sidebar holds the logo, the sections and Sign out beside the
-// page. Below that a top bar holds the logo and Sign out, with the sections in a row under it.
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">

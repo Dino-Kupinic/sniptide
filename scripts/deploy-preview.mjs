@@ -66,7 +66,7 @@ export async function managePreview(
   }
   const github = (path, options) =>
     api("https://api.github.com", `/repos/${repo}${path}`, githubToken, options)
-  // A GitHub deployment per pull request puts the preview link on the pull request page.
+
   const deploymentEnvironment = `preview-pr-${pr}`
   const httpsOrigin = (value) => {
     try {
@@ -75,8 +75,7 @@ export async function managePreview(
     } catch {}
     return undefined
   }
-  // Coolify doesn't always return the preview's domain, so fall back to the configured template,
-  // then to Coolify's preview template applied to the application's domain.
+
   const previewUrl = (preview) => {
     if (urlTemplate) return httpsOrigin(urlTemplate.replaceAll("{{pr_id}}", pr))
     for (const candidate of String(preview?.fqdn ?? "").split(",")) {
@@ -95,7 +94,7 @@ export async function managePreview(
     return undefined
   }
   const marker = "<!-- sniptide-preview -->"
-  // One comment per pull request, updated on every deploy, so the link sits in the conversation.
+
   const comment = async (body) => {
     const comments = await github(`/issues/${pr}/comments?per_page=100`)
     if (!Array.isArray(comments)) throw new Error("Invalid comment list")

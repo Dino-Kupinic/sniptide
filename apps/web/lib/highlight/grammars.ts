@@ -1,9 +1,6 @@
 import { getLanguage } from "@/lib/pastes/languages"
 import type { PasteFile } from "@/lib/pastes/types"
 
-// The file's extension can pick a closer grammar than its language (JSX in a "TypeScript" file,
-// a compose file that Sniptide files under Docker, a .tf file saved before Terraform had its own
-// language).
 const byExtension: Record<string, Record<string, string>> = {
   typescript: { tsx: "tsx" },
   javascript: { jsx: "jsx" },

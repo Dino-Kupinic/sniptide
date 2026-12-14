@@ -14,10 +14,6 @@ export interface BrowserHighlightedFile {
   markdownCode?: Record<string, HighlightedLines>
 }
 
-// Syntax colours computed in the browser, for files the server never sees in the clear (an
-// end-to-end encrypted paste after it is decrypted). The language comes from the file name, as it
-// does when a paste is saved. A grammar that fails to load, plain text and very large files stay
-// uncoloured, like on the server.
 export async function highlightInBrowser(
   files: { name: string; content: string }[],
 ): Promise<BrowserHighlightedFile[]> {
@@ -28,7 +24,6 @@ export async function highlightInBrowser(
       const grammar = grammarFor(file)
       if (!grammar || isLargeEditorContent(content)) return file
       try {
-        // Same trailing-newline handling as the code view, so the lines line up.
         const [lines, markdownCode] = await Promise.all([
           loadGrammar(grammar).then((core) => tokenize(core, content.replace(/\n$/, ""), grammar)),
           isMarkdownLanguage(language)

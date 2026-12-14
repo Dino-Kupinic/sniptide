@@ -37,24 +37,21 @@ const panelToolClass =
 interface ViewerFile {
   name: string
   language: string
-  // Pre-resolved language display info so client code viewers avoid bundling the full language table.
+
   languageInfo?: {
     name: string
     icon: string
     iconLight?: boolean
   }
   content: string
-  // Syntax-coloured lines from highlightFiles; plain code without them.
+
   lines?: HighlightedLines
-  // Compact packed syntax runs from encodeHighlightRuns (avoids duplicating HTML/tokens in RSC).
+
   runs?: string
-  // Syntax-coloured fenced code blocks for Markdown files.
+
   markdownCode?: Record<string, HighlightedLines>
 }
 
-// The file open in the code card, for actions that live outside it (the mobile bottom bar's Copy
-// code, Download in the overflow menu). The card reports its active tab here when a provider wraps
-// the page.
 const ActiveFileContext = React.createContext<{
   file: Pick<ViewerFile, "name" | "content"> | null
   setFile: (file: Pick<ViewerFile, "name" | "content">) => void
@@ -70,13 +67,6 @@ export function useActiveFile() {
   return React.useContext(ActiveFileContext)?.file ?? null
 }
 
-// Code card on the paste pages, styled like the editor's (FileTabs and its status bar): file
-// tabs, icon buttons for Wrap / Raw / Download / Copy (named in tooltips), the side panel toggle,
-// the code, and an optional footer. A footer leads with the open file's language and ends with
-// the given text, the file count and the size, in the editor's order. `collapseAt` shows only the first lines below the lg
-// breakpoint, wrapped, with a "Show full file" button, as on the mobile artboards. The collapse
-// is CSS-only so the same render serves desktop and mobile. Download sits in the page's menus on
-// phones, so the bar there holds Wrap, Raw and Copy.
 export function FileViewer({
   slug,
   files,
@@ -98,16 +88,15 @@ export function FileViewer({
   collapseAt?: number
   rawAllowed?: boolean
   lineNumbers?: boolean
-  // Shows the side panel toggle; needs a SidePanelProvider around the card and its panel.
+
   panelToggle?: boolean
-  // Links the print view (/<slug>/print), which opens in a new tab with every file in full.
+
   printable?: boolean
   className?: string
   headerClassName?: string
   bodyClassName?: string
   footerClassName?: string
-  // Below lg, draws the card as a white panel of the grouped canvas: no border, no footer, and no
-  // file bar while the paste has one file, since the page's menu holds Raw and Download.
+
   phoneCard?: boolean
 }) {
   const t = useTranslations("Paste")

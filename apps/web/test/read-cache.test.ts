@@ -157,12 +157,10 @@ test("html response cache pre-compresses br/gzip, computes headers, respects exp
   expect(hit?.brHeaders?.["content-encoding"]).toBe("br")
   expect(hit?.notModifiedHeaders.etag).toBe(hit?.etag)
 
-  // Clamped to paste expiry (1500ms < 5000ms TTL).
   expect(
     getCachedHtmlResponse("page1", "en:0:sniptide.test", { now: now + 1_500, force: true }),
   ).toBeNull()
 
-  // Oversized (>512 KiB) HTML entries are skipped.
   setCachedHtmlResponse(
     "huge-html",
     "en:0:sniptide.test",
@@ -178,7 +176,6 @@ test("html response cache pre-compresses br/gzip, computes headers, respects exp
     getCachedHtmlResponse("huge-html", "en:0:sniptide.test", { now: now + 10, force: true }),
   ).toBeNull()
 
-  // Unified invalidation clears HTML entries too.
   setCachedHtmlResponse(
     "page2",
     "en:0:sniptide.test",
@@ -202,7 +199,6 @@ test("preview cache enforces TTL, byte cap, and slug invalidation", () => {
   invalidatePasteReadCache(["prev2"])
   expect(getCachedPreview("prev2", { now: now + 10, force: true })).toBeNull()
 
-  // Evicts oldest entries once total bytes exceed the 8 MiB ceiling.
   const largePng = new Uint8Array(3 * 1024 * 1024)
   setCachedPreview("p-a", largePng, 'W/"p-a"', { now, force: true })
   setCachedPreview("p-b", largePng, 'W/"p-b"', { now, force: true })
@@ -236,7 +232,6 @@ test("api read cache isolates owners, clamps expiry, pre-compresses, and evicts 
     getCachedApiResponse("owner-a", "/api/v1/pastes", { now: now + 1_200, force: true }),
   ).toBeNull()
 
-  // Invalidating owner-a leaves owner-b intact.
   setCachedApiResponse(
     "owner-a",
     "/api/v1/pastes",

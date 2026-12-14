@@ -6,18 +6,6 @@ import { EDITIONS, shareUrlForEdition } from "@/lib/edition"
 import { isWebhookUrl } from "@/lib/pastes/webhook-url"
 import { DEFAULT_RESOURCE_LINKS } from "@/lib/resource-links"
 
-// Every setting the app reads from the environment, validated in one place. Each option, its
-// default and what it does is documented in apps/web/.env.example.
-//
-// `getConfig()` reads the environment on every call (it's a handful of fields) and nothing runs at
-// import time, so `next build` works without secrets and tests can change a variable between
-// cases. A value it doesn't understand throws with the variable's name, so a typo stops the
-// server instead of quietly using a default.
-//
-// Not here: CLIENT_IP_SOURCE, TRUSTED_PROXIES and TRUSTED_PROXY_HOPS, which lib/client-ip.ts
-// validates and caches itself; SHARE_URL and BETTER_AUTH_URL in proxy.ts, which can't import
-// server-only modules; and NODE_ENV and NEXT_RUNTIME, which Next.js owns.
-
 const UNITS: Record<string, number> = {
   b: 1,
   k: 1024,
@@ -31,8 +19,6 @@ const UNITS: Record<string, number> = {
   gib: 1024 ** 3,
 }
 
-// "1MB", "512 kb", "1.5MB" or a plain number of bytes. Units are binary (1 KB = 1024 bytes), the
-// same as the sizes the app shows. Returns null for anything else.
 export function parseSize(value: string): number | null {
   const match = value.trim().match(/^(\d+(?:\.\d+)?)\s*([a-z]*)$/i)
   if (!match) return null
@@ -52,10 +38,8 @@ const size = z.string().transform((value, ctx) => {
   return bytes
 })
 
-// "0", "unlimited", "none" or "off" in a per-account limit removes it.
 const NO_LIMIT = /^(0|unlimited|none|off)$/i
 
-// A per-account storage limit: a size like "100MB", or null for no limit.
 const sizeCap = z.string().transform((value, ctx) => {
   if (NO_LIMIT.test(value.trim())) return null
   const bytes = parseSize(value)
@@ -69,7 +53,6 @@ const sizeCap = z.string().transform((value, ctx) => {
   return bytes
 })
 
-// A per-account count limit: a whole number, or null for no limit.
 const countCap = z.string().transform((value, ctx) => {
   const trimmed = value.trim()
   if (NO_LIMIT.test(trimmed)) return null
@@ -81,7 +64,6 @@ const countCap = z.string().transform((value, ctx) => {
   return count
 })
 
-// "true"/"false" (also 1/0, yes/no, on/off), in any case.
 const flag = z.string().transform((value, ctx) => {
   const normalized = value.trim().toLowerCase()
   if (["true", "1", "yes", "on"].includes(normalized)) return true
@@ -90,7 +72,6 @@ const flag = z.string().transform((value, ctx) => {
   return z.NEVER
 })
 
-// ALLOW_SIGN_UP: a flag, or "first" to close sign-up once the first account exists.
 const signUpMode = z.string().transform((value, ctx): boolean | "first" => {
   const normalized = value.trim().toLowerCase()
   if (normalized === "first") return "first"
@@ -102,8 +83,6 @@ const signUpMode = z.string().transform((value, ctx): boolean | "first" => {
 
 const origin = z.url({ message: "must be a full URL like https://sniptide.com." })
 
-// What one account can keep before it has to delete something, so open sign-up can't fill the
-// database. Trash counts until it is emptied. Self-hosters can raise both or switch them off.
 export const DEFAULT_ACCOUNT_STORAGE_BYTES = 100 * 1024 ** 2
 export const DEFAULT_ACCOUNT_PASTES = 1000
 
@@ -203,14 +182,12 @@ const schema = z.object({
   TELEMETRY: z.enum(["on", "off"]).default("on"),
   TELEMETRY_ID: z.uuid().optional(),
   TELEMETRY_DEPLOYMENT: z.enum(["docker", "coolify", "other"]).default("other"),
-  // Settings asks GitHub for the latest release (lib/release.ts). `off` keeps the server offline.
+
   UPDATE_CHECK: z.enum(["on", "off"]).default("on"),
 
   POSTHOG_KEY: z.string().optional(),
   POSTHOG_HOST: origin.default("https://us.i.posthog.com"),
 
-  // Edge caching of public paste views (lib/edge-cache.ts). The proxy reads EDGE_CACHE_TTL from
-  // the environment itself; it is validated here so a typo fails at startup.
   EDGE_CACHE_TTL: z.coerce.number().int().min(0).max(86_400).default(0),
   CLOUDFLARE_ZONE_ID: z.string().trim().min(1).optional(),
   CLOUDFLARE_API_TOKEN: z.string().trim().min(1).optional(),
@@ -224,8 +201,6 @@ const schema = z.object({
   SUPPORT_MODEL: z.string().optional(),
 })
 
-// The support assistant's provider: SUPPORT_PROVIDER when set, otherwise whichever key is set,
-// Anthropic first. OpenAI has no default model here, so it needs SUPPORT_MODEL.
 function supportAssistant(value: z.infer<typeof schema>) {
   const provider =
     value.SUPPORT_PROVIDER ??
@@ -253,10 +228,6 @@ function oauth(clientId?: string, clientSecret?: string) {
   return clientId && clientSecret ? { clientId, clientSecret } : undefined
 }
 
-// A running server's environment never changes, so production validates it once: every request
-// reads the configuration, and validating the whole environment each time took about 7% of the
-// CPU of a token API read. Development and tests validate on every call, because `next dev`
-// reloads env files and tests set variables between calls.
 let validated: Config | undefined
 export function getConfig(env: Record<string, string | undefined> = process.env): Config {
   if (env !== process.env || process.env.NODE_ENV !== "production") return parseConfig(env)
@@ -265,7 +236,6 @@ export function getConfig(env: Record<string, string | undefined> = process.env)
 }
 
 function parseConfig(env: Record<string, string | undefined>) {
-  // `FOO=` in an env file is "unset", not an empty value.
   const present = Object.fromEntries(
     Object.entries(env).filter(([, value]) => value !== undefined && value.trim() !== ""),
   )
@@ -326,8 +296,6 @@ function parseConfig(env: Record<string, string | undefined>) {
     )
   }
 
-  // Port and TLS mode follow each other, so most servers need neither: implicit TLS is the norm
-  // on 465 and STARTTLS on 587, the submission port every provider offers.
   const smtpSecure = value.SMTP_SECURE ?? value.SMTP_PORT === 465
   const smtpPort = value.SMTP_PORT ?? (smtpSecure ? 465 : 587)
 
@@ -369,24 +337,20 @@ function parseConfig(env: Record<string, string | undefined>) {
     shareUrl: shareUrlForEdition(value.SHARE_URL, { edition: value.SNIPTIDE_EDITION }),
     homeUrl: value.HOME_URL,
     demoMode: value.DEMO_MODE,
-    // Whether new accounts get the welcome email. It also needs SMTP.
+
     welcomeEmail: value.WELCOME_EMAIL,
-    // The win-back emails to accounts that went quiet (lib/winback). On by default on the cloud
-    // edition only, so a self-hosted instance never starts emailing its users after an upgrade.
-    // Replies go to WINBACK_REPLY_TO when it is set.
+
     winback: {
       enabled: value.WINBACK_EMAIL ?? value.SNIPTIDE_EDITION === "cloud",
       replyTo: value.WINBACK_REPLY_TO,
     },
-    // Product update emails through Resend Broadcasts. Off unless both are set, so a self-hosted
-    // instance never offers them or talks to Resend.
+
     broadcasts:
       value.RESEND_API_KEY && value.RESEND_SEGMENT_ID
         ? {
             apiKey: value.RESEND_API_KEY,
             segmentId: value.RESEND_SEGMENT_ID,
-            // With the three topics, subscribers choose the kinds of email they get. Without
-            // them, Settings offers product updates only.
+
             topics:
               value.RESEND_TOPIC_UPDATES && value.RESEND_TOPIC_SURVEYS && value.RESEND_TOPIC_GUIDES
                 ? {
@@ -412,16 +376,14 @@ function parseConfig(env: Record<string, string | undefined>) {
     githubToken: value.GITHUB_TOKEN,
     webhooks: { slack: value.SLACK_WEBHOOK_URL, discord: value.DISCORD_WEBHOOK_URL },
     maxPasteBytes: value.MAX_PASTE_SIZE,
-    // null means no limit.
+
     accountLimits: {
       bytes: value.ACCOUNT_STORAGE_BYTES,
       pastes: value.ACCOUNT_PASTE_LIMIT,
     },
-    // Who runs this instance and the documents sign-up points to. Each is optional, so a private
-    // self-hosted server can leave them all unset.
+
     abuseReportsEnabled: value.ABUSE_REPORTS_ENABLED,
-    // Automated screening of public and unlisted pastes. Off unless at least one provider key is
-    // set, so a self-hosted instance sends no paste content anywhere by default.
+
     moderation: moderationConfig(value),
     legal: {
       termsUrl: value.TERMS_URL,
@@ -431,8 +393,7 @@ function parseConfig(env: Record<string, string | undefined>) {
         : undefined,
       copyrightEmail: value.COPYRIGHT_EMAIL,
     },
-    // Where in-app reports go and whether the support assistant runs. Both are off unless their
-    // keys are set, so a self-hosted instance sends nothing anywhere.
+
     support: {
       linear:
         value.LINEAR_API_KEY && value.LINEAR_TEAM_ID
@@ -450,7 +411,7 @@ function parseConfig(env: Record<string, string | undefined>) {
       id: value.TELEMETRY_ID,
       deployment: value.TELEMETRY_DEPLOYMENT,
     },
-    // Purging needs both Cloudflare values; without them cached views expire after the TTL.
+
     edgeCache: {
       ttl: value.EDGE_CACHE_TTL,
       purge:

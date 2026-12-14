@@ -41,7 +41,6 @@ const resolveColor = (value: string, el?: Element | null): Rgba => {
 const themeListeners = new Set<() => void>()
 let themeObserver: MutationObserver | null = null
 
-/** Call `listener` whenever the class, style, or data-theme of `<html>` changes. */
 export const subscribeToTheme = (listener: () => void): (() => void) => {
   themeListeners.add(listener)
   if (!themeObserver) {
@@ -64,7 +63,6 @@ export const subscribeToTheme = (listener: () => void): (() => void) => {
   }
 }
 
-/** Resolve a colour in the context of `el` and re-resolve it when the site theme changes. */
 export function useDitherColor(el: RefObject<Element | null>, name: string): Rgba | null {
   const [color, setColor] = useState<Rgba | null>(null)
 

@@ -26,7 +26,7 @@ export class Api {
         headers: {
           Authorization: `Bearer ${this.config.token}`,
           Accept: "application/json",
-          // Lets the server record that a paste came from the CLI.
+
           "X-Sniptide-Client": "cli",
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
@@ -78,7 +78,7 @@ export class Api {
         response.status === 429 && retry && /^\d+$/.test(retry)
           ? ` Retry after ${retry} seconds.`
           : ""
-      // Do not echo an untrusted response body: it may contain credentials or request content.
+
       throw new CliError(`Sniptide returned HTTP ${response.status}.${suffix}`, "API_ERROR", 1)
     }
     try {

@@ -3,8 +3,6 @@ import { notFound } from "next/navigation"
 import { renderOgImage } from "@/lib/og"
 import { source } from "@/lib/source"
 
-// One image per docs page, generated at build time. /og/<page path>/image.png, and /og/image.png
-// for the home page.
 export const dynamicParams = false
 
 export function generateStaticParams() {

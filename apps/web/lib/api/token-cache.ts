@@ -8,7 +8,7 @@ export interface TokenOwner {
   tokenId: string
   userId: string
   scopes: Scope[]
-  // The agent client behind an OAuth connection, or null for a personal token.
+
   agent?: AgentClient | null
 }
 

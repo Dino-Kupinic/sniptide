@@ -54,7 +54,6 @@ describeDb("account management", () => {
   afterAll(resetDatabase)
   beforeEach(resetDatabase)
 
-  // Signs up through Better Auth and makes the next action come from that browser.
   async function signUp(email: string, username: string, userAgent = "Firefox/140.0 Linux") {
     const auth = await getAuth()
     const { headers, response } = await auth.api.signUpEmail({
@@ -173,7 +172,6 @@ describeDb("account management", () => {
     expect((await readAccountSecurity(id, created.id)).linked).toEqual([])
   })
 
-  // Better Auth's session cookie is the token signed with the secret.
   async function signedToken(token: string) {
     const auth = await getAuth()
     const context = await auth.$context

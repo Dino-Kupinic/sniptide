@@ -40,7 +40,7 @@ describeDb("bounded paste reads", () => {
     const mine = await listPastePage({ mode: "mine" }, query({ q: "retryfetch backoff" }))
     expect(mine.pastes.map((p) => p.slug)).toEqual(["mine"])
     expect(mine.pagination.total).toBe(1)
-    // Starred holds other people's pastes, so their code stays out of the filter.
+
     const starred = (q: string) => listPastePage({ mode: "starred" }, query({ q }))
     expect((await starred("retryfetch")).pastes).toEqual([])
     expect((await starred("theirs")).pastes.map((p) => p.slug)).toEqual(["theirs"])
@@ -199,7 +199,7 @@ describeDb("bounded paste reads", () => {
     const first = async (sort: "views" | "expires", dir: "asc" | "desc") =>
       (await listPastePage({ mode: "mine" }, query({ sort, dir }))).pastes[0]?.slug
     expect(await first("views", "asc")).not.toBe(await first("views", "desc"))
-    // Pastes that never expire come after every date ascending and before every date descending.
+
     const never = new Set(["dir-00", "dir-04", "dir-08", "dir-12", "dir-16", "dir-20", "dir-24"])
     expect(never.has((await first("expires", "desc")) ?? "")).toBe(true)
     expect(never.has((await first("expires", "asc")) ?? "")).toBe(false)

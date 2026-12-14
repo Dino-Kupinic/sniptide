@@ -6,8 +6,6 @@ import { mcpBackend } from "@/lib/api/mcp"
 export const runtime = "nodejs"
 
 export async function POST(request: Request) {
-  // Native agent clients omit Origin. Browser requests may only come from this instance;
-  // cookies are never accepted as MCP credentials.
   const origin = request.headers.get("origin")
   const expectedOrigin = process.env.BETTER_AUTH_URL
     ? new URL(process.env.BETTER_AUTH_URL).origin
@@ -18,7 +16,6 @@ export async function POST(request: Request) {
   })
 }
 
-// Stateless JSON responses: no standalone SSE stream or session to delete.
 export async function GET(request: Request) {
   return withToken(
     request,

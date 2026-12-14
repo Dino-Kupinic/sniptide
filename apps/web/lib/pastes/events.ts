@@ -17,8 +17,6 @@ import { countryOf, deviceOf, isAutomated, isHumanVisit, referrerHost } from "./
 
 export type EventKind = (typeof pasteEvent.$inferInsert)["kind"]
 
-// A reader who hits Copy again within this long doesn't count twice, so a button held down or a
-// script can't run the number up.
 const COPY_WINDOW = 10 * MINUTE
 const FLUSH_INTERVAL_MS = 1000
 const FLUSH_BURST_SIZE = 4000
@@ -114,8 +112,6 @@ export async function flushPasteEvents() {
   await eventBuffer.flushing
 }
 
-// Today's salt for hashing visitors. One row per UTC day, made by whichever instance asks first;
-// each process keeps the current day's in memory. The rollup job deletes old days.
 async function saltFor(day: number) {
   globalSalts.__sniptideSalts ??= new Map()
   const cache = globalSalts.__sniptideSalts
@@ -135,8 +131,6 @@ async function saltFor(day: number) {
   return row.salt
 }
 
-// A stable name for "this browser at this address today" that can't be turned back into either,
-// and doesn't match yesterday's. Used only to tell visitors apart within a day.
 const MAX_VISITOR_CACHE = 4096
 let visitorCacheSalt = ""
 const visitorCache = new Map<string, string>()
@@ -291,8 +285,7 @@ export async function recordPasteEvent(
 ) {
   if (headers) {
     if (kind === "view" ? !isHumanVisit(headers) : isAutomated(headers)) return
-    // Fast synchronous path when today's salt is already cached in memory, avoiding per-request
-    // AsyncLocalStorage and Promise overhead on high-volume raw and share reads.
+
     if (tryRecordBufferedEventSync(pasteId, kind, headers, now)) return
   }
   return runBestEffortWork(async () => {

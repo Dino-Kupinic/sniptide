@@ -13,8 +13,6 @@ import {
   renameForLanguage,
 } from "@/lib/pastes/languages"
 
-// Picking a language in the editor renames the file, since the language comes from its name.
-
 describe("renameForLanguage", () => {
   test("swaps the extension and keeps the name", () => {
     expect(renameForLanguage("untitled.txt", getLanguage("typescript"))).toBe("untitled.ts")

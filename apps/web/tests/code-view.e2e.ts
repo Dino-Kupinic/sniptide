@@ -5,8 +5,6 @@ import { expect } from "e2e"
 
 import { test } from "./fixtures"
 
-// Heights of the first two visible code rows and whether the code scrolls sideways, read from
-// the rendered layout so the check holds whatever classes produce it.
 function codeLayout(browser: Browser) {
   return browser.evaluate(() => {
     const rows = [...document.querySelectorAll("[data-slot=code-row]")].filter((row) =>

@@ -16,9 +16,6 @@ import {
 
 import type { ShortcutId } from "@/lib/shortcuts"
 
-// A row the menu can run: it either goes to `href` or calls `run`. `shortcut` is only shown, the
-// bindings themselves live next to what they control: command-menu.tsx (⌘K, /, the two-key sequences),
-// and the shortcuts provider (N, ?).
 export interface Command {
   id: string
   group: "go" | "actions"
@@ -29,7 +26,6 @@ export interface Command {
   run?: () => void
 }
 
-// The "Go to" rows. `shortcut` names the G-then-key sequence, for the pages that have one.
 const GO_TO: {
   id: string
   label: string

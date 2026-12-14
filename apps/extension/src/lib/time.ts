@@ -7,7 +7,6 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ]
 
-// "3 hours ago" for an ISO timestamp, in the browser's language.
 export function relativeTime(iso: string, now = Date.now(), locale?: string) {
   const seconds = Math.round((new Date(iso).getTime() - now) / 1000)
   const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })

@@ -1,7 +1,3 @@
-// A stand-in for a Sniptide instance's OAuth and token API, answering through `fetch`. It keeps
-// the server's rules that matter to a client: codes need the PKCE verifier, a refresh token
-// works once, and a revoked or lapsed access token gets a 401.
-
 export const INSTANCE = "https://sniptide.test"
 export const REDIRECT = "https://abcdefghijklmnop.chromiumapp.org/oauth"
 
@@ -16,7 +12,7 @@ async function challengeOf(verifier: string) {
 export function fakeInstance() {
   const state = {
     requests: [] as string[],
-    // Client IDs and the names they registered under.
+
     clients: new Map<string, string>(),
     codes: new Map<string, { clientId: string; challenge: string; redirectUri: string }>(),
     access: new Set<string>(),
@@ -99,8 +95,6 @@ export function fakeInstance() {
     return json({ ok: false, code: "not_found", message: "No such route." }, 404)
   }) as typeof fetch
 
-  // What the browser does with the consent screen: the reader allows access and Sniptide
-  // redirects back with a code.
   const authorize = async (authorizationUrl: string) => {
     const params = new URL(authorizationUrl).searchParams
     const code = `code${++state.counter}`

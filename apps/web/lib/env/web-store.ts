@@ -23,11 +23,6 @@ import {
   variablesSchema,
 } from "./inputs"
 
-// Secret groups as the app reaches them. The owner does everything. An account the owner gave
-// "read" sees the names and reveals values, and "write" also adds, edits and deletes variables.
-// Settings, protected links, access, the audit log and deleting stay with the owner. Every
-// function answers an account without access the way it answers a group that doesn't exist.
-
 export type SecretRole = "owner" | MemberRole
 type Group = typeof envGroup.$inferSelect
 type Reader = Pick<Database, "select">
@@ -44,8 +39,6 @@ const metadata = {
   updatedAt: envGroup.updatedAt,
 }
 
-// The group and what `viewer` may do with it. `lock` holds the group row until the transaction
-// ends, so a change and its audit entry see one state.
 async function access(
   db: Reader,
   viewer: string,
@@ -68,8 +61,6 @@ async function owned(db: Reader, viewer: string, id: string) {
   return found?.role === "owner" ? found.group : null
 }
 
-// The groups an account owns and the ones shared with it. `owner` is the owning account's handle
-// on a shared group and null on the viewer's own.
 export async function listSecrets(viewer: string) {
   const rows = await getDb()
     .select({
@@ -126,8 +117,6 @@ async function listMembers(db: Reader, id: string) {
   })
 }
 
-// A group without its values. Members and protected links are the owner's to see, so both come
-// back empty for anyone else.
 export async function secretDetail(viewer: string, id: string) {
   const db = getDb()
   const found = await access(db, viewer, id)
@@ -180,7 +169,7 @@ export async function saveSecret(viewer: string, id: string | null, input: Secre
       if (group.revision !== input.revision) return { status: "conflict" } as const
     } else {
       if (!input.project || !input.environment) return { status: "invalid" } as const
-      // Serializes group creation per account, so the group limit holds under concurrent saves.
+
       await tx.select({ id: user.id }).from(user).where(eq(user.id, viewer)).for("update")
       const [count] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -255,8 +244,6 @@ export async function saveSecret(viewer: string, id: string | null, input: Secre
   })
 }
 
-// One decrypted value, for anyone with access. The audit entry is written first, so a value is
-// never returned without one.
 export async function revealSecret(viewer: string, id: string, name: string) {
   return getDb().transaction(async (tx) => {
     const found = await access(tx, viewer, id)
@@ -283,7 +270,6 @@ export async function removeSecret(viewer: string, id: string) {
 
 export type GrantResult = { status: "ok" | "missing" | "limit" }
 
-// Gives an account access to one of the viewer's groups, or changes the access it has.
 export async function grantAccess(
   viewer: string,
   id: string,
@@ -311,7 +297,6 @@ export async function grantAccess(
   })
 }
 
-// Takes an account's access away. The owner removes anyone, and a member removes themself.
 export async function revokeAccess(viewer: string, id: string, userId: string) {
   return getDb().transaction(async (tx) => {
     const found = await access(tx, viewer, id, true)

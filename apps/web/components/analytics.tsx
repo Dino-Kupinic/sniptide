@@ -10,16 +10,13 @@ import {
 } from "@/lib/analytics"
 import { isAnalyticsExcluded } from "@/lib/analytics-preference"
 
-// Starts PostHog when the server has a key. The key is read at runtime from the server rather
-// than baked into the build, so one image serves sniptide.com and self-hosted instances alike.
 export function Analytics({ enabled = true }: { enabled?: boolean } = {}) {
   React.useEffect(() => {
     if (!enabled || isAnalyticsExcluded()) {
       consumeAuthMarker()
       return
     }
-    // The SDK is a few hundred kilobytes, so wait until the page has finished loading and is idle
-    // before fetching it. Like before it starts, events tracked until then are not sent.
+
     const start = () =>
       fetch(ANALYTICS_PATH)
         .then((response) =>
@@ -27,7 +24,7 @@ export function Analytics({ enabled = true }: { enabled?: boolean } = {}) {
         )
         .then(async (config) => {
           if (config) await startAnalytics(config)
-          // Also without a key, so the marker never lingers in the address bar.
+
           consumeAuthMarker()
         })
         .catch(() => consumeAuthMarker())

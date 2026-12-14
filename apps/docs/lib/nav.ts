@@ -5,12 +5,10 @@ import { appUrl, gitHubUrl, marketingUrl, releasesUrl, xUrl } from "./site"
 export type NavSection = {
   label: keyof Messages
   href: string
-  // The first path segments that belong to this section, so its header link shows as current.
+
   match: string[]
 }
 
-// The header's sections, in the order of the sidebar. A page whose path matches none of them is a
-// guide, so the first section also covers the overview and every unmatched page.
 export const navSections: NavSection[] = [
   {
     label: "guides",
@@ -30,8 +28,6 @@ export function activeSection(pathname: string) {
 export type FooterLink = { label: keyof Messages; href: string; external?: boolean }
 export type FooterColumn = { label: keyof Messages; links: FooterLink[] }
 
-// The marketing site's footer columns (sniptide-web components/site-footer.tsx), with links into
-// these docs kept on this site and in the reader's language.
 export function footerColumns(lang: string): FooterColumn[] {
   const docs = (path: string) => localePath(lang, path)
   return [

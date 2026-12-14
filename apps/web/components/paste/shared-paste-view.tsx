@@ -16,9 +16,9 @@ export interface SharedPasteViewData {
   title: string
   author: {
     username: string
-    // Links the name to the author's profile; null when the account has no handle.
+
     handle?: string | null
-    // The account id, which picks the default picture's colour, and the uploaded picture.
+
     id: string
     image?: string | null
   }
@@ -28,14 +28,10 @@ export interface SharedPasteViewData {
   views: number
   burnAfterRead: boolean
   allowRaw: boolean
-  // Decrypted in this browser: the details line says so, since the server never saw the files.
+
   encrypted?: boolean
 }
 
-// The public share page body: who shared it, the title, the details line, the actions and the
-// code card. Both the server-rendered share page and a burn-after-read paste revealed in the
-// browser render this, so a revealed paste looks and highlights like every other one. `gone` marks
-// a paste a reveal just used up, which drops Raw, Download and Print.
 export function SharedPasteView({
   slug,
   gone = false,
@@ -47,11 +43,11 @@ export function SharedPasteView({
   slug: string
   gone?: boolean
   paste: SharedPasteViewData
-  // A line above the code card, such as the burn-after-read notice.
+
   notice?: React.ReactNode
-  // Replaces the default code card, so the server page can stream highlighting in.
+
   viewer?: React.ReactNode
-  // Below the code card, such as the sign-up prompt.
+
   after?: React.ReactNode
 }) {
   const t = useTranslations("Core")
@@ -140,7 +136,7 @@ export function SharedPasteView({
         />
       )}
       {after}
-      {/* Phones keep the actions in reach in a bar at the bottom of the screen. */}
+
       {first ? (
         <div className="sticky bottom-0 z-20 -mx-4 mt-auto -mb-6 box-content flex h-14 flex-col justify-center border-t border-border bg-background pr-[max(1rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden">
           <ShareActions
@@ -154,13 +150,10 @@ export function SharedPasteView({
   )
 }
 
-// The code card's look on the share page, shared with the server page's streamed viewer.
 export function sharedViewerProps(printable: boolean) {
   return { collapseAt: 6, printable, bodyClassName: "bg-sidebar" }
 }
 
-// Above the code of a revealed burn-after-read paste: it's gone for good, so the reader knows to
-// copy what they need before leaving.
 export function BurnNotice() {
   const t = useTranslations("Paste")
   return (

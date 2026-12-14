@@ -80,10 +80,9 @@ export function SharedList({
   previews,
   loading,
 }: {
-  // While the page's data loads: how many rows to hold room for.
   loading?: number
   rows: SharedRow[]
-  // The first highlighted lines of each paste, by slug, for the grid view's cards.
+
   previews?: Record<string, HighlightedLines>
   query: SharedListQuery
   pagination: PageInfo
@@ -121,7 +120,7 @@ export function SharedList({
         title={t("shared_with_me")}
         count={loading === undefined ? pagination.totalAll : undefined}
         topBar={loading === undefined}
-        // The grid view is desktop only, so the phone's title row holds only the filter sheet.
+
         mobileActions={
           <MobileFilterSheet
             sort={{
@@ -176,7 +175,6 @@ export function SharedList({
         <ListSwitch />
       </div>
 
-      {/* The filters sit above the table on the page, and the table gets its own card. */}
       <div className="flex flex-col gap-3">
         <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
           <div className="flex flex-wrap items-center gap-2">

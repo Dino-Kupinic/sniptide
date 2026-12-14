@@ -1,7 +1,6 @@
 import { Button } from "@sniptide/ui/components/button"
 import type { ComponentProps } from "react"
 
-// An icon-only ghost button. The label is its accessible name and its hover title.
 export function IconButton({
   label,
   ...props

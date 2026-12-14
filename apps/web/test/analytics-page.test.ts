@@ -4,9 +4,6 @@ import { formatTick, labelIndexes, niceScale } from "@/components/analytics-page
 import { type AnalyticsReport, METRICS, parseRange } from "@/lib/pastes/analytics"
 import { analyticsCsv, analyticsCsvName } from "@/lib/pastes/analytics-csv"
 
-// The pieces of the Analytics page that need no database: the range in the URL, the CSV and the
-// chart's axis maths. The figures themselves are in paste-analytics.test.ts.
-
 describe("range", () => {
   test("keeps known ranges and defaults the rest", () => {
     expect(parseRange("7d")).toBe("7d")

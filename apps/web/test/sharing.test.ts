@@ -37,10 +37,6 @@ import type { PasteInput } from "@/lib/pastes/types"
 import { hasDatabase, marker, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { listShared, listStarred } from "./lists"
 
-// Sharing a paste with specific accounts (WRK-127) and the recipient's Shared with me (WRK-128):
-// an invited person can open a private paste, everyone else still gets a 404, and taking access
-// away (or leaving) closes it again.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 function edit(overrides: Partial<PasteInput> = {}): PasteInput {
@@ -311,7 +307,7 @@ describeDb("sharing", () => {
     expect(await listShared()).toHaveLength(1)
     expect((await listStarred()).map((row) => row.slug)).toEqual(["priv"])
     expect((await navCounts()).shared).toBe(1)
-    // Undoing twice changes nothing more.
+
     expect(await undoLeave("priv")).toMatchObject({ ok: false })
   })
 
@@ -323,7 +319,6 @@ describeDb("sharing", () => {
     signInAs("owner")
     expect(await listPasteShares("priv")).toEqual([])
 
-    // The owner removes the person for good while the undo is still on screen.
     await unsharePaste("priv", "friend")
     signInAs("friend")
     expect(await undoLeave("priv")).toMatchObject({ ok: false })
@@ -340,7 +335,7 @@ describeDb("sharing", () => {
     await share("priv", "friend", "edit")
     signInAs("friend")
     expect(await getShare("priv")).toMatchObject({ access: "edit", seen: false })
-    // Nothing left to undo.
+
     expect(await undoLeave("priv")).toMatchObject({ ok: false })
   })
 
@@ -374,7 +369,6 @@ describeDb("sharing", () => {
     signInAs("friend")
     expect((await getPaste("priv"))?.slug).toBe("priv")
 
-    // Only the owner can put someone back.
     signInAs("stranger")
     expect(await restoreRemovedShare("priv", "stranger", "edit", Date.now())).toMatchObject({
       ok: false,
@@ -413,7 +407,7 @@ describeDb("sharing", () => {
       .update(paste)
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(paste.slug, "old"))
-    // Nothing new is shared from the trash, either.
+
     expect(await sharePaste("bin", "stranger", "view")).toEqual({ status: "missing" })
 
     signInAs("friend")

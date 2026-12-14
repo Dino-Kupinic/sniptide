@@ -2,8 +2,6 @@ import { defineI18nUI } from "fumadocs-ui/i18n"
 
 import { i18n } from "./i18n"
 
-// Fumadocs' own interface text in each language, keyed by its English text and context. English
-// uses Fumadocs' defaults. A key left out falls back to English.
 export const i18nUI = defineI18nUI(i18n, {
   en: { displayName: "English" },
   de: {

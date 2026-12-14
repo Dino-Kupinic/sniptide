@@ -1,7 +1,5 @@
 import { cn } from "cn"
 
-// The one error message. `banner` is the boxed message at the top of a form or page, `inline` the
-// plain line under a field or beside a button. Both are announced to screen readers when they appear.
 function FormError({
   message,
   variant = "banner",

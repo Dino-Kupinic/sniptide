@@ -34,11 +34,6 @@ import { utcDay } from "@/lib/pastes/shared-access"
 import { enqueueBufferedVisit } from "@/lib/pastes/visits"
 import { retryAfterSecondsFromHeaders, retryAfterSecondsMeteredSync } from "@/lib/public-limits"
 
-// Origin HTTP fast-path for verified anonymous public/unlisted pastes (`GET/HEAD /<slug>` and
-// `GET/HEAD /<slug>/raw`). Runs inside request-admission and telemetry so concurrency limits,
-// backpressure, rate limits, IP resolution, metrics, and visit/event counting all still apply,
-// while cache hits skip React SSR, Next.js routing, and per-request compression.
-
 const MAX_CAPTURE_BYTES = 512 * 1024
 const MAX_SHARE_INFLIGHT_KEYS = 256
 const MAX_SHARE_WAITERS_PER_KEY = 256
@@ -475,8 +470,6 @@ function handleShareRequest(
     return writeCachedHtmlResponse(request, response, cached, embed, edgeCached)
   }
 
-  // Coalesce concurrent misses for the same (slug, variant) behind one leader render so a 5s TTL
-  // expiry under load does not trigger a stampede of duplicate SSR renders.
   const inFlight = shareInFlightMap()
   const flightKey = `${slug}\0${variant}`
   const existingWaiters = inFlight.get(flightKey)
@@ -489,7 +482,6 @@ function handleShareRequest(
     return true
   }
 
-  // Only GET starts a leader capture; uncoalesced HEAD misses fall through directly.
   if (request.method !== "GET") return dispatch()
 
   const waiters: ShareWaiter[] | null = inFlight.size < MAX_SHARE_INFLIGHT_KEYS ? [] : null
@@ -586,9 +578,7 @@ function handleShareRequest(
               force ? { force: true } : undefined,
             )
           }
-        } catch {
-          // Capture is purely an optimization; never interfere with sending the response.
-        }
+        } catch {}
       }
     }
     const result = Reflect.apply(origEnd, this, args)

@@ -9,9 +9,6 @@ export async function generateMetadata() {
   return { title: `${t("shareHeading")} · Sniptide` }
 }
 
-// Shown at sniptide.com/<slug> when no paste matches, or it expired or was burned. This is the
-// marketing 404 from Paper: sniptide.com proxies every link it has no page for to this app, so
-// the marketing site can't render it itself.
 export default async function ShareLinkNotFound() {
   const viewer = await currentViewer()
 

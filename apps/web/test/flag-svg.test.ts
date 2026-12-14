@@ -13,10 +13,8 @@ describe("flagSvgDataUri", () => {
     )
     expect(decoded).toContain("<svg")
 
-    // Repeated lookups return the cached URI.
     expect(flagSvgDataUri("US")).toBe(us)
 
-    // Invalid codes and path traversal attempts return null.
     expect(flagSvgDataUri("../package")).toBeNull()
     expect(flagSvgDataUri("us/../../etc/passwd")).toBeNull()
     expect(flagSvgDataUri("zz-nonexistent")).toBeNull()

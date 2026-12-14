@@ -7,7 +7,6 @@ import { slugFromRoute } from "@/lib/pastes/links"
 import { readRawFile } from "@/lib/pastes/store"
 import { retryAfterSeconds } from "@/lib/public-limits"
 
-// Plain-text view of one file: /<slug>/raw?file=<name>, with &download=1 to save it.
 export async function GET(request: Request, { params }: RouteContext<"/[slug]/raw">) {
   const retryAfter = await retryAfterSeconds(request, "raw")
   if (retryAfter) {
@@ -45,8 +44,7 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/ra
     "content-type": "text/plain; charset=utf-8",
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",
-    // The share page is the copy search engines should index. It carries the paste's title and
-    // follows the indexing rules, such as keeping new accounts' pastes out, which plain text can't.
+
     "x-robots-tag": "noindex",
   })
   if (url.searchParams.has("download")) {
@@ -60,8 +58,6 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/ra
     headers.set("etag", etag)
     headers.set("vary", "Accept-Encoding")
     if (read.cacheable && url.search === "") {
-      // Public, anonymous, query-free raw files are safe to cache at a CDN when EDGE_CACHE_TTL is
-      // set; writes purge /raw alongside the share page and clamp TTL so expired pastes never linger.
       let ttl = getConfig().edgeCache.ttl
       if (ttl > 0 && read.expiresAt !== null) {
         ttl = Math.min(ttl, Math.max(0, Math.floor((read.expiresAt - Date.now()) / 1000)))

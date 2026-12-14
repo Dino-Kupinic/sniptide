@@ -60,8 +60,6 @@ const beforeFilesColumn = sql<(typeof pasteFile.$inferSelect)[]>`coalesce((
 
 async function lockContentRecord(tx: PasteTransaction, actor: PasteActor, key: PasteKey) {
   if (actor.kind === "token") {
-    // Token actors may only mutate their own pastes, so lock the account directly and load both
-    // the paste row and its current files in a single locked query.
     await lockAccount(tx, actor.userId)
     const [row] = await tx
       .select({ ...pasteColumns, beforeFiles: beforeFilesColumn })

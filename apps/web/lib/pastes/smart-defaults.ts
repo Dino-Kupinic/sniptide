@@ -74,9 +74,7 @@ export function detectContentLanguage(content: string) {
     try {
       JSON.parse(content)
       return getLanguage("json")
-    } catch {
-      // Not valid JSON; fall through to pattern matching.
-    }
+    } catch {}
   }
   return getLanguage(
     contentPatterns.find(({ pattern }) => pattern.test(sample))?.language ?? "text",

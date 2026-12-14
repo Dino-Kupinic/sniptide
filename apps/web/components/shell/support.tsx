@@ -39,8 +39,6 @@ type Tab = "ask" | "report"
 
 const SupportContext = React.createContext<{ open: (tab?: Tab) => void } | null>(null)
 
-// Help and feedback: the docs-grounded assistant (when this instance has one) and the bug report
-// form, in one dialog opened from the sidebar or the More sheet.
 export function SupportProvider({
   settings,
   children,
@@ -50,7 +48,7 @@ export function SupportProvider({
 }) {
   const [open, setOpen] = React.useState(false)
   const [tab, setTab] = React.useState<Tab>(settings.assistant ? "ask" : "report")
-  // Read when the dialog opens: the page the person is on, never during server rendering.
+
   const [context, setContext] = React.useState<ReportContext | null>(null)
 
   const value = React.useMemo(
@@ -85,7 +83,6 @@ export function SupportProvider({
   )
 }
 
-// Null outside the app layout (the dev stress page), where the entry points stay hidden.
 export function useSupport() {
   return React.useContext(SupportContext)
 }
@@ -123,7 +120,7 @@ function SupportDialog({
                 <TabsTab value="ask">{t("ask_tab")}</TabsTab>
                 <TabsTab value="report">{t("report_tab")}</TabsTab>
               </TabsList>
-              {/* Both panels stay mounted so a draft survives switching tabs. */}
+
               <TabsPanel value="ask" keepMounted className="data-hidden:hidden">
                 <AskPanel context={context} onReport={() => onTabChange("report")} />
               </TabsPanel>
@@ -154,7 +151,6 @@ function AskPanel({ context, onReport }: { context: ReportContext; onReport: () 
   const listRef = React.useRef<HTMLDivElement>(null)
   const id = React.useId()
 
-  // Keep the newest message in view.
   React.useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
   }, [messages.length, pending])
@@ -162,7 +158,7 @@ function AskPanel({ context, onReport }: { context: ReportContext; onReport: () 
   async function send() {
     const question = draft.trim()
     if (!question || pending) return
-    // The server accepts 20 messages; drop the oldest exchange to stay under it.
+
     const history = [...messages, { role: "user" as const, content: question }].slice(-19)
     setMessages(history)
     setDraft("")

@@ -22,8 +22,6 @@ import { DEMO_COLLECTIONS, DEMO_PASTES } from "@/lib/demo/seed"
 
 import { hasDatabase, resetDatabase } from "./harness"
 
-// DEMO_MODE: one shared guest account, back to the example data on every reset.
-
 const describeDb = hasDatabase ? describe : describe.skip
 const SECRET = "test-secret-that-is-long-enough-for-better-auth"
 const BASE = "http://localhost:3000"

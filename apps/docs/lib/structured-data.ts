@@ -5,11 +5,10 @@ interface PageInfo {
   description?: string
   url: string
   slugs: string[]
-  // The language of the page's text, which is English until the page is translated.
+
   lang?: string
 }
 
-// The home page is the first crumb, and the page's own title is the last.
 type Crumb = { name: string; path: string }
 
 const organization = {
@@ -33,7 +32,6 @@ const organization = {
   ],
 }
 
-// schema.org markup for one docs page: the article itself and where it sits in the docs.
 export function pageStructuredData(page: PageInfo, crumbs: Crumb[]) {
   return {
     "@context": "https://schema.org",
@@ -61,7 +59,6 @@ export function pageStructuredData(page: PageInfo, crumbs: Crumb[]) {
   }
 }
 
-// JSON.stringify doesn't escape "<", so "</script>" in a value would end the tag early.
 export function serializeJsonLd(data: unknown) {
   return JSON.stringify(data).replace(/</g, "\\u003c")
 }

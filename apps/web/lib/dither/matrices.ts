@@ -1,4 +1,3 @@
-// 4x4 Bayer ordered dither thresholds in (0, 1).
 const SIZE = 4
 
 const bayer4Thresholds = (): Float32Array => {
@@ -21,6 +20,5 @@ const BAYER_4 = bayer4Thresholds()
 
 const wrap = (value: number) => ((Math.floor(value) % SIZE) + SIZE) % SIZE
 
-/** Whether a cell is inked for a tone in [0, 1] under a 4x4 Bayer matrix. */
 export const isInked = (x: number, y: number, tone: number) =>
   tone > (BAYER_4[wrap(y) * SIZE + wrap(x)] ?? 0)

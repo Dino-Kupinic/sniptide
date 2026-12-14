@@ -4,9 +4,6 @@ import { buttonVariants } from "@sniptide/ui/lib/button-variants"
 import type { VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
-// `loading` is the shared in-flight state: a spinner stands in for the button's icon, the button
-// stays focused and ignores clicks, and screen readers hear aria-busy. Keep the label as it is, or
-// swap it for a "Saving…" style one.
 function Button({
   className,
   variant = "default",

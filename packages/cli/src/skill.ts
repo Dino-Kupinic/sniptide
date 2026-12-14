@@ -1,14 +1,12 @@
 import type { Paste } from "./contract"
 import { CliError } from "./errors"
 
-// Where each agent looks for project skills. All three read the same SKILL.md format.
 export const skillRoots: Record<string, string> = {
   claude: ".claude/skills",
   cursor: ".cursor/skills",
   codex: ".agents/skills",
 }
 
-// Skill names are lowercase words joined by hyphens, at most 64 characters.
 export function skillName(value: string): string {
   const name = value
     .toLowerCase()
@@ -27,8 +25,6 @@ function line(value: string): string {
     .trim()
 }
 
-// A collection becomes one skill: SKILL.md tells the agent what each snippet is for, and the
-// snippet files sit next to it so the agent reads only the ones a task needs.
 export function buildSkill(
   name: string,
   collection: { slug: string; name: string },

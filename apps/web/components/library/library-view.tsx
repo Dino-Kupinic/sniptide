@@ -45,14 +45,10 @@ export interface LibraryCounts {
   trash: number
 }
 
-// Everything beyond Home and Pastes on a phone, as the Library tab: the viewer's other lists,
-// their collections, then the tools and the account. Desktop reaches the same pages from the
-// sidebar, and this page lists them there too.
 export function LibraryView({
   counts,
   collections,
 }: {
-  // Null while the route loads: the rows that need no data render, and the rest hold their place.
   counts: LibraryCounts | null
   collections: Collection[] | null
 }) {
@@ -196,7 +192,6 @@ export function LibraryView({
   )
 }
 
-// The Library route's loading state: the same page with its counts and collections still out.
 export function LibraryLoading() {
   return <LibraryView counts={null} collections={null} />
 }

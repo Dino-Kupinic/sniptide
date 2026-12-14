@@ -14,8 +14,6 @@ const strengthHints = new Map([
   ["Mix upper and lower case", "case"],
 ])
 
-// A new-password field with the strength meter from the Paper sign-up artboard. Shared by sign-up,
-// password reset and Settings.
 export function NewPasswordField({
   id,
   label,

@@ -25,14 +25,12 @@ import {
   setResendClientForTests,
 } from "@/lib/store"
 
-// The database tests run against TEST_DATABASE_URL, a database named *_test that they empty.
 const testDatabaseUrl = process.env.TEST_DATABASE_URL
 if (testDatabaseUrl && !/\/[A-Za-z0-9_-]+_test(\?.*)?$/.test(testDatabaseUrl))
   throw new Error("TEST_DATABASE_URL must name a database ending in _test.")
 if (testDatabaseUrl) process.env.DATABASE_URL = testDatabaseUrl
 const describeDb = testDatabaseUrl ? describe : describe.skip
 
-// A Resend client that accepts everything and sends nothing.
 function resendStub(): ResendClient {
   return {
     subscribe: async () => {},
@@ -50,7 +48,6 @@ function resendStub(): ResendClient {
   }
 }
 
-// Only the rows these tests write, so the app's own test data is left alone.
 async function resetDatabase() {
   await getDb().delete(broadcast)
   await getDb().delete(user).where(eq(user.id, "reader"))
@@ -93,7 +90,7 @@ describe("broadcast emails", () => {
     expect(html).toMatch(/<li[^>]*>Drag to reorder<\/li>/)
     expect(html).toContain('href="https://sniptide.com"')
     expect(html).toContain('src="https://app.example.com/email/shot.png"')
-    // Headings keep their case in the plain-text part.
+
     expect(text).toContain("Collections")
     expect(text).not.toContain("COLLECTIONS")
   })
@@ -138,10 +135,10 @@ describe("broadcast emails", () => {
     expect(html).toContain('src="https://app.example.com/email/sniptide-mark-white.png"')
     expect(html).toContain('alt="The editor"')
     expect(html).toContain('class="st-stack"')
-    // The cover's words are text, so they show when images are blocked and in the plain text.
+
     expect(text).toContain("November 2026")
     expect(text).toContain("Product updates")
-    // Without a screenshot the panel spans the width and nothing stacks.
+
     const bare = await render(createElement(Cover, { title: "Product updates" }))
     expect(bare).not.toContain("st-stack")
     expect(bare).not.toContain("<img")
@@ -195,10 +192,10 @@ describe("broadcast emails", () => {
     )
     expect(html).toContain("Take the survey")
     expect(html).toContain("It takes about 2 minutes.")
-    // The survey has no product update cover.
+
     expect(html).not.toContain("sniptide-mark-white.png")
     expect(text).toContain("https://tally.so/r/abc?src=email")
-    // Without an https link there is nothing to answer, so no scores or button render.
+
     const broken = await renderBroadcastEmail({
       content: { ...survey, details: { ...survey.details, url: "http://tally.so/r/abc" } },
       date,
@@ -337,7 +334,6 @@ describeDb("writing and sending emails", () => {
         return "bc_9"
       },
       sendBroadcast: async (id) => {
-        // Slow enough that a second click lands while the first send is still out.
         await new Promise((resolve) => setTimeout(resolve, 20))
         if (failSend) throw new ResendError(500, "down")
         actions.push(`send ${id}`)

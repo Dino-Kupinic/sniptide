@@ -21,9 +21,6 @@ import {
   MAX_COLLECTIONS,
 } from "./types"
 
-// Collections group a user's own pastes. Each belongs to one account and is only ever read or
-// changed through the signed-in viewer; a paste points at one by its slug (paste.collection).
-
 async function viewerId() {
   return (await getSession())?.user.id ?? null
 }
@@ -34,8 +31,6 @@ async function requireViewerId() {
   return id
 }
 
-// "API snippets" -> "api-snippets". A name with nothing sluggable in it (all emoji, say) still
-// gets a link.
 export function slugify(name: string) {
   const slug = name
     .normalize("NFKD")
@@ -68,14 +63,11 @@ function toCollection(row: {
   }
 }
 
-// The viewer's collections, oldest first, with how many live pastes each holds and when the
-// newest of them last changed.
 export const listCollections = cache(async (): Promise<Collection[]> => {
   const viewer = await viewerId()
   return viewer ? collectionsOf(viewer) : []
 })
 
-// An account's collections, for callers that act for an owner without a session (API tokens).
 export async function collectionsOf(owner: string): Promise<Collection[]> {
   const rows = await getDb()
     .select({
@@ -106,7 +98,6 @@ export async function getCollection(slug: string) {
   return (await listCollections()).find((candidate) => candidate.slug === slug) ?? null
 }
 
-// Whether the viewer has a collection with this slug, for checking where a paste is being filed.
 export async function collectionExists(slug: string) {
   const viewer = await viewerId()
   if (!viewer) return false
@@ -127,8 +118,6 @@ function sameName(a: string, b: string) {
   return a.localeCompare(b, undefined, { sensitivity: "accent" }) === 0
 }
 
-// Lock the owner's row before checking names/counts. Every create and rename takes the same
-// database lock, so concurrent requests across app instances see each other's committed changes.
 export async function createCollection(
   name: string,
   look?: { icon: CollectionIcon; hue: Hue },
@@ -221,21 +210,17 @@ export async function setCollectionIcon(slug: string, icon: CollectionIcon, hue:
   invalidateOwnerApiCache(owner)
 }
 
-// What `deleteCollection` removed, enough for `restoreCollection` to put it all back.
 export interface CollectionSnapshot {
   slug: string
   name: string
   icon: CollectionIcon
   hue: Hue
-  // When it was made, so it takes its old place in the oldest-first order.
+
   createdAt: number
-  // Slugs of the pastes that were filed in it, trashed ones included.
+
   pastes: string[]
 }
 
-// Deletes the collection and takes its pastes out of it; the pastes themselves stay, trashed ones
-// included, so restoring one never points at a collection that is gone. Returns what it removed
-// (null when there was no such collection), for `restoreCollection`.
 export async function deleteCollection(slug: string): Promise<CollectionSnapshot | null> {
   const owner = await requireViewerId()
   return getDb().transaction(async (tx) => {
@@ -270,9 +255,6 @@ export async function deleteCollection(slug: string): Promise<CollectionSnapshot
 
 export type RestoreResult = { status: "ok" } | { status: "duplicate" | "limit" | "taken" }
 
-// Undoes `deleteCollection`: the same collection, in its old place, with its pastes back in it.
-// A paste the viewer filed somewhere else since stays where it is. Fails when the name or link
-// has been taken, or the viewer is at the collection limit, in the meantime.
 export async function restoreCollection(snapshot: CollectionSnapshot): Promise<RestoreResult> {
   const owner = await requireViewerId()
   return getDb().transaction(async (tx) => {

@@ -10,10 +10,6 @@ import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 import { runMaintenanceWork } from "@/lib/request-admission"
 import type { Seconds } from "@/lib/time"
 
-// Fixed-window counters in Postgres, so the limits hold across server instances and restarts. One
-// atomic upsert per hit means simultaneous requests can't all slip under the limit. Old counters
-// are cleared by the scheduled purge (lib/pastes/purge.ts).
-
 export interface Limit {
   policy?: string
   key: string
@@ -45,7 +41,6 @@ export function quotaHeaders(quotas: Iterable<Quota>) {
   }
 }
 
-// Turns counted hits into the verdict, and records each named quota for the response headers.
 export function settle(counted: { limit: Limit; count: number; left: number }[]): Hit {
   let retryAfterSeconds = 0
   const quotas: Quota[] = []
@@ -90,8 +85,6 @@ async function hitOne(limit: Limit) {
   return row
 }
 
-// Counts one hit against every limit and says whether all of them still have room. The hit is
-// counted even when it is refused, so retrying while limited doesn't earn extra attempts.
 export async function hit(limits: Limit[]): Promise<Hit> {
   const counted: Parameters<typeof settle>[0] = []
 
@@ -103,7 +96,6 @@ export async function hit(limits: Limit[]): Promise<Hit> {
   return settle(counted)
 }
 
-// Gives back one hit, for an attempt that turned out to be fine (a correct password).
 export async function refund(limits: Limit[]) {
   const db = getDb()
   for (const { key } of limits) {
@@ -114,9 +106,6 @@ export async function refund(limits: Limit[]) {
   }
 }
 
-// Metered fixed-window counters for high-volume public read routes: hits count in memory without
-// blocking the request on a database write, and repeat-visitor deltas flush in one batched upsert
-// every second so cross-instance limits stay synchronized while one-shot visitors stay off Postgres.
 const METER_FLUSH_MS = 1000
 const METER_MAX_KEYS = 20_000
 

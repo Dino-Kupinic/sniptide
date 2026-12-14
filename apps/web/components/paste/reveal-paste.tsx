@@ -19,15 +19,10 @@ type RevealError = "couldnTReachTheServerTry" | "unlockFirst" | "thisPasteIsGone
 interface Revealed {
   paste: SharedPasteViewData
   burned: boolean
-  // Set for an end-to-end encrypted paste, whose one file is still ciphertext.
+
   encryptionKeyId: string | null
 }
 
-// The share page of a burn-after-read paste. Nothing of it is sent until the visitor asks: the
-// reveal route then hands it over once and burns it, so a link preview can't use it up first.
-// Everyone sees this step and every reveal burns, the owner's included; the owner also gets a link
-// to read it in the app without burning it. Once revealed, the paste renders through the same view
-// and highlighting as any other share page.
 export function RevealPaste({
   slug,
   ownerHref,
@@ -35,19 +30,18 @@ export function RevealPaste({
   after,
 }: {
   slug: string
-  // Set for an end-to-end encrypted paste. The reader's key is checked against it before the
-  // reveal, so a link that lost its key can't spend the only read on text nobody can decrypt.
+
   encryptionKeyId?: string | null
-  // Set when the visitor owns the paste: links to their copy in the app.
+
   ownerHref?: string
-  // Below the gate and the revealed paste, such as the sign-up prompt.
+
   after?: React.ReactNode
 }) {
   const t = useTranslations("Paste")
   const [revealed, setRevealed] = React.useState<Revealed | null>(null)
   const [error, setError] = React.useState<RevealError | null>(null)
   const [pending, startTransition] = React.useTransition()
-  // Whether the page holds the key: unknown until the fragment and the key ring are read.
+
   const [hasKey, setHasKey] = React.useState<boolean | null>(encryptionKeyId ? null : true)
   React.useEffect(() => {
     if (!encryptionKeyId) return
@@ -103,7 +97,7 @@ export function RevealPaste({
               onKey={async (input) => {
                 const key = readKey(input)
                 if (!key || (await keyIdOf(key)) !== encryptionKeyId) return false
-                // The viewer reads the key from the fragment once the paste is revealed.
+
                 window.history.replaceState(window.history.state, "", withKeyFragment("", key))
                 setHasKey(true)
                 return true

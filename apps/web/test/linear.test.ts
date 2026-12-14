@@ -16,9 +16,6 @@ import { listIntegrations } from "@/lib/integrations/store"
 
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// Attaching a paste to a Linear issue through a connected workspace. Only Linear's answers are
-// faked.
-
 process.env.BETTER_AUTH_SECRET = "test-secret-that-is-long-enough-for-better-auth"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -32,8 +29,6 @@ interface Call {
   body: string
 }
 
-// A stand-in for Linear's OAuth and GraphQL endpoints. `attach` is the error the attachment
-// mutation answers with, if any.
 function serveLinear(options: { attach?: "auth" | "missing" } = {}) {
   const calls: Call[] = []
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {

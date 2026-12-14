@@ -4,7 +4,6 @@ import type { CSSProperties } from "react"
 import { ditherSettings } from "@/lib/dither/settings"
 import { hatchedFillStyle } from "@/lib/dither/style"
 
-// Hatched dithercn fill with a solid leading edge. Labels live outside the masked layer.
 export function DitherBar({
   highlight = false,
   active = false,

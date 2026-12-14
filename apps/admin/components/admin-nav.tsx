@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation"
 
 import { activeSection, SECTIONS } from "@/lib/sections"
 
-// The section links: a column in the desktop sidebar and a row under the top bar on phones.
 export function AdminNav({ layout }: { layout: "column" | "row" }) {
   const active = activeSection(usePathname())
   return (

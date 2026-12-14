@@ -30,8 +30,6 @@ export interface AccountsTableRow {
 const number = new Intl.NumberFormat("en-US")
 const NEAR = 0.8
 
-// A figure, its share of the limit and a bar on one scale from 0 to 100%. A share at 80% or more
-// is set in the foreground color and weight, so it doesn't rely on the bar's color alone.
 function Usage({ value, share }: { value: string; share: number | null }) {
   const near = share !== null && share >= NEAR
   return (
@@ -104,7 +102,6 @@ export function AccountsTable({
         <p className="text-sm text-muted-foreground">No one has signed up yet.</p>
       ) : (
         <>
-          {/* Phones get a list, so every account shows all three figures without scrolling. */}
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border lg:hidden">
             {rows.map((row) => (
               <li key={row.id} className="flex flex-col gap-3 p-4">

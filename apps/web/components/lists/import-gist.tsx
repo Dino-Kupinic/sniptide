@@ -29,15 +29,12 @@ import { type ImportableResult, listImportable } from "@/lib/integrations/action
 import type { ImportSummary } from "@/lib/integrations/types"
 import { importPaste, type ImportPreview, previewImport } from "@/lib/pastes/actions"
 
-// Same shape the server accepts: a gist URL or its id, so reading can start as soon as one is
-// pasted.
 const GIST_LINK = /[0-9a-f]{20,40}\/?(?:#.*)?$/i
 const MAX_FILES = 10
 const READ_DELAY = 600
 
 type Step = "link" | "reading" | "files"
 
-// What's selected by default: the files that can be imported, in order, until the paste is full.
 function defaultSelection(gist: ImportPreview) {
   const selected = new Set<string>()
   let total = 0
@@ -51,13 +48,9 @@ function defaultSelection(gist: ImportPreview) {
 
 const shortLink = (link: string) => link.trim().replace(/^https?:\/\//i, "")
 
-// Disabled looks the same for both footer buttons, as in the design: a flat grey button that stays
-// level with Cancel instead of dropping onto its edge.
 const footerButton =
   "px-3.5 disabled:translate-y-0 disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
 
-// The import sheet. The caller owns `open`, so the Import gist buttons and the sidebar's More menu
-// can open the same one; `children` is where a trigger goes when the sheet has its own.
 export function ImportGistSheet({
   open,
   onOpenChange,
@@ -66,7 +59,7 @@ export function ImportGistSheet({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  // Phones open it from the bottom, like the other mobile sheets.
+
   side?: "right" | "bottom"
   children?: React.ReactNode
 }) {
@@ -81,7 +74,7 @@ export function ImportGistSheet({
   const [importError, setImportError] = React.useState<string | null>(null)
 
   const inputRef = React.useRef<HTMLInputElement>(null)
-  // Reads that were started and then superseded (or the sheet closed) are ignored when they land.
+
   const attempt = React.useRef(0)
   const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -115,8 +108,6 @@ export function ImportGistSheet({
     setStep("files")
   }
 
-  // Closing also forgets the gist, so the next opening starts at the link again. That matters when
-  // the sheet outlives the page it was opened from, as it does in the sidebar.
   function close() {
     onOpenChange(false)
     reset()
@@ -130,7 +121,6 @@ export function ImportGistSheet({
   const overLimit = gist ? chosenBytes > gist.limitBytes : false
   const canImport = step === "files" && chosen.length > 0 && !overLimit && busy === null
 
-  // Saves the paste now, then opens it.
   async function importNow() {
     if (!gist || !canImport) return
     setBusy("import")
@@ -151,7 +141,6 @@ export function ImportGistSheet({
     router.push(`/pastes/${result.slug}`)
   }
 
-  // Nothing is saved: the new paste page reads the chosen files and fills in the editor.
   function openInEditor() {
     if (!gist || !canImport) return
     setBusy("editor")
@@ -231,7 +220,7 @@ export function ImportGistSheet({
                   setError(null)
                   clearTimeout(timer.current)
                   if (!GIST_LINK.test(value.trim())) return
-                  // A paste is a finished link; typing waits for a pause.
+
                   const pasted = (event.nativeEvent as InputEvent).inputType === "insertFromPaste"
                   if (pasted) void read(value)
                   else timer.current = setTimeout(() => void read(value), READ_DELAY)
@@ -262,7 +251,6 @@ export function ImportGistSheet({
           ) : null}
         </div>
 
-        {/* The actions wrap under Cancel when a narrow screen or a long translation can't fit them. */}
         <div
           className={cn(
             "flex min-h-16 shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-3 border-t py-4",
@@ -306,9 +294,6 @@ export function ImportGistSheet({
   )
 }
 
-// The "Import gist" button of the list pages and the dashboard.
-// `compact` is the phone's version next to a page title: a 40px icon button whose sheet opens
-// from the bottom.
 export function ImportGistButton({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("Workspace")
   const [open, setOpen] = React.useState(false)
@@ -338,9 +323,6 @@ export function ImportGistButton({ compact = false }: { compact?: boolean }) {
   )
 }
 
-// The connected GitHub account's gists, so one can be picked instead of pasting its link. Without
-// a connection it points to where GitHub gets connected, and it shows nothing on a server that
-// can't connect GitHub.
 function OwnGists({ onPick }: { onPick: (id: string) => void }) {
   const t = useTranslations("Workspace")
   const locale = useLocale()

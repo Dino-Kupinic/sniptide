@@ -34,8 +34,6 @@ interface Row {
   next_expiry: number | null
 }
 
-// Accounts that could be due a step: young enough for the first two steps, or quiet for 30 days
-// without the last one. The step itself is chosen in nextWinbackStep.
 async function candidates(now: Date, after: string) {
   const ms = (value: ReturnType<typeof sql>) => sql`(extract(epoch from ${value}) * 1000)::float8`
   return getDb().execute<Row>(sql`
@@ -87,8 +85,6 @@ function candidate(row: Row): WinbackCandidate {
   }
 }
 
-// Sends the steps that are due, at most WINBACK_EMAIL_BATCH emails per run, so the first run on an
-// instance with many quiet accounts spreads its emails over several hours.
 export async function deliverWinbackEmails(now = new Date()) {
   const { smtp, appUrl, legal, winback, demoMode, resourceLinks } = getConfig()
   const totals = { sent: 0, failed: 0 }
@@ -148,7 +144,6 @@ export async function deliverWinbackEmails(now = new Date()) {
           })
           totals.sent++
         } catch {
-          // Forget the claim, so the next run tries this step again while it is still due.
           await getDb()
             .delete(winbackLog)
             .where(and(eq(winbackLog.userId, row.id), eq(winbackLog.step, step)))

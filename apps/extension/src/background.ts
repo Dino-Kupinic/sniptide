@@ -14,13 +14,9 @@ import {
 } from "./lib/protocol"
 import { createSessions, type Session, SignedOutError } from "./lib/session"
 
-// The extension's service worker. It owns the tokens and every request to Sniptide, saves the
-// selection from the context menu and the keyboard shortcut, and answers the popup.
-
 const MENU_ID = "save-selection"
 const COMMAND = "save-selection"
-// Tide Blue and white from packages/ui/src/styles/globals.css. The badge API takes no CSS
-// variables, and the mark itself tells success from failure.
+
 const BADGE = { fill: "#2A26EC", text: "#FFFFFF" }
 
 const sessions = createSessions({
@@ -41,7 +37,7 @@ const sessions = createSessions({
     try {
       callback = await chrome.identity.launchWebAuthFlow({ url, interactive: true })
     } catch {}
-    // Chrome rejects without a usable reason when the reader closes the window.
+
     if (!callback) throw new OAuthError(messages.signInCancelled, "cancelled")
     return callback
   },
@@ -76,7 +72,6 @@ async function createPaste(request: Extract<Request, { type: "create" }>) {
   const { paste } = await sessions.run((client) => client.createPaste(request.input, request.key))
   if (request.expiry === "never") return { paste, warning: null }
   try {
-    // The expiry is a sharing setting, which the API takes after the paste exists.
     await sessions.run((client) => client.updateSettings(paste.id, { expiry: request.expiry }))
     return { paste, warning: null }
   } catch {
@@ -119,8 +114,6 @@ async function handle(request: Request): Promise<Replies[Request["type"]]> {
 }
 
 chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
-  // A toast in a web page may only take back the paste it announced. Everything else must come
-  // from one of the extension's own pages.
   const ownPage = sender.url?.startsWith(chrome.runtime.getURL("")) ?? false
   if (sender.id !== chrome.runtime.id || (!ownPage && request.type !== "undo")) return false
   handle(request)
@@ -138,7 +131,6 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
   return true
 })
 
-// Shows a toast in the tab, or marks the toolbar button on a page Chrome keeps extensions out of.
 async function toast(tabId: number, content: Omit<PageToast, "dismissLabel">) {
   try {
     await chrome.scripting.executeScript({
@@ -169,13 +161,11 @@ async function selectionIn(
       if (result?.result) return result.result
     } catch {}
   }
-  // Chrome's own copy of the selection has no line breaks, so it's the fallback for pages and
-  // frames a script can't read.
+
   if (!fallbackText?.trim()) return null
   return { text: fallbackText, title: tab.title ?? "", url: tab.url ?? "", hints: [] }
 }
 
-// Saves the tab's selection with the reader's defaults, copies the link and says so in the page.
 async function quickSave(tab: chrome.tabs.Tab, frameId?: number, fallbackText?: string) {
   if (tab.id === undefined) return
   const tabId = tab.id

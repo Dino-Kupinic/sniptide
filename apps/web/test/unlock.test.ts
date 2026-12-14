@@ -9,8 +9,6 @@ import { readSharedPaste } from "@/lib/pastes/store"
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 import { request } from "./request"
 
-// The password gate must not allow unlimited guessing, from one visitor or spread across many.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const PASSWORD = "correct horse"
@@ -32,7 +30,6 @@ describeDb("unlocking a paste", () => {
     await resetDatabase()
   })
   beforeEach(async () => {
-    // These requests come through one proxy that appends to X-Forwarded-For.
     process.env.CLIENT_IP_SOURCE = "x-forwarded-for"
     await resetDatabase()
     await seedUser("owner")
@@ -145,10 +142,9 @@ describeDb("unlocking a paste", () => {
   test("bounds the request: oversized bodies, long passwords and junk are refused", async () => {
     expect((await attempt("pw", "", "203.0.113.1", "x".repeat(5000))).status).toBe(413)
     expect((await attempt("pw", "a".repeat(201))).status).toBe(400)
-    // Refused before any hashing or counting.
+
     expect(await getDb().select().from(rateLimit)).toHaveLength(0)
 
-    // A body that isn't a password is just a wrong guess.
     expect((await attempt("pw", "", "203.0.113.1", "not json")).status).toBe(401)
     expect((await attempt("pw", "", "203.0.113.1", '{"password":5}')).status).toBe(401)
   })

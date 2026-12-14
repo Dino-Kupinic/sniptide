@@ -11,21 +11,9 @@ import { DAY, MINUTE } from "@/lib/time"
 
 import { eventBreakdown, eventStats } from "./stats-sql"
 
-// The scheduled half of paste analytics. Hits land in paste_event as they happen
-// (lib/pastes/events.ts); this job folds them into the per-day tables that keep the history
-// cheap, then lets go of the hits it no longer needs.
-//
-// Runs resume after the last finalized day and replace each completed day's rows, so a run that
-// is repeated, interrupted or run twice at once leaves the same numbers. A day is finalized,
-// and from then on read from the rollup tables only, once the run
-// that rolled it up started after the day had been over for SETTLE_MS. The Analytics page reads
-// the days after that straight from paste_event, so it is exact whenever it is opened and never
-// waits for this job.
-
 const ROLLUP_LOCK = 0x5e1d_7a1f
 const SETTLE_MS = 5 * MINUTE
-// Hits stay this many whole days back from today (today included), so the page can show the last
-// 24 hours by the hour next to the 24 before.
+
 const EVENT_DAYS = 3
 
 function dayOf(time: number) {

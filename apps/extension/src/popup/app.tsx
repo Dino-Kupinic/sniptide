@@ -23,7 +23,6 @@ export function App() {
     void ask({ type: "state" }).then(setState)
   }, [])
 
-  // The worker answers within a frame, so an empty popup of the right width avoids a flash.
   if (!state) return <div className="h-40" />
   const { account, settings } = state
   if (!account) return <SignIn onState={setState} />

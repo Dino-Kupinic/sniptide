@@ -163,8 +163,6 @@ export function handleApiFastPath(
     if (cached && writeCachedApiResponse(request, response, owner, cached, helpers)) return true
   }
 
-  // Coalesce concurrent misses for an already-authenticated owner on the same URL behind one
-  // leader render; each follower still runs its own token rate-limit check when released.
   const inFlight = apiInFlightMap()
   const flightKey = owner ? `${owner.userId}\0${cacheKey}` : null
   if (owner && flightKey) {
@@ -179,7 +177,6 @@ export function handleApiFastPath(
     }
   }
 
-  // Cache miss on GET: capture verified 200 JSON responses to populate the owner read cache.
   if (request.method !== "GET") return dispatch()
 
   const waiters: ApiWaiter[] | null = flightKey && inFlight.size < MAX_API_INFLIGHT_KEYS ? [] : null
@@ -267,9 +264,7 @@ export function handleApiFastPath(
               force ? { force: true } : undefined,
             )
           }
-        } catch {
-          // Never interfere with sending the response.
-        }
+        } catch {}
       }
     }
     const result = Reflect.apply(origEnd, this, args)

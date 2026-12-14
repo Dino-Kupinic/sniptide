@@ -85,11 +85,11 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
       listCollections(),
       owned ? listPasteShares(slug) : null,
       getSession(),
-      // An encrypted paste's one file is ciphertext; the browser decrypts and colours it.
+
       paste.encryptionKeyId ? [] : highlightFilesRuns(paste.files),
     ])
   if (share && !share.seen) await markShareSeen(slug)
-  // Services the owner can send this paste to, such as Slack, when the server has their app.
+
   const shareProviders =
     owned && session && !paste.encryptionKeyId
       ? (await listIntegrations(session.user.id)).flatMap(({ id, name, available, connection }) => {
@@ -100,7 +100,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
 
   const { encryptionKeyId } = paste
   const envelope = encryptionKeyId ? paste.files[0]?.content : undefined
-  // Content is fixed once encrypted, so there is nothing to edit, duplicate or compare.
+
   const canEdit = !encryptionKeyId && (owned || share?.access === "edit")
   const url = `${origin}/${paste.slug}`
   const first = files[0]
@@ -110,7 +110,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
     : { label: t("shared"), href: "/shared" }
   const revision = paste.revisionCount
   const viewer = session?.user
-  // A link that works for anyone who has it, which is what a channel post or an embed needs.
+
   const linkShareable =
     paste.visibility !== "private" &&
     !paste.password &&
@@ -139,7 +139,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
         webhookTargets={WEBHOOK_TARGETS.filter((target) => Boolean(getConfig().webhooks[target]))}
         webhookAllowed={linkShareable}
         shareProviders={shareProviders}
-        // Mirrors exportReveal in lib/integrations/exports.ts, which checks again on send.
+
         shareReveal={
           paste.visibility !== "private" && !paste.password && !paste.burnAfterRead
             ? "details"
@@ -164,7 +164,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
     encryptionKeyId,
   }
 
-  // Rendered once and shown in the desktop side panel and in the mobile sheets.
   const views = (
     <>
       <p className="flex items-baseline gap-1.5">
@@ -198,7 +197,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
       )}
       <ol className="flex flex-col divide-y divide-border">
         {paste.revisions.map((entry, index) => {
-          // Counted from the oldest, the way "Restored revision 3" names them.
           const number = paste.revisionCount - (paste.revisionPage - 1) * 20 - index
           const current = index === 0 && paste.revisionPage === 1
           return (
@@ -273,7 +271,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
 
   const page = (
     <ActiveFileProvider>
-      {/* The page's own heading carries the visibility badge, so the bar keeps only the title. */}
       <PageTopBar
         parent={parent}
         title={<TruncatedText className="max-w-80">{paste.title}</TruncatedText>}
@@ -312,7 +309,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
         }
       />
       <div className="flex flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] lg:gap-5 lg:p-7 lg:pb-7">
-        {/* Mobile header */}
         <GroupedCanvas />
         <div className="sticky top-0 z-20 box-content flex h-[52px] items-center justify-between gap-1 bar-translucent pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] lg:hidden">
           <MobileBackLink fallback={parent} />
@@ -333,14 +329,13 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
           </div>
         </div>
 
-        {/* Title, description and code card sit where the editor puts them, so Edit doesn't jump. */}
         <div className="flex min-w-0 flex-col gap-1.5 px-4 lg:px-0">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="min-w-0 [overflow-wrap:anywhere] font-heading text-[26px] leading-8 font-bold tracking-[-0.02em] lg:text-2xl">
               {paste.title}
             </h1>
             <ExpiredBadge expiresAt={paste.expiresAt} />
-            {/* The owner's Sharing row below already shows the visibility. */}
+
             {owned ? null : <VisibilityBadge paste={paste} />}
           </div>
           <ExpiredNotice expiresAt={paste.expiresAt} />
@@ -356,7 +351,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             >
               {host}/{paste.slug}
             </a>
-            {/* The link above is desktop only, so on phones the line starts without a dot. */}
+
             {collection ? (
               <>
                 <MetaDivider className="max-lg:hidden" />
@@ -438,7 +433,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
           </div>
         </SidePanelProvider>
 
-        {/* Mobile settings list */}
         <div className="mx-4 pt-7 lg:hidden">
           {owned ? (
             <SharingPanel state={sharingState}>
@@ -472,7 +466,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
           )}
         </div>
 
-        {/* Mobile bottom actions */}
         <div className="fixed inset-x-0 bottom-0 z-20 box-content flex h-16 items-center gap-2.5 border-t border-border bg-background pr-[max(1rem,env(safe-area-inset-right))] pb-[env(safe-area-inset-bottom)] pl-[max(1rem,env(safe-area-inset-left))] lg:hidden">
           {shareDialog("icon") ?? (
             <ShareButton
@@ -498,7 +491,6 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
   )
 }
 
-// The recipient's "Shared with you" panel: who shared it, what they can do, and a way out.
 async function SharedWithYou({
   slug,
   title,
@@ -551,7 +543,6 @@ function MobileRow({ label, value }: { label: string; value: React.ReactNode }) 
   )
 }
 
-// A dot between the facts on phones, where they wrap as one line of text, and a hairline on desktop.
 function MetaDivider({ className }: { className?: string }) {
   return (
     <span aria-hidden="true" className={cn("lg:h-3.5 lg:w-px lg:bg-border", className)}>

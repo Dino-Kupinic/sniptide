@@ -1,7 +1,5 @@
 import { z } from "zod"
 
-// A per-account limit as the app reads it: a number, a size like "100MB" for storage, or
-// "0", "unlimited", "none" or "off" for no limit. Units are binary, the same as the app's.
 const NO_LIMIT = /^(0|unlimited|none|off)$/i
 const UNITS: Record<string, number> = {
   b: 1,
@@ -35,31 +33,27 @@ function limit(sizes: boolean) {
   })
 }
 
-// The admin app's settings. It runs next to a hosted Sniptide instance: the same database for drafts
-// and the subscriber count, the same Resend segment for sending, and the app's URL for the logo,
-// fonts and links in the email.
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_URL: z.url({ message: "must be the Sniptide app's URL, like https://app.sniptide.com." }),
   ADMIN_PASSWORD: z.string().min(16, "must be at least 16 characters."),
   RESEND_API_KEY: z.string().min(1),
   RESEND_SEGMENT_ID: z.string().min(1),
-  // One Resend topic per kind of email, so each send reaches only the people who chose that kind.
+
   RESEND_TOPIC_UPDATES: z.string().min(1),
   RESEND_TOPIC_SURVEYS: z.string().min(1),
   RESEND_TOPIC_GUIDES: z.string().min(1),
   BROADCAST_FROM: z.string().min(1),
   BROADCAST_TEST_TO: z.email(),
-  // The same limits the app enforces, so the Accounts page measures against them.
+
   ACCOUNT_STORAGE_BYTES: limit(true).default(100 * 1024 ** 2),
   ACCOUNT_PASTE_LIMIT: limit(false).default(1000),
-  // Where the weekly limits digest goes. Defaults to BROADCAST_TEST_TO.
+
   DIGEST_TO: z.email().optional(),
   OPERATOR_NAME: z.string().max(200).optional(),
   OPERATOR_ADDRESS: z.string().max(500).optional(),
 })
 
-// Read on every call, which is cheap here and lets tests change variables between calls.
 export function getConfig(env: Record<string, string | undefined> = process.env) {
   const present = Object.fromEntries(
     Object.entries(env).filter(([, value]) => value !== undefined && value.trim() !== ""),

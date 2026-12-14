@@ -6,11 +6,6 @@ import { eq } from "drizzle-orm"
 import { getConfig } from "./config"
 import { getDb } from "./db"
 
-// Images for emails: the editor uploads a file, the admin app stores it in the shared database and
-// the Sniptide app serves it at a public https address that every mail client can load.
-
-// Mail clients render PNG, JPEG and GIF everywhere. WebP, AVIF and SVG fail in Outlook and some
-// webmail, so the editor converts those before uploading.
 export const IMAGE_TYPES = {
   "image/png": "png",
   "image/jpeg": "jpg",
@@ -18,14 +13,11 @@ export const IMAGE_TYPES = {
 } as const
 export type ImageType = keyof typeof IMAGE_TYPES
 
-// Large enough for a sharp full-width screenshot, small enough to keep an email quick to open.
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_SIDE = 10_000
 
 export type ImageInfo = { type: ImageType; width: number; height: number }
 
-// Reads the type and size from the file's own bytes, so a renamed file or a wrong content type
-// from the browser can't store something mail clients won't show.
 export function imageInfo(bytes: Uint8Array): ImageInfo | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const valid = (info: ImageInfo) =>
@@ -33,7 +25,6 @@ export function imageInfo(bytes: Uint8Array): ImageInfo | null {
       ? info
       : null
 
-  // PNG: the signature, then the IHDR chunk with the width and height.
   if (
     bytes.length >= 24 &&
     view.getUint32(0) === 0x89504e47 &&
@@ -43,7 +34,6 @@ export function imageInfo(bytes: Uint8Array): ImageInfo | null {
     return valid({ type: "image/png", width: view.getUint32(16), height: view.getUint32(20) })
   }
 
-  // GIF: "GIF87a" or "GIF89a", then the logical screen size in little-endian.
   if (bytes.length >= 10 && /^GIF8[79]a$/.test(String.fromCharCode(...bytes.subarray(0, 6)))) {
     return valid({
       type: "image/gif",
@@ -52,7 +42,6 @@ export function imageInfo(bytes: Uint8Array): ImageInfo | null {
     })
   }
 
-  // JPEG: walk the markers to the first start-of-frame, which holds the size.
   if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
     let offset = 2
     while (offset + 9 < bytes.length) {
@@ -78,8 +67,6 @@ export function imageInfo(bytes: Uint8Array): ImageInfo | null {
   return null
 }
 
-// The public address carries the size, so the email can give the image a width attribute without
-// a database lookup. Outlook on Windows ignores max-width and needs that attribute.
 export function publicImageUrl(
   appUrl: string,
   image: { id: string; contentType: string; width: number; height: number },
@@ -93,8 +80,6 @@ export type UploadError = "notFound" | "alreadySent" | "tooLarge" | "unsupported
 export type UploadResult =
   { ok: true; url: string; width: number; height: number } | { ok: false; error: UploadError }
 
-// Stores an image for a draft. A sent broadcast is a record of what went out, so it takes no new
-// images.
 export async function storeImage(broadcastId: string, bytes: Uint8Array): Promise<UploadResult> {
   if (bytes.byteLength > MAX_IMAGE_BYTES) return { ok: false, error: "tooLarge" }
   const info = imageInfo(bytes)

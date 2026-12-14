@@ -253,7 +253,7 @@ describeDb("encrypted web secrets", () => {
     expect((await call(command)).status).toBe(404)
     signInAs("ada")
     expect((await call(command, "https://attacker.example")).status).toBe(403)
-    // Behind a reverse proxy request.url is the server's own address, and the forwarded host counts.
+
     const proxied = { host: "sniptide.example", "x-forwarded-proto": "https" }
     expect((await call(command, "https://sniptide.example", proxied)).status).toBe(200)
     expect((await call(command, "https://attacker.example", proxied)).status).toBe(403)

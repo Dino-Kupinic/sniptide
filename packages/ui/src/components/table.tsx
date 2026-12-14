@@ -4,8 +4,6 @@ import { cn } from "cn"
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
 import * as React from "react"
 
-// The pinned actions column fades the columns scrolling under it, and the fade goes away once the
-// table is scrolled to its right edge or fits without scrolling.
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   const container = React.useRef<HTMLDivElement>(null)
   const [atEnd, setAtEnd] = React.useState(true)
@@ -74,10 +72,6 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   return <td className={cn("h-16 px-5 align-middle whitespace-nowrap", className)} {...props} />
 }
 
-// A checked row (`data-selected`) takes a deeper tint than hover, so a selection reads at a glance.
-// The actions column stays at the right edge while the other columns scroll under it. It paints an
-// opaque fill, so the row's hover tint is mixed into it rather than layered on top. A short fade on
-// its left edge shows that more columns sit behind it.
 const pinned =
   "sticky right-0 bg-background before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-8 before:bg-linear-to-l before:from-background before:to-transparent before:transition-opacity group-data-[at-end=true]/scroll:before:opacity-0 group-hover/row:bg-[color-mix(in_oklab,var(--background),var(--muted)_40%)] group-hover/row:before:from-[color-mix(in_oklab,var(--background),var(--muted)_40%)] group-data-[selected=true]/row:bg-[color-mix(in_oklab,var(--background),var(--muted)_70%)] group-data-[selected=true]/row:before:from-[color-mix(in_oklab,var(--background),var(--muted)_70%)]"
 
@@ -100,8 +94,6 @@ function TablePinnedCell({ className, ...props }: React.ComponentProps<"td">) {
 
 type SortDirection = "asc" | "desc"
 
-// A column header that sorts by its column. The first click applies `firstDirection`, and each
-// click after that flips it. An idle header only shows its arrow on hover.
 function TableSortHead({
   direction,
   firstDirection = "asc",

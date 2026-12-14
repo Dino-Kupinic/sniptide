@@ -15,7 +15,6 @@ import { getDb } from "@/lib/db"
 
 let testClient: ResendClient | undefined
 
-// Tests swap in a fake so they never reach Resend.
 export function setResendClientForTests(client: ResendClient | undefined) {
   testClient = client
 }
@@ -26,8 +25,6 @@ function resendClient() {
   return testClient ?? createResendClient(broadcasts)
 }
 
-// The kinds of email Settings offers: all three with the Resend topics configured, otherwise only
-// product updates.
 export function productEmailKinds(): EmailTopic[] {
   const broadcasts = getConfig().broadcasts
   if (!broadcasts) return []
@@ -38,7 +35,6 @@ function topicIds(): TopicIds | undefined {
   return getConfig().broadcasts?.topics
 }
 
-// The kinds an account turned on, or none when it isn't subscribed.
 export async function productEmailTopics(userId: string): Promise<EmailTopic[]> {
   const [row] = await getDb()
     .select({ topics: broadcastSubscription.topics })
@@ -53,16 +49,11 @@ export async function hasProductEmails(userId: string) {
 
 export type ProductEmailsResult = { ok: true } | { ok: false; error: string }
 
-// Opts the contact in to exactly the chosen kinds. Without configured topics there is only one
-// kind, and the segment alone decides who gets it.
 async function syncTopics(resend: ResendClient, email: string, topics: string[]) {
   const choices = topicSubscriptions(topicIds(), topics)
   if (choices.length) await resend.setTopics(email, choices)
 }
 
-// Turns one kind of email on or off for an account. Turning off the last kind unsubscribes the
-// contact. Resend is updated first, so a switch in Settings never says "on" for an address Resend
-// doesn't have.
 export async function setProductEmails(
   userId: string,
   enabled: boolean,
@@ -108,15 +99,10 @@ export async function setProductEmails(
   return { ok: true }
 }
 
-// What the opt-in box at sign-up and in the welcome wizard turns on: product updates and surveys
-// when the topics are configured, otherwise product updates, the only kind there is. Guides stay
-// a choice in Settings.
 function optInTopics(): EmailTopic[] {
   return productEmailKinds().includes("survey") ? ["update", "survey"] : ["update"]
 }
 
-// Which opt-in box to show, so its label names exactly what ticking it turns on, or null on a
-// server that sends no product email.
 export type ProductEmailOffer = "updates" | "updatesAndSurveys"
 
 export function productEmailOffer(): ProductEmailOffer | null {
@@ -125,11 +111,6 @@ export function productEmailOffer(): ProductEmailOffer | null {
   return kinds.includes("survey") ? "updatesAndSurveys" : "updates"
 }
 
-// The box on the sign-up form records the subscription right away with the kinds optInTopics
-// names. The address reaches Resend once it is verified: at once for GitHub
-// and Google, and after the verification link for email sign-up (see syncPendingSubscription).
-// The Resend calls run in the background and log their failures, because an email provider must
-// never slow down or stop a sign-up.
 export async function optInAtSignUp(created: {
   id: string
   email: string
@@ -146,8 +127,6 @@ export async function optInAtSignUp(created: {
     )
 }
 
-// GitHub and Google sign-ups never see the sign-up form, so the welcome wizard offers them the same
-// box once. Accounts with a password saw it at sign-up, and subscribed accounts already chose.
 export async function offerWelcomeOptIn(userId: string) {
   if (productEmailKinds().length === 0) return false
   const db = getDb()
@@ -166,9 +145,6 @@ export async function offerWelcomeOptIn(userId: string) {
   return !subscribed && !credential
 }
 
-// Records the welcome wizard's box like the sign-up box and sends it to Resend. GitHub and Google
-// addresses arrive verified, so the contact goes out at once. A Resend failure is logged and the
-// row stays unsynced for the backfill, so the wizard always moves on.
 export async function optInAtWelcome(userId: string) {
   if (!(await offerWelcomeOptIn(userId))) return
   const db = getDb()
@@ -183,8 +159,6 @@ export async function optInAtWelcome(userId: string) {
   )
 }
 
-// Sends a subscription that hasn't reached Resend yet, once its address is verified. It never
-// re-subscribes an address that unsubscribed through Resend's own link (see syncContact).
 async function syncPendingSubscription(userId: string) {
   const resend = resendClient()
   if (!resend) return
@@ -201,7 +175,7 @@ async function syncPendingSubscription(userId: string) {
     .where(and(eq(broadcastSubscription.userId, userId), isNull(broadcastSubscription.syncedAt)))
   if (!row?.emailVerified || row.email !== row.accountEmail) return
   const outcome = await syncContact(resend, row.email, topicSubscriptions(topicIds(), row.topics))
-  // The address unsubscribed through Resend's link before, so the subscription follows Resend.
+
   if (outcome === "unsubscribed") {
     await db.delete(broadcastSubscription).where(eq(broadcastSubscription.userId, userId))
     return
@@ -212,9 +186,6 @@ async function syncPendingSubscription(userId: string) {
     .where(eq(broadcastSubscription.userId, userId))
 }
 
-// After an email change the contact moves to the new address, so updates follow the account and
-// the old address stops getting them. After an email verification a waiting sign-up opt-in goes
-// out.
 export async function afterAccountUpdate(changed: { id: string; email: string }) {
   await followEmailChange(changed)
   await syncPendingSubscription(changed.id)
@@ -229,8 +200,7 @@ export async function followEmailChange(changed: { id: string; email: string }) 
     .from(broadcastSubscription)
     .where(eq(broadcastSubscription.userId, changed.id))
   if (!row || row.email === changed.email) return
-  // A subscription that hasn't reached the segment yet is sent from the new address afterwards
-  // (see afterAccountUpdate). An older contact at the previous address, if Resend has one, goes.
+
   if (!row.syncedAt) {
     await resend.remove(row.email)
     await db
@@ -248,7 +218,6 @@ export async function followEmailChange(changed: { id: string; email: string }) 
     .where(eq(broadcastSubscription.userId, changed.id))
 }
 
-// A deleted account's contact is deleted at Resend too. The row goes with the user.
 export async function forgetAccount(deleted: { id: string }) {
   const resend = resendClient()
   if (!resend) return

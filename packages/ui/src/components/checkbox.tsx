@@ -14,7 +14,6 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       )}
       {...props}
     >
-      {/* A select-all box shows a dash while only some of its rows are checked. */}
       <CheckboxPrimitive.Indicator
         className="flex items-center justify-center"
         render={(indicatorProps, state) => (

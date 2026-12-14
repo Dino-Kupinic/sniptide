@@ -24,7 +24,7 @@ interface ProfilePaste {
 
 export interface Profile {
   id: string
-  // The normalized handle in the URL, and the one the owner chose to display.
+
   username: string
   displayUsername: string
   name: string
@@ -34,19 +34,16 @@ export interface Profile {
   pastes: ProfilePaste[]
   page: number
   pageCount: number
-  // Pastes matching the search and language, and public pastes in all.
+
   total: number
   totalAll: number
   q: string
   language: string | null
   languages: string[]
-  // Public pastes created per UTC day ("2026-11-04"), over the last ACTIVITY_DAYS days.
+
   activity: Record<string, number>
 }
 
-// The pastes a profile lists: the ones anyone could already find and open with no link, session,
-// password or reveal step. Unlisted, private, password-protected and burn-after-read pastes stay
-// off it, and so do trashed, expired and moderated ones.
 function profilePastesWhere(ownerId: string, now = new Date()) {
   return and(
     eq(paste.ownerId, ownerId),
@@ -59,8 +56,6 @@ function profilePastesWhere(ownerId: string, now = new Date()) {
   )
 }
 
-// The account behind sniptide.com/@<handle>, matched without regard to case. Accounts that are
-// only a pending invitation, and the shared demo guest, have no profile.
 const findProfileOwner = cache(async (handle: string) => {
   const normalized = handle.toLowerCase()
   if (!USERNAME_PATTERN.test(normalized)) return null
@@ -83,23 +78,20 @@ const findProfileOwner = cache(async (handle: string) => {
 
 export interface ProfileQuery {
   page?: number
-  // Matches the title or the link, without regard to case.
+
   q?: string
-  // A language id, such as "typescript": only pastes whose first file is in it.
+
   language?: string
 }
 
 export const PROFILE_QUERY_MAX = 100
-// The activity grid's span: 53 weeks, so the oldest column is a full week.
+
 export const ACTIVITY_DAYS = 53 * 7
 
 function escapeLike(value: string) {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`)
 }
 
-// A public profile with one page of its pastes, newest first, narrowed by an optional search and
-// language. The activity grid and the language options always cover every public paste. Null when
-// the handle has no profile, or the page is past the last one.
 export const readProfile = cache(
   async (handle: string, query: ProfileQuery = {}): Promise<Profile | null> => {
     const page = query.page ?? 1

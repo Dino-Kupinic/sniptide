@@ -30,12 +30,10 @@ const fontMono = localFont({
   variable: "--font-mono",
 })
 
-// Name shown when the app is added to an iOS home screen.
 export const metadata: Metadata = {
   other: { "apple-mobile-web-app-title": "Sniptide" },
 }
 
-// viewport-fit=cover lets the mobile tab bar pad itself past the home indicator.
 export const viewport: Viewport = {
   viewportFit: "cover",
 }

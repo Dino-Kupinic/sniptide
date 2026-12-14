@@ -4,8 +4,6 @@ import postgres from "postgres"
 import { envInteger } from "./config"
 import { relations } from "./schema"
 
-// Postgres through postgres.js. DATABASE_URL is a regular connection string
-// (postgres://user:password@host:5432/sniptide).
 export function createDb(url: string) {
   const client = postgres(url, {
     max: envInteger("DATABASE_POOL_SIZE", 20, 1, 100),

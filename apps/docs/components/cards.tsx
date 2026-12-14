@@ -19,8 +19,6 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   external?: boolean
 }
 
-// A card in an index of pages: a plain icon, the page title in the heading face and one line about
-// it, on a hairline panel. A linked card's border darkens on hover and the panel takes the fill.
 export function Card({
   icon,
   title,

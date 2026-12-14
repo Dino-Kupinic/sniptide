@@ -26,9 +26,6 @@ import {
 } from "./widget-board"
 import { type DashboardSource, useDashboardData } from "./widgets"
 
-// Greets in the viewer's own time of day. The server goes by the time zone the browser left in
-// the sidebar cookie and falls back to a neutral greeting on a first visit. The layout effect
-// then applies the browser's clock before paint.
 function Greeting({ firstName }: { firstName: string }) {
   const t = useTranslations("Workspace")
   const { timeZone } = useSidebarState()
@@ -40,7 +37,6 @@ function Greeting({ firstName }: { firstName: string }) {
 
   return (
     <h1
-      // The hour can turn between the server's render and hydration.
       suppressHydrationWarning
       className="font-heading text-[34px] leading-[41px] font-bold tracking-[-0.02em] lg:text-4xl lg:leading-10"
     >
@@ -58,8 +54,6 @@ function Greeting({ firstName }: { firstName: string }) {
   )
 }
 
-// The signed-in home: what needs attention and the widgets the person chose, starting from the
-// Agents template. Figures and charts live on /analytics.
 export function Dashboard({
   data,
   layout,
@@ -76,14 +70,13 @@ export function Dashboard({
   agents: ConnectedAgent[]
   templates: DashboardTemplates
   firstName: string
-  // The share-link origin for row links, and the app's own origin for the MCP server address.
+
   origin: string
   appOrigin: string
 }) {
   const dashboard = useDashboardLayout(layout, sizes, { templates: templates !== null })
   const [editing, setEditing] = React.useState(false)
 
-  // Once per visit with what the page loaded with; later changes are their own events.
   const onLoad = React.useRef({ agents: agents.length, widgets: layout.join(",") })
   React.useEffect(() => {
     track("dashboard_viewed", {
@@ -126,8 +119,6 @@ export function Dashboard({
   )
 }
 
-// The greeting and the page's actions. They need nothing the page loads, so the loading state
-// shows them as they are.
 function DashboardHeader({
   firstName,
   attention,
@@ -157,8 +148,6 @@ function DashboardHeader({
           </Button>
         </div>
       ) : (
-        // Phones start a paste or import a gist from the tiles above the widgets, and open
-        // Customize from the leading edge of the top bar.
         <div className="hidden items-center gap-2 lg:flex">
           <MobileHeaderLeading>
             <button
@@ -184,8 +173,6 @@ function DashboardHeader({
   )
 }
 
-// The dashboard before its page arrives: the greeting and actions, which the shell can already
-// draw. The widgets follow with the layout the account chose, each behind its own placeholder.
 export function DashboardLoading() {
   const viewer = useViewer()
   return (
@@ -196,8 +183,6 @@ export function DashboardLoading() {
   )
 }
 
-// One line under the greeting on a wide screen, shown only when a link expires within 48 hours or
-// already has. Phones keep the greeting on its own.
 function AttentionLine({ data: source }: { data: DashboardSource }) {
   const data = useDashboardData(source)
   const t = useTranslations("Workspace")

@@ -23,10 +23,6 @@ import { checkSlug } from "@/lib/pastes/actions"
 import { customLink, customLinkName } from "@/lib/pastes/links"
 import type { Expiry, Visibility } from "@/lib/pastes/types"
 
-// The paste editor's options (visibility, expiry, custom link, collection, password, burn after
-// read). The desktop panel and the mobile settings sheet show the same pieces; `large` gives the
-// sheet's controls touch-sized heights.
-
 export const visibilityOptions: { value: Visibility; label: string }[] = [
   { value: "private", label: "Private" },
   { value: "unlisted", label: "Unlisted" },
@@ -46,7 +42,6 @@ const NO_COLLECTION = "none"
 
 export type SlugStatus = "idle" | "checking" | "ok" | "taken"
 
-// Enter finishes a field without submitting the editor's form.
 function commitOnEnter(onCommit?: () => void) {
   return (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter" || !onCommit) return
@@ -110,10 +105,6 @@ export function ExpiryChips({
   )
 }
 
-// The custom link field. Custom links live in the viewer's namespace, so the field edits only the
-// name after "<handle>/" and reports the whole link ("<handle>/<name>") through onChange.
-// A paste whose link is outside the namespace (generated, or made before namespaces) shows an
-// empty field and keeps its link until a name is typed.
 export function SlugInput({
   value,
   handle,
@@ -126,10 +117,10 @@ export function SlugInput({
   value: string
   handle: string | null | undefined
   onChange: (value: string) => void
-  // The person finished typing (left the field or pressed Enter).
+
   onCommit?: () => void
   status: SlugStatus
-  // Touch size for the mobile settings sheet.
+
   large?: boolean
   disabled?: boolean
 }) {
@@ -159,8 +150,6 @@ export function SlugInput({
           disabled && "opacity-50",
         )}
       >
-        {/* The side panel is too narrow for the host as well, so the prefix starts at the
-            handle and the full address is its tooltip. */}
         <span
           title={`${host}/@${handle}/`}
           className="flex h-full min-w-0 max-w-[50%] items-center border-r border-input bg-sidebar pr-2 pl-2.5 font-mono text-xs text-muted-foreground"
@@ -276,7 +265,7 @@ export function ToggleRow({
 }: {
   label: string
   description?: string
-  // A longer explanation behind a "?" button beside the label.
+
   help?: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
@@ -308,8 +297,6 @@ export function ToggleRow({
   )
 }
 
-// Styled as a tooltip, but built on a popover that opens on hover: a tooltip never opens on a
-// touch screen, and a popover also opens on tap and closes on a tap outside.
 function HelpTip({ label, text }: { label: string; text: string }) {
   const t = useTranslations("Paste")
   return (
@@ -349,7 +336,7 @@ export function PasswordInput({
 }: {
   value: string
   onChange: (value: string) => void
-  // The person finished typing (left the field or pressed Enter).
+
   onCommit?: () => void
   placeholder: string
   large?: boolean

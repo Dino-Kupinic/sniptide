@@ -11,7 +11,7 @@ const headers = { "cache-control": "private, no-store" }
 
 export async function POST(request: Request) {
   const config = getConfig()
-  // Collection belongs to the hosted service; self-hosted operators need no ingestion key.
+
   if (config.appUrl !== "https://app.sniptide.com" || !config.analytics || !config.authSecret)
     return new Response(null, { status: 404, headers })
   try {

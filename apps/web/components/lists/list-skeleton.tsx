@@ -2,12 +2,8 @@ import { Skeleton } from "@sniptide/ui/components/skeleton"
 import { TableCell, TablePinnedCell, TableRow } from "@sniptide/ui/components/table"
 import { cn } from "@sniptide/ui/lib/utils"
 
-// Text of varying length reads as a list. The widths repeat every five rows.
 const titleWidths = ["w-40", "w-64", "w-48", "w-56", "w-36"]
 
-// Rows for a list table that is still loading. They sit in the table's own columns, so the
-// loaded rows land where these were. `cells` gives each column after the title a width class, or
-// null for a column that stays empty.
 export function SkeletonTableRows({
   rows,
   cells,
@@ -15,12 +11,11 @@ export function SkeletonTableRows({
   detail = false,
   icon = false,
 }: {
-  // An icon before the title, such as a collection's.
   icon?: boolean
   rows: number
   cells: (string | null)[]
   rowClassName?: string
-  // A second line under the title, such as the paste's link.
+
   detail?: boolean
 }) {
   return Array.from({ length: rows }, (_, row) => (
@@ -45,7 +40,6 @@ export function SkeletonTableRows({
   ))
 }
 
-// The phone list's rows: an icon, a title and one line of details.
 export function SkeletonMobileRows({ rows }: { rows: number }) {
   return (
     <ul aria-hidden="true" className="-mx-4 flex flex-col lg:hidden">
@@ -69,7 +63,6 @@ export function SkeletonMobileRows({ rows }: { rows: number }) {
   )
 }
 
-// The grid view's cards, at the size of a paste card.
 export function SkeletonCards({ count }: { count: number }) {
   return (
     <ul aria-hidden="true" className="hidden grid-cols-2 gap-4 xl:grid-cols-3 lg:grid">
@@ -96,7 +89,6 @@ export function SkeletonCards({ count }: { count: number }) {
   )
 }
 
-// The line under a list: its summary, and the page buttons when the list runs past one page.
 export function SkeletonListFooter({ paged }: { paged: boolean }) {
   return (
     <div

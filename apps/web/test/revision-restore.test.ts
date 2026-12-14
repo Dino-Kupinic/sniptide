@@ -18,9 +18,6 @@ import { getPaste, updatePaste } from "@/lib/pastes/store"
 
 import { hasDatabase, pasteRow, resetDatabase, seedUser, signInAs } from "./harness"
 
-// Rolling a paste back to an earlier revision: its title, description and files return, nothing
-// about how it is shared does, and the rollback is itself a revision that can be undone.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const input = (overrides: Partial<SavePasteInput> = {}): SavePasteInput => ({
@@ -50,7 +47,7 @@ async function edit(slug: string, overrides: Partial<SavePasteInput>) {
 async function history(slug: string) {
   const paste = await getPaste(slug)
   if (!paste) throw new Error("missing paste")
-  // Newest first, as the page shows it.
+
   return paste.revisions
 }
 
@@ -312,7 +309,7 @@ describeDb("restoreRevision", () => {
     for (let index = 0; index < SNAPSHOT_LIMIT + 5; index += 1) {
       await edit(slug, { title: `v${index + 2}` })
     }
-    // The page lists 20 at a time, newest first.
+
     expect((await history(slug)).every((revision) => revision.restorable)).toBe(true)
     const row = await pasteRow(slug)
     const all = await getDb()

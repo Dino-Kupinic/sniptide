@@ -2,16 +2,11 @@ import type { ThemeRegistrationRaw } from "shiki/core"
 
 import { type HighlightRole, highlightRoles } from "./types"
 
-// One Shiki theme whose colours are CSS variables, so light and dark come from the stylesheet
-// (--syntax-* in packages/ui globals.css) and a token only has to name its role.
-
 const prefix = "--syntax-"
 const fallback = "foreground"
 
 const color = (role: HighlightRole | typeof fallback) => `var(${prefix}${role})`
 
-// TextMate scopes per role. The deepest scope in a token's stack decides, so a quote mark
-// (punctuation.definition.string) is matched by `string` rather than by the broad `punctuation`.
 const scopes: Record<HighlightRole, string[]> = {
   keyword: [
     "keyword",
@@ -58,7 +53,6 @@ const scopes: Record<HighlightRole, string[]> = {
   invalid: ["invalid"],
 }
 
-// Broad selectors first: when two rules match at the same depth, the later one wins.
 const order: HighlightRole[] = [
   "punctuation",
   "keyword",
@@ -86,7 +80,6 @@ export const theme: ThemeRegistrationRaw = {
   ],
 }
 
-// A token's colour back to its role; the default colour has none.
 export function roleOf(tokenColor: string | undefined): HighlightRole | undefined {
   if (!tokenColor?.startsWith(`var(${prefix}`)) return undefined
   const name = tokenColor.slice(`var(${prefix}`.length, -1)

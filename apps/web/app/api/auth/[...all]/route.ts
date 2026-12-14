@@ -5,7 +5,6 @@ import { BodyTooLargeError, readBody } from "@/lib/request-body"
 
 export const dynamic = "force-dynamic"
 
-// Room for the largest legitimate body, an avatar data URL (64 KB) in JSON.
 const MAX_BODY_BYTES = 128 * 1024
 
 function tooLarge() {

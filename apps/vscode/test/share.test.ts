@@ -16,7 +16,6 @@ const capture: CaptureInput = {
   files: [{ name: "auth.ts", content: "const answer = 42" }],
 }
 
-// A client that records what the share asks of Sniptide.
 function recorder(options: { settingsFail?: boolean; trashFails?: boolean } = {}) {
   const calls: unknown[][] = []
   const paste = { id: "p1", url: "https://sniptide.test/p1", visibility: "private" }

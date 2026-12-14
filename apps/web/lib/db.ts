@@ -6,8 +6,6 @@ import { getConfig } from "@/lib/config"
 
 import { instrumentDatabase } from "./telemetry"
 
-// One Postgres pool for the whole server process. Kept on globalThis so `next dev` reloads
-// don't open a new pool on every edit.
 const globalDb = globalThis as typeof globalThis & { __sniptideDb?: Database }
 
 export function getDb() {

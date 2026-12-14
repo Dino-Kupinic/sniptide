@@ -37,7 +37,7 @@ type Entry =
       slug: string
       title: string
       updatedAt: number
-      // Where a search hit matched, when its title and slug don't show it.
+
       match?: PasteSearchMatch | null
     }
   | { id: string; kind: "collection"; collection: Collection }
@@ -52,9 +52,9 @@ interface Group {
 const RECENT_SHOWN = 3
 const PASTES_SHOWN = 5
 const COLLECTIONS_SHOWN = 4
-// The field's own label sits on the menu's first action, which starts a paste with that title.
+
 const TITLE_MAX = 200
-// Mobile lists a couple of collections on the empty screen, in place of the desktop's Go to.
+
 const COLLECTIONS_EMPTY_SHOWN = 2
 
 function hrefOf(entry: Entry) {
@@ -68,9 +68,6 @@ function hrefOf(entry: Entry) {
   }
 }
 
-// The ⌘K menu. Desktop is a dialog under the header; below lg it is a full-screen sheet on the
-// grouped canvas, with each group of results on its own panel. The field keeps focus the whole
-// time and the list is driven by aria-activedescendant, so typing never leaves the input.
 export function CommandMenuDialog({
   open,
   onOpenChange,
@@ -96,7 +93,6 @@ export function CommandMenuDialog({
   const { scope, text } = parseQuery(value)
   const search = usePasteSearch(text, scope === "all")
 
-  // Every opening starts from an empty field.
   React.useEffect(() => {
     if (open) {
       setValue("")
@@ -121,9 +117,9 @@ export function CommandMenuDialog({
     const commandEntries = (group: Command["group"]): Entry[] =>
       commands
         .filter((command) => command.group === group && matches(command.label, text))
-        // Toggle theme is a keyboard habit; the phone menu leaves it out, like the design.
+
         .filter((command) => desktop || command.id !== "toggle-theme")
-        // The shortcuts list is no use without a keyboard.
+
         .filter((command) => canHover || command.id !== "show-shortcuts")
         .map((command) => ({ id: command.id, kind: "command", command }))
 
@@ -146,8 +142,7 @@ export function CommandMenuDialog({
         (collection) => matches(collection.name, text) || matches(collection.slug, text),
       )
       add("collections", t("collections"), collectionEntries(found.slice(0, COLLECTIONS_SHOWN)))
-      // With text in the field, the actions offer to start a paste under that title, followed by
-      // the commands whose names match.
+
       add("actions", t("actions"), [
         {
           id: "new-titled",
@@ -201,7 +196,7 @@ export function CommandMenuDialog({
   }
 
   const empty = entries.length === 0 && !search.pending
-  // Earlier results stay on screen while a new search runs, so this only shows when there are none.
+
   const searching = entries.length === 0 && search.pending
   const seeAll = text !== "" && scope === "all" && search.total > 0
 
@@ -211,7 +206,7 @@ export function CommandMenuDialog({
         className={cn(
           "gap-0 overflow-hidden p-0",
           "lg:top-28 lg:w-160 lg:max-w-160 lg:translate-y-0",
-          // A full-screen sheet on the grouped canvas below lg.
+
           "max-lg:inset-0 max-lg:h-dvh max-lg:bg-grouped max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:border-0 max-lg:shadow-none",
         )}
       >
@@ -342,8 +337,6 @@ export function CommandMenuDialog({
   )
 }
 
-// One selectable row. Focus stays in the field, so the row is a listbox option rather than a
-// button: Enter on the field and a click here both end up in `choose`.
 function Option({
   id,
   active,
@@ -382,12 +375,11 @@ function Highlight({
 }: {
   value: string
   text: string
-  // Marks each word of the text on its own, for pastes, which match every word anywhere.
+
   words?: boolean
 }) {
   return (words ? highlightWords : highlight)(value, text).map((segment, index) =>
     segment.match ? (
-      // Phones set the match in bold, which reads on the small rows without a fill.
       <mark
         key={index}
         className="bg-pink text-pink-foreground max-lg:bg-transparent max-lg:font-semibold max-lg:text-foreground"
@@ -430,8 +422,6 @@ function EntryRow({
             <Highlight value={entry.title} text={text} words />
           </span>
           {match ? (
-            // The title and slug don't show why this paste matched, so the row shows the file and
-            // the line of code that did.
             <span className="truncate font-mono text-xs text-muted-foreground max-lg:text-[13px] max-lg:leading-4">
               <Highlight value={match.file} text={text} words />
               {match.line ? `:${match.line}` : null}
@@ -443,7 +433,6 @@ function EntryRow({
             </span>
           ) : (
             <span className="truncate font-mono text-xs text-muted-foreground max-lg:text-[13px] max-lg:leading-4">
-              {/* The host is the same on every row, so phones keep the room for the slug and age. */}
               <span className="max-lg:hidden">{host}/</span>
               <Highlight value={entry.slug} text={text} words />
               <span className="lg:hidden"> · {ago}</span>

@@ -6,13 +6,6 @@ import * as React from "react"
 import { subscribeToTheme } from "@/lib/dither/color"
 import { usePrefersReducedMotion } from "@/lib/dither/motion"
 
-// The Game of Life behind the auth screens' pitch card, from the "Night, pink with blue trails"
-// preview loop: live cells in --pink, and the trails they leave fading through --primary. The
-// field wraps at every edge, reseeds a patch when it runs low, and the pointer sows new cells as
-// it moves. Under reduced motion it draws one generation and sowing only adds cells. A backdrop
-// behind content people read, such as the paste view, passes a lower `speed` and turns
-// `interactive` off so the field drifts slowly and never reacts to the reader's pointer.
-
 const cellSize = 8
 const decay = 0.55
 const sparse = 0.012
@@ -27,9 +20,9 @@ export function LifeField({
   className?: string
   density?: number
   fps?: number
-  /** Generations per second. */
+
   speed?: number
-  /** Whether the pointer sows new cells as it moves. */
+
   interactive?: boolean
 }) {
   const ref = React.useRef<HTMLCanvasElement>(null)
@@ -140,7 +133,7 @@ export function LifeField({
         glow = new Float32Array(cells.length)
         previous = new Float32Array(cells.length)
         sow(0, 0, columns, rows, density)
-        // A few generations in, the soup has settled into recognisable shapes.
+
         for (let i = 0; i < 12; i++) step()
       }
       draw(1)
@@ -167,8 +160,6 @@ export function LifeField({
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined
     let stopped = false
 
-    // Defer canvas sizing and initial generations until after hydration/paint so the backdrop
-    // never competes with LCP or code visibility.
     const start = () => {
       if (stopped) return
       resize()
@@ -182,7 +173,6 @@ export function LifeField({
         let before = performance.now()
         let painted = 0
         const tick = (now: number) => {
-          // A hidden tab pauses requestAnimationFrame, so cap the catch-up after it returns.
           elapsed += Math.min(now - before, 250)
           before = now
           if (columns > 0 && rows > 0) {

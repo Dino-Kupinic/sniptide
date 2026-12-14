@@ -1,7 +1,5 @@
 import { cn } from "cn"
 
-// The one loading indicator. Decorative by default (the control it sits in carries aria-busy or a
-// status message); pass `label` where it stands alone. Reduced motion swaps the spin for a slow pulse.
 function Spinner({
   className,
   label,

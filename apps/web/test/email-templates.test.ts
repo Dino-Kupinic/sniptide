@@ -72,7 +72,6 @@ const everyLocale = locales.flatMap((locale) =>
   Object.entries(build(locale)).map(([name, content]) => [`${locale} ${name}`, content] as const),
 )
 
-// What a reader sees in the HTML part, without markup, entities or the hidden preheader filler.
 function visible(html: string) {
   return html
     .replace(/<head>[\s\S]*?<\/head>/, "")
@@ -110,7 +109,7 @@ describe("transactional emails", () => {
         content.footer.sender,
         ...(content.footer.links ?? []).map((l) => l.label),
       ].filter((value): value is string => Boolean(value))
-      // The plain text shows the URL itself, so only the HTML needs the line about the button.
+
       if (content.buttonFallback) expect(shown).toContain(content.buttonFallback)
       for (const sentence of sentences) {
         expect(shown).toContain(sentence)
@@ -165,7 +164,7 @@ describe("transactional emails", () => {
     const features = groups.flatMap((group) => group.features)
     expect(features.map((feature) => feature.href)).toContain("https://docs.example.com/mcp")
     expect(features.every((f) => f.href.startsWith("https://docs.example.com/"))).toBe(true)
-    // Every icon exists in both versions, so no feature shows a broken image.
+
     for (const { icon } of features)
       for (const src of [icon.light, icon.dark]) {
         expect(src.startsWith(`${appUrl}/email/icons/`)).toBe(true)
@@ -175,7 +174,7 @@ describe("transactional emails", () => {
     const { html } = await renderEmail(content)
     expect(html).toContain(`src="${appUrl}/email/icons/mcp.png"`)
     expect(html).toContain(`src="${appUrl}/email/icons/mcp-dark.png"`)
-    // Its action is a plain page, so it carries no copy-this-link line.
+
     expect(content.buttonFallback).toBeUndefined()
     expect(emailText(content)).toContain("Sent by Example GmbH")
     const nested = welcomeEmail({

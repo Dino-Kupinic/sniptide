@@ -75,8 +75,6 @@ export async function updateProfile(input: z.input<typeof profileSchema>): Promi
   return result
 }
 
-// Avatars are small square JPEGs resized in the browser, kept as data URLs on user.image until
-// there's object storage. 64 KB is plenty for 160×160.
 const avatarSchema = z
   .string()
   .max(64 * 1024, "That image is too large.")
@@ -101,7 +99,6 @@ export async function updateAvatar(image: string | null): Promise<Result> {
   return updateUser({ image: parsed.data })
 }
 
-// The email language is saved by the server from the request, never patched from the client.
 const generalPatchSchema = preferencesSchema
   .omit({ notifications: true, locale: true, dashboard: true })
   .partial()
@@ -149,7 +146,7 @@ export async function updateNotificationPreference(
     if (!account?.emailVerified)
       return { ok: false, error: "Verify your email address before enabling notification emails." }
   }
-  // Turning on an email records the language in use now, so background emails can match it.
+
   const locale = channel === "email" && enabled ? await requestLocale() : undefined
   const saved = await changePreferences(session.user.id, (current) => ({
     ...current,
@@ -164,8 +161,6 @@ export async function updateNotificationPreference(
   return { ok: true }
 }
 
-// The win-back reminders (lib/winback). On by default; turning them off here or from the link in a
-// reminder stops the rest of the sequence.
 export async function updateReminderEmails(enabled: boolean): Promise<Result> {
   const session = await getSession()
   if (!session) return { ok: false, error: "Sign in again to change settings." }

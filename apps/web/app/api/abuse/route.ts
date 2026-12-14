@@ -32,8 +32,6 @@ export async function POST(request: Request) {
   const digest = (value: string) =>
     createHmac("sha256", authSecret).update(`abuse:${value}`).digest("hex")
   try {
-    // Unknown addresses share a bucket instead of bypassing the quota. Configure CLIENT_IP_SOURCE
-    // for the deployment's trusted proxy before enabling public intake.
     const quota = await hit([
       {
         key: `abuse:${digest(clientAddress(request.headers))}`,
@@ -71,13 +69,12 @@ export async function POST(request: Request) {
       JSON.stringify({ ...parsed.data, day: new Date().toISOString().slice(0, 10) }),
     )
     await submitAbuseReport(getDb(), parsed.data, key)
-    // Neither existence nor duplicate status is exposed to anonymous reporters.
+
     return redirect("received")
   } catch (error) {
     if (error instanceof BodyTooLargeError)
       return new Response(null, { status: 413, headers: noStore })
-    // The body, URL and validation errors can contain suspected material or private locations.
-    // Do not pass the exception to telemetry or a routine log.
+
     return redirect("failed")
   }
 }

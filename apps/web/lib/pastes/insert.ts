@@ -22,7 +22,6 @@ export interface InsertedFile {
   endLine?: number | null
 }
 
-// The parsed paste, already checked. Callers keep auth, rate limits, and slug checks.
 export interface InsertedPaste {
   id: string
   slug: string
@@ -40,7 +39,7 @@ export interface InsertedPaste {
   source?: PasteSource | null
   files: InsertedFile[]
   createdAt: Date
-  // Where it was created; the web editor unless an API, MCP or CLI capture says otherwise.
+
   createdVia?: "web" | "api" | "mcp" | "cli"
   createdByAgent?: string | null
 }
@@ -73,7 +72,6 @@ export async function insertPaste(
     expiresAt: paste.expiresAt ?? null,
   })
   if (options?.generateSlug) {
-    // Rely on the unique slug index instead of paying an extra SELECT round-trip before insert.
     for (;;) {
       slug = options.generateSlug()
       const [inserted] = await tx

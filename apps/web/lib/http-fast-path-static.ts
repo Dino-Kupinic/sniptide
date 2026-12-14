@@ -72,8 +72,7 @@ function resolveStaticRoot(): string | null {
     globals.__sniptideStaticRoot = null
     return null
   }
-  // Load node:fs through process.getBuiltinModule so Turbopack output file tracing does not
-  // glob `apps/web/**` source and test directories into `.next/standalone`.
+
   const cwd = Reflect.apply(process.cwd, process, [])
   const sep = path.sep
   const candidates = [

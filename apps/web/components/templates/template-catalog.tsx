@@ -16,8 +16,6 @@ import {
 
 type DepartmentFilter = TemplateDepartment | "all"
 
-// The URL keeps the filters (?department=product&q=docker), as on the website's directory, so the
-// back button and a shared link restore them.
 function writeParams(department: DepartmentFilter, query: string) {
   const params = new URLSearchParams()
   if (department !== "all") params.set("department", department)
@@ -26,8 +24,6 @@ function writeParams(department: DepartmentFilter, query: string) {
   window.history.replaceState(null, "", search ? `?${search}` : window.location.pathname)
 }
 
-// The templates directory inside the app: the website's department filter and search above every
-// template, each opening the editor filled with its files.
 export function TemplateCatalog({
   templates,
   initialDepartment,
@@ -79,9 +75,6 @@ export function TemplateCatalog({
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        {/* Seven departments don't fit beside the search field below xl, so the tabs scroll
-            sideways there and bleed into the page padding to let the last tab scroll fully into
-            view. */}
         <div className="-mx-4 flex min-w-0 overflow-x-auto px-4 [scrollbar-width:none] lg:-mx-7 lg:px-7 xl:mx-0 xl:overflow-visible xl:px-0">
           <SegmentedControl
             aria-label={t("templates_department_label")}

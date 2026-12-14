@@ -38,8 +38,6 @@ import { previewMetadata } from "@/lib/pastes/preview"
 import { readSharedRoute } from "@/lib/pastes/store"
 import { getAppOrigin, getSiteOrigin } from "@/lib/site"
 
-// Only the keys read by client components on an ordinary share page (LanguageMenu, FileViewer,
-// ShareActions), keeping the RSC flight payload minimal.
 const SHARE_CLIENT_KEYS = {
   Core: ["language", "languageError"],
   Paste: [
@@ -64,9 +62,9 @@ const SHARE_CLIENT_KEYS = {
 
 async function loadShareRoute(slug: string) {
   const requestHeaders = await headers()
-  // A response a CDN may cache counts its visits from the browser instead (ViewBeacon).
+
   const edgeCached = requestHeaders.get(EDGE_CACHE_HEADER) === "1"
-  // Crawlers, link unfurlers, prefetches and scripts don't count as views.
+
   const visit = !edgeCached && isHumanVisit(requestHeaders)
   const { read, meta, cacheable } = await readSharedRoute(slug, visit)
   return { read, meta, cacheable, edgeCached }
@@ -87,8 +85,6 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">) {
   }
 }
 
-// Public page for a paste at sniptide.com/<slug>, from the "Share page (public)" artboards. A
-// password or burn-after-read setting applies to everyone who opens the link, its owner included.
 export default async function Page({ params }: PageProps<"/[slug]">) {
   const slug = slugFromRoute((await params).slug)
   const [{ read, cacheable, edgeCached }, locale, messages] = await Promise.all([
@@ -101,7 +97,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const { signedIn } = read
   const ownerHref =
     read.status !== "ok" && read.owned ? `${getAppOrigin()}/pastes/${slug}` : undefined
-  // Below the code card: the sign-up prompt for visitors, and the language on the right.
+
   const signUp = (
     <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-between">
       {signedIn ? null : <SignUpPrompt />}
@@ -139,7 +135,6 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const { paste } = read
   const [sealedFile] = paste.files
   if (paste.encryptionKeyId && sealedFile) {
-    // The server only has ciphertext: the browser decrypts it with the key from the link.
     const { files: _files, ...details } = paste
     return (
       <NextIntlClientProvider locale={locale} messages={pickMessages(messages, ["Core", "Paste"])}>
@@ -162,8 +157,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
     ...sharedViewerProps(true),
   }
   const cachedFiles = highlightFilesRunsCached(paste.files)
-  // Only cache single-pass responses where highlighting is already in RAM; cold unhighlighted
-  // pastes stream immediately through Suspense (warming the run cache for subsequent views).
+
   if (cacheable && cachedFiles) {
     markShareResponseCacheable({
       slug,
@@ -197,8 +191,6 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   )
 }
 
-// The owner's way back into the editor. A signed-in response is never edge-cached, so no other
-// visitor gets a copy of it.
 function EditButton({ slug }: { slug: string }) {
   const t = useTranslations("Paste")
   return (
@@ -251,9 +243,6 @@ function Shell({
   const t = useTranslations("Abuse")
   return (
     <div className="relative isolate flex min-h-svh flex-col">
-      {/* The auth screens' Game of Life as a quiet backdrop: a sparse field at a quarter of their
-          speed that ignores the pointer, faint and gone well before the paste column so motion
-          never pulls the eye from the text. Phones have no gutter for it. */}
       <LifeField
         density={0.09}
         fps={20}

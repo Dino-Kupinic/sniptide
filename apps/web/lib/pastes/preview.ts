@@ -11,13 +11,12 @@ export interface PastePreview {
   name: string
   language: string
   content: string
-  // Unlisted pastes unfurl like public ones but stay out of search engines.
+
   unlisted?: boolean
-  // When the owner signed up. Public pastes from new accounts stay out of search engines.
+
   ownerCreatedAt: Date
 }
 
-// Bound work before splitting: even a huge single line produces a small card.
 export function previewLines(content: string) {
   return content
     .slice(0, 4000)
@@ -40,8 +39,7 @@ export function previewMetadata(preview: PastePreview, origin: string): Metadata
   return {
     title,
     description,
-    // A public paste also answers on the app's domain when SHARE_URL moves share links elsewhere
-    // (app.sniptide.com/k7Qe2x and sniptide.com/k7Qe2x), so search engines index the share link.
+
     ...(preview.unlisted || !hasFeature("discovery") || isNewAccount(preview.ownerCreatedAt)
       ? { robots: { index: false, follow: false } }
       : { alternates: { canonical: url } }),

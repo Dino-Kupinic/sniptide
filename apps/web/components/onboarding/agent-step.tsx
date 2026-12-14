@@ -15,13 +15,9 @@ import { getAgentConnection } from "@/lib/onboarding-actions"
 
 import { AgentLogo, CursorLogo, GrokBotLogo } from "./agent-logos"
 
-// How often the step asks whether an agent has connected, and for how long.
 const POLL_MS = 2500
 const POLL_FOR_MS = 15 * 60_000
 
-// Watches for the account's first OAuth connection while the step is open. Running the command
-// opens Sniptide's consent screen in another tab, so allowing it there is all it takes: this tab
-// sees the new connection and confirms it without a reload.
 function useAgentConnection() {
   const [connected, setConnected] = React.useState<AgentClient | null>(null)
 
@@ -70,7 +66,7 @@ export function AgentStep({
 }) {
   const t = useTranslations("Onboarding.agent")
   const tWizard = useTranslations("Onboarding")
-  // The client whose setup was copied or opened last, which is the one the step waits for.
+
   const [used, setUsed] = React.useState<AgentClient | null>(null)
   const connected = useAgentConnection()
 
@@ -157,8 +153,6 @@ export function AgentStep({
   )
 }
 
-// The steps for one client, each a line with an icon. The command or address to copy sits under
-// the step that uses it.
 export function AgentSetupSteps({
   client,
   origin,
@@ -256,8 +250,6 @@ function Step({
   )
 }
 
-// A command or address in mono with its copy button. The text wraps at spaces, so the whole
-// command stays readable on a phone.
 function SetupCode({ code, onCopy }: { code: string; onCopy: () => void }) {
   return (
     <div className="rounded-lg flex min-w-0 flex-col gap-3 border border-border bg-muted p-3 sm:flex-row sm:items-center sm:py-2 sm:pr-2">

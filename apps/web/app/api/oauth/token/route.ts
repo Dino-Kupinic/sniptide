@@ -3,7 +3,6 @@ import { oauthError, oauthJson, oauthLimit, preflight, readForm } from "@/lib/oa
 
 export const runtime = "nodejs"
 
-// The token endpoint: authorization_code with PKCE, and refresh_token.
 export async function POST(request: Request) {
   const limit = await oauthLimit(request, "token")
   if (limit?.limited) return limit.limited

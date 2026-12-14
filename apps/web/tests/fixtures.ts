@@ -9,8 +9,6 @@ import { expect } from "e2e"
 
 import { databaseUrl } from "./environment"
 
-// A new account goes through the welcome wizard first and then gets the tour. Tests start on a
-// plain dashboard, so every test account has already skipped the wizard and seen the tour.
 async function skipOnboarding(db: ReturnType<typeof createDb>, email: string) {
   const [created] = await db.select({ id: user.id }).from(user).where(eq(user.email, email))
   if (!created) throw new Error(`No test account for ${email}.`)
@@ -19,9 +17,6 @@ async function skipOnboarding(db: ReturnType<typeof createDb>, email: string) {
     .values({ userId: created.id, source: "skipped", tourSeenAt: new Date() })
 }
 
-// A route's screen streams in after the shell and hydrates on its own, so it can show before
-// React handles input on it, and a key pressed then is lost. Opening a page therefore waits until
-// the loading state is gone and every element shown in the main area belongs to React.
 function screenReady() {
   const shown = (element: Element) => element.checkVisibility()
   if ([...document.querySelectorAll("[data-slot=loading] *")].some(shown)) return false
@@ -30,8 +25,6 @@ function screenReady() {
     .every((element) => Object.keys(element).some((key) => key.startsWith("__reactFiber$")))
 }
 
-// e2e sets up a fixture only for tests that name it unless it is marked auto. Every test starts
-// signed in with hydrated navigation, including tests that never read the account.
 export const test = base.extend<{ account: { email: string }; hydratedOpen: undefined }>({
   hydratedOpen: [
     async ({ app, browser }, use) => {
@@ -44,8 +37,7 @@ export const test = base.extend<{ account: { email: string }; hydratedOpen: unde
     },
     { auto: true },
   ],
-  // Seed through Better Auth, then install its real session cookie. This keeps screenshots
-  // available for editor failures and leaves the sign-in UI to its own regression test.
+
   account: [
     async ({ app, browser }, use) => {
       const db = createDb(databaseUrl())
@@ -83,7 +75,6 @@ export const test = base.extend<{ account: { email: string }; hydratedOpen: unde
         await use({ email })
       } finally {
         try {
-          // Cascade removes only this attempt's sessions, snippets, and files, even after failure.
           await db.delete(user).where(eq(user.email, email))
         } finally {
           await db.$client.end()

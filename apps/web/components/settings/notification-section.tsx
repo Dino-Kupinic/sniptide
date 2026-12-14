@@ -28,7 +28,7 @@ export function NotificationSection({
   emailAvailable: boolean
   emailVerified: boolean
   productEmails: { kinds: EmailTopic[]; enabled: EmailTopic[] }
-  // Whether the account gets win-back reminders, or undefined when this server doesn't send them.
+
   reminders?: boolean
 }) {
   const t = useTranslations("Settings")

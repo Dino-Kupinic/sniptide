@@ -7,9 +7,6 @@ import { byteLength, formatLimit } from "@/lib/format"
 
 import type { Failure, ImportFile, ImportItem, ImportSource, IntegrationProvider } from "./types"
 
-// GitHub: importing gists. A gist link reads without a connection, and a connected account also
-// lists its own gists, secret ones included.
-
 const API = "https://api.github.com"
 const GIST_LINK = /([0-9a-f]{20,40})\/?(?:#.*)?$/i
 const RAW_HOST = "gist.githubusercontent.com"
@@ -54,7 +51,7 @@ function isHttps(value: string | undefined, host: string): value is string {
 function describeFile(file: z.infer<typeof fileSchema>, limit: number): ImportFile {
   const inline = file.content !== undefined && !file.truncated
   const size = inline ? byteLength(file.content ?? "") : (file.size ?? 0)
-  // GitHub marks a file over 1 MB as truncated and serves its text from the raw host.
+
   const rawUrl = !inline && isHttps(file.raw_url, RAW_HOST) ? file.raw_url : null
 
   let skipped: string | null = null
@@ -96,7 +93,6 @@ const gists: ImportSource = {
     return input.trim().match(GIST_LINK)?.[1] ?? null
   },
 
-  // Without a connection the server's own GITHUB_TOKEN raises GitHub's rate limit, when it is set.
   async fetch(id, token) {
     const { githubToken, maxPasteBytes } = getConfig()
     const response = await request(`/gists/${id}`, token ?? githubToken ?? null)
@@ -159,12 +155,11 @@ export const github: IntegrationProvider = {
   oauth: {
     authorizeUrl: "https://github.com/login/oauth/authorize",
     tokenUrl: "https://github.com/login/oauth/access_token",
-    // GitHub has no read-only gist scope. `gist` is what lists secret gists.
+
     scopes: ["gist"],
-    // The OAuth app that GitHub sign-in uses, so connecting needs no settings of its own.
+
     credentials: () => getConfig().github ?? null,
-    // GitHub only redirects below the app's registered callback URL, which is the sign-in
-    // callback at /api/auth/callback/github.
+
     callbackPath: "/api/auth/callback/github/integration",
   },
 
@@ -177,7 +172,6 @@ export const github: IntegrationProvider = {
     return user.success ? { id: String(user.data.id), name: user.data.login } : null
   },
 
-  // Deletes this one token. The grant stays, because GitHub sign-in shares the OAuth app.
   async revoke(token, { clientId, clientSecret }) {
     await request(`/applications/${encodeURIComponent(clientId)}/token`, null, {
       method: "DELETE",

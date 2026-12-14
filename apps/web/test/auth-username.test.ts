@@ -8,9 +8,6 @@ import { getDb } from "@/lib/db"
 import { toGeneratedUsername } from "../../../packages/auth/src/generate-username"
 import { hasDatabase, resetDatabase } from "./harness"
 
-// GitHub and Google sign-ups have no username field to fill in, so the account gets one picked
-// for it. Without one the public profile at /@username has no address.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 describe("toUsername", () => {
@@ -44,8 +41,6 @@ describeDb("usernames for accounts created without one", () => {
   afterAll(resetDatabase)
   beforeEach(resetDatabase)
 
-  // Built on first use: the runner evaluates this block even when it skips it, and getDb throws
-  // without a database.
   let instance: ReturnType<typeof createAuth> | undefined
   const getAuth = () => {
     instance ??= createAuth({
@@ -57,7 +52,6 @@ describeDb("usernames for accounts created without one", () => {
     return instance
   }
 
-  // The same call GitHub and Google sign-ups make, with the fields the provider handed over.
   async function create(email: string, name: string, username?: string) {
     const context = await getAuth().$context
     return context.internalAdapter.createUser(

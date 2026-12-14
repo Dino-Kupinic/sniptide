@@ -1,8 +1,5 @@
 import type * as React from "react"
 
-// The little Markdown the assistant writes: paragraphs, bullet lists, links, inline code and bold.
-// Built as React nodes, never as HTML, so a reply can't inject markup.
-
 const INLINE = /(\[[^\]]+\]\([^)\s]+\)|`[^`]+`|\*\*[^*]+\*\*)/g
 
 function inline(text: string, key: string): React.ReactNode[] {

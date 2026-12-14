@@ -10,7 +10,6 @@ const subscribeToReducedMotion = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange)
 }
 
-/** Whether the visitor asked for reduced motion. `false` on the server. */
 export const usePrefersReducedMotion = (): boolean =>
   useSyncExternalStore(
     subscribeToReducedMotion,

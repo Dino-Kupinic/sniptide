@@ -1,12 +1,3 @@
-// Puts every subscribed account into the Resend segment (RESEND_SEGMENT_ID) with its topics.
-//
-//   bun run resend:backfill --dry-run   # reads only and prints counts
-//   bun run resend:backfill             # writes
-//
-// It reads DATABASE_URL, RESEND_API_KEY, RESEND_SEGMENT_ID and, when set, the three RESEND_TOPIC_*
-// variables, the same ones the app uses. Requests keep to Resend's default rate limit of about two
-// a second and wait out a 429. It prints counts and account ids, never email addresses. Running it
-// again is safe: see lib/broadcasts/backfill.ts.
 import { createDb } from "@workspace/db"
 import { createResendClient, pacedFetch } from "@workspace/email/resend"
 

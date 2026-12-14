@@ -1,6 +1,3 @@
-// The .env parser the CLI and the web app share, so a file reads the same on both sides of
-// `sniptide env`. Free of Zod, so the CLI bundles only this file.
-
 export interface DotenvVariable {
   name: string
   value: string
@@ -17,10 +14,6 @@ function unescapeDouble(value: string) {
   )
 }
 
-// Parses .env syntax as dotenv does: `KEY=value`, an optional `export `, `#` comments, single
-// quotes taken literally, double quotes with \n escapes and line breaks, and unquoted values
-// trimmed with any ` #comment` dropped. Variables are not expanded. A later duplicate wins, in
-// the position of the first. `Failure` is the caller's own error class.
 export function parseDotenv(
   text: string,
   Failure: new (message: string) => Error = Error,
@@ -45,7 +38,6 @@ export function parseDotenv(
     let value: string
     const quote = rest[0]
     if (quote === '"' || quote === "'" || quote === "`") {
-      // A quoted value can continue over the following lines until its closing quote.
       let body = rest.slice(1)
       let close = findClose(body, quote)
       while (close === -1 && index < source.length) {

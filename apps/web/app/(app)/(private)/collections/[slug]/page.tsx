@@ -40,7 +40,7 @@ export default async function Page({ params, searchParams }: PageProps<"/collect
       rows={rows}
       previews={previews}
       origin={origin}
-      // For the selection bar's Move to collection.
+
       collections={collections}
       collection={collection.slug}
       query={data.query}

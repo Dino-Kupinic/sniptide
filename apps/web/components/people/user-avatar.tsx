@@ -3,16 +3,12 @@ import type { CSSProperties } from "react"
 
 const FILLS = 6
 
-// A stable fill for an account: the same id always lands on the same one of the six pairs.
 function avatarFill(seed: string) {
   let hash = 0
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) | 0
   return (Math.abs(hash) % FILLS) + 1
 }
 
-// A person's profile picture, or a silhouette on their own colour when they haven't uploaded one.
-// The picture is decorative: the name always sits next to it. Pure markup keeps @base-ui/react
-// out of public share pages.
 export function UserAvatar({
   person,
   className,

@@ -47,10 +47,6 @@ const visibilityNote: Record<Visibility, { icon: typeof LockIcon; text: string }
   public: { icon: GlobeIcon, text: "publicAnyoneCanFindAndOpen" },
 }
 
-// The owner's Share dialog from the Paper "Sharing" page: invite people with a Sniptide account
-// by exact email or username, change what they can do, or take their access away. On phones it
-// sits at the bottom of the screen like a sheet and is the page's one Share entry, so it also
-// holds the link with Copy and the system share sheet.
 export function ShareDialog({
   expiresAt,
   slug,
@@ -72,7 +68,7 @@ export function ShareDialog({
   slug: string
   title: string
   url: string
-  // Set on an encrypted paste: Copy and Share hand out the link with its key.
+
   encryptionKeyId?: string | null
   visibility: Visibility
   owner: { id: string; name: string; handle: string; image: string | null }
@@ -80,12 +76,12 @@ export function ShareDialog({
   trigger: "button" | "icon"
   webhookTargets?: WebhookTarget[]
   webhookAllowed?: boolean
-  // Connected services such as Slack, and what they may receive of this paste.
+
   shareProviders?: ShareDestinationProvider[]
   shareReveal?: "details" | "link"
-  // The iframe code for /<slug>/embed; without it the section says why the paste can't embed.
+
   embedCode?: string
-  // How often the paste was opened, for the picture of who can open it.
+
   views?: { total: number; unique: number }
 }) {
   const expired = usePasteExpired(expiresAt)
@@ -108,7 +104,6 @@ export function ShareDialog({
     return result.ok
   }
 
-  // Applies a share action's result and says how it went; a throw shows in the dialog like any error.
   async function run(action: () => Promise<ShareResult>, success?: string) {
     try {
       const ok = apply(await action())
@@ -196,7 +191,7 @@ export function ShareDialog({
       <DialogContent
         className={cn(
           "max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 lg:max-w-[880px]",
-          // A bottom sheet on phones.
+
           "max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:shadow-none max-lg:pb-[env(safe-area-inset-bottom)] max-lg:max-h-[90dvh] max-lg:overflow-y-auto",
         )}
       >
@@ -216,9 +211,6 @@ export function ShareDialog({
           <ExpiredNotice expiresAt={expiresAt} />
         </div>
 
-        {/* Two columns on desktop: the link and the places it can go on the left, the people who
-            can open the paste on the right. Phones stack them in the same order. The columns share
-            their row heights through a subgrid, so the dividers under the first rows meet. */}
         <div className="grid border-t border-border lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
           <div className="flex min-w-0 flex-col lg:row-span-2 lg:grid lg:grid-rows-subgrid">
             <div className="flex flex-col gap-4 p-4 lg:p-6">
@@ -231,8 +223,6 @@ export function ShareDialog({
               {encryptionKeyId ? <EncryptionNote keyId={encryptionKeyId} /> : null}
             </div>
             <div className="flex flex-col border-t border-border [&>*:first-child]:border-t-0">
-              {/* A webhook, a service such as Slack and an embed all get the link from the server,
-                  which can't read the paste or its key. */}
               {encryptionKeyId ? null : (
                 <>
                   <WebhookShare
@@ -253,7 +243,7 @@ export function ShareDialog({
                   />
                 </>
               )}
-              {/* Fills the room the people list leaves below the link column on desktop. */}
+
               <ShareReach
                 slug={slug}
                 visibility={visibility}
@@ -322,7 +312,7 @@ function PersonName({ name, handle }: { name: string; handle: string }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col">
       <span className="truncate text-sm font-medium">{name}</span>
-      {/* A handle links to its profile; people without one show their email instead. */}
+
       {handle.startsWith("@") ? (
         <a
           href={`${origin}${profilePath(handle)}`}
@@ -337,7 +327,6 @@ function PersonName({ name, handle }: { name: string; handle: string }) {
   )
 }
 
-// Keep the link visible; offer native sharing on phones where the browser supports it.
 function ShareLinkRow({
   url,
   encryptionKeyId,
@@ -350,7 +339,7 @@ function ShareLinkRow({
   expired: boolean
 }) {
   const t = useTranslations("Paste")
-  // The field shows the bare link; what is copied or shared carries the key.
+
   const keyed = useKeyedUrl(url, encryptionKeyId)
   const { state, props } = useCopyLink(keyed, () =>
     track("share_link_copied", { from: "share_dialog" }),

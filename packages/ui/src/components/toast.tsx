@@ -15,9 +15,8 @@ type ToastItem = {
   duration: number
 }
 type ToastOptions = {
-  // A button on the toast, e.g. Undo. Clicking it closes the toast and then runs `run`.
   action?: ToastAction
-  // How long it stays up, in ms. Toasts with an action default to longer.
+
   duration?: number
 }
 
@@ -58,10 +57,6 @@ function show(kind: ToastKind, message: string, options: ToastOptions = {}) {
   return id
 }
 
-// Feedback for actions that have no button or form of their own to report on, like a menu item.
-// `success` confirms something that happened with a pink check, and `error` says what failed.
-// Pass `action` for something the reader can take back, like Undo; it renders as a blue chip.
-// Mount <Toaster /> once near the root.
 const toast = {
   success: (message: string, options?: ToastOptions) => show("success", message, options),
   error: (message: string, options?: ToastOptions) => show("error", message, options),
@@ -88,9 +83,6 @@ function Toaster({
     () => EMPTY,
   )
 
-  // Phones stack toasts centered under the top bar; from 1024px they sit in the bottom-right
-  // corner at one width, so a stack lines up on its right edge. On touch screens the 24px buttons
-  // reach 40px through an invisible hit area.
   return (
     <div
       data-slot="toaster"

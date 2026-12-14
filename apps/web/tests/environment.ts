@@ -1,4 +1,3 @@
-// Browser fixtures create and remove accounts. Only a dedicated local database is allowed.
 export function databaseUrl() {
   const value = process.env.E2E_DATABASE_URL
   if (!value)

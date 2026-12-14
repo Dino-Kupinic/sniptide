@@ -1,13 +1,10 @@
 import { APIError } from "better-auth/api"
 
-// Bounds on the user fields better-auth lets clients write (sign-up and /update-user), so they
-// hold even for requests that skip the app's own forms and server actions.
-
 const NAME_MAX_LENGTH = 60
-// Avatars are small JPEG, PNG or WebP data URLs (see the settings page).
+
 const AVATAR_MAX_LENGTH = 64 * 1024
 const AVATAR_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
-// Sign-in providers hand over their own avatar URL when the account is created.
+
 const PROVIDER_IMAGE_MAX_LENGTH = 2048
 const PREFERENCES_MAX_LENGTH = 2048
 
@@ -40,8 +37,6 @@ function isPreferences(value: string) {
   }
 }
 
-// Checks the fields present in `data`. Accounts being created keep going with a shortened name
-// and without an unusable image, since sign-in providers fill those in; updates are refused.
 export function boundUserFields<T extends Record<string, unknown>>(data: T, mode: Mode): T {
   const next: Record<string, unknown> = { ...data }
 

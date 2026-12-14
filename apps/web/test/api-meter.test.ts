@@ -35,7 +35,7 @@ describeDb("token request meter", () => {
     const now = new Date()
     const hits = await Promise.all(Array.from({ length: 25 }, () => meterRequest(owner, now)))
     expect(hits.every((counted) => counted.allowed)).toBe(true)
-    // Only the request that opened the window reached the database.
+
     expect(await stored()).toBe(1)
     expect(
       hits.map((counted) => counted.quotas[0]?.remaining).sort((a, b) => (a ?? 0) - (b ?? 0))[0],
@@ -60,7 +60,6 @@ describeDb("token request meter", () => {
     const [token] = await getDb().select().from(apiToken).where(eq(apiToken.id, owner.tokenId))
     expect(token?.lastUsedAt).toBeInstanceOf(Date)
 
-    // A second flush has nothing left to write.
     await flushMeter()
     expect(await stored()).toBe(25)
   })
@@ -76,7 +75,6 @@ describeDb("token request meter", () => {
     expect(refused.allowed).toBe(false)
     expect(refused.quotas[0]?.remaining).toBe(0)
 
-    // Another process counts against the same token; this one sees it when it next writes.
     resetMeter()
     await getDb().update(rateLimit).set({ count: 10 }).where(eq(rateLimit.key, limit.key))
     expect((await meterRequest(owner)).quotas[0]?.remaining).toBe(limit.max - 11)

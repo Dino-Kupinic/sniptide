@@ -7,13 +7,6 @@ const targetPattern = /^[a-z_][a-z0-9_-]{0,31}@[A-Za-z0-9.-]+$/
 const portPattern = /^[1-9][0-9]{0,4}$/
 const uploadedPattern = /^Uploaded (pre-deploy\/[0-9]{8}T[0-9]{6}Z\.[A-Za-z0-9]+\.dump\.age)$/m
 
-/**
- * Builds a function that asks the Docker host for a pre-deploy snapshot over SSH.
- *
- * The host's authorized_keys entry pins the key to one forced command, so the key can't run
- * anything else, and the pinned host key stops the runner from talking to an impostor.
- * Returns undefined when no target is configured.
- */
 export function sshPreDeployBackup(env, run = runSsh) {
   const target = env.PRE_DEPLOY_SSH_TARGET
   if (!target && !env.PRE_DEPLOY_SSH_KEY && !env.PRE_DEPLOY_SSH_KNOWN_HOSTS) return undefined

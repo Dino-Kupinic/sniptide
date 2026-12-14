@@ -8,20 +8,17 @@ import { DAY, HOUR } from "@/lib/time"
 import { starredSlugs, TRASH_DAYS } from "./store"
 import type { Access, PasteCreator, PasteSummary, Person, Share } from "./types"
 
-// Serializable rows for the paste tables. Labels are computed here on the server so the client
-// tables receive only the fields they render.
-
 export interface PasteRow {
   slug: string
   title: string
   language: string
   visibility: PasteSummary["visibility"]
   burnAfterRead: boolean
-  // Set on an end-to-end encrypted paste; a browser holding that key copies the full link.
+
   encryptionKeyId: string | null
   views: number
   expiresLabel: string
-  // Expiring within 48 hours: highlighted in the tables and counted on the dashboard.
+
   expiresSoon: boolean
   expiresAt: number | null
   updatedAt: number
@@ -30,7 +27,7 @@ export interface PasteRow {
   starred: boolean
   owner: Person | null
   canEdit: boolean
-  // Set when an agent, the CLI or the API created it, so the tables can show the agent's logo.
+
   createdBy: PasteCreator | null
 }
 
@@ -48,7 +45,7 @@ export interface TrashRow {
   deletedAt: number
   deletedLabel: string
   goneLabel: string
-  // Share of the 30 days still left, for the "Gone for good" bar.
+
   remaining: number
   goneSoon: boolean
   bytes: number
@@ -85,17 +82,16 @@ function toRow(options: {
     expiresAt: paste.expiresAt,
     updatedAt: paste.updatedAt,
     updatedLabel: timeAgo(paste.updatedAt, now, locale),
-    // A collection belongs to the paste's owner, so a starred paste shows none.
+
     collection: paste.owner ? null : paste.collection,
     starred: starred.has(paste.slug),
     owner: paste.owner,
-    // An encrypted paste's content is fixed.
+
     canEdit: canEdit && !paste.encryptionKeyId,
     createdBy: paste.createdBy,
   } satisfies PasteRow
 }
 
-// Rows for a paste list. The viewer's stars load once for the whole list.
 export async function toRows(pastes: PasteSummary[], locale: Locale = "en"): Promise<PasteRow[]> {
   const starred = await starredSlugs(pastes.map((paste) => paste.slug))
   const now = Date.now()

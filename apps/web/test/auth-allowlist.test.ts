@@ -7,9 +7,6 @@ import { getDb } from "@/lib/db"
 
 import { hasDatabase, resetDatabase } from "./harness"
 
-// While ALLOWED_EMAILS is set, only those emails can create an account. Accounts that already
-// exist keep signing in.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const BASE = "http://localhost:3000"
@@ -64,7 +61,7 @@ describeDb("invite-only sign-up", () => {
     const auth = makeAuth("ada@example.com")
     const refused = await signUp(auth, "eve@example.com", "eve")
     expect(refused.status).toBe(403)
-    // The sign-up form matches this code to explain the refusal.
+
     expect((await refused.json()).code).toBe("invite_only")
     expect((await signUp(auth, "Ada@Example.com", "ada")).status).toBe(200)
   })

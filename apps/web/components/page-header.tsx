@@ -12,7 +12,7 @@ export function PageHeader({
   description?: string
   actions?: React.ReactNode
   className?: string
-  // Below lg, shows only the title, as a large iOS title, and leaves the rest to the page.
+
   phoneTitleOnly?: boolean
 }) {
   return (

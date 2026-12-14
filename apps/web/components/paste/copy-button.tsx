@@ -7,9 +7,6 @@ import { CopyIcon, ExternalLinkIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
 
-// Copies to the clipboard and flips `copied` for a moment so the button can show the check. A
-// refused clipboard (no permission, an insecure origin) says so in a toast; `copy` resolves to
-// whether it worked.
 export function useCopy(timeout = 1600) {
   const t = useTranslations("Paste")
   const [copied, setCopied] = React.useState(false)
@@ -36,17 +33,12 @@ export function useCopy(timeout = 1600) {
   return { copied, copy }
 }
 
-// Tells the server a visitor copied a paste's code, for the Analytics page. A beacon, so a failed
-// or slow report never gets in the way of the copy.
 export function reportCopy(slug: string) {
   navigator.sendBeacon?.(`/${encodeURIComponent(slug)}/copy`)
 }
 
 export type LinkCopyState = "idle" | "copied" | "open"
 
-// Copies a link, and once "Copied" has shown, offers "Open" while the pointer is still on the
-// button: the next click opens the link in a new tab. Leaving the button resets it to "Copy".
-// Touch pointers never count as hovering, so a tap always copies.
 export function useCopyLink(url: string, onCopy?: () => void, timeout = 1600) {
   const t = useTranslations("Paste")
   const [state, setState] = React.useState<LinkCopyState>("idle")
@@ -73,7 +65,6 @@ export function useCopyLink(url: string, onCopy?: () => void, timeout = 1600) {
     timer.current = setTimeout(() => setState(hovered.current ? "open" : "idle"), timeout)
   }
 
-  // Enter alone misses a button that renders under a resting pointer, so a move or press counts too.
   const onPointerOver = (event: React.PointerEvent) => {
     if (event.pointerType !== "touch") hovered.current = true
   }
@@ -92,7 +83,6 @@ export function useCopyLink(url: string, onCopy?: () => void, timeout = 1600) {
   return { state, copied: state === "copied", props }
 }
 
-// The icon and label for a link copy button in each state, every label reserving its space.
 export function LinkCopyContent({
   state,
   label,
@@ -127,7 +117,6 @@ export function LinkCopyContent({
   )
 }
 
-// Both labels reserve space, so copy feedback never shifts nearby actions.
 export function CopyFeedbackLabel({
   copied,
   label,

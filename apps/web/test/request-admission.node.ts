@@ -64,7 +64,6 @@ async function close(listener: Server) {
   await new Promise<void>((resolve) => listener.close(() => resolve()))
 }
 
-// Drizzle decodes postgres.js results from raw mode, which carries column metadata on the rows.
 function rawRows(rows: never[]) {
   return Object.assign(rows, { columns: [] })
 }

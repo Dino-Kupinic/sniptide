@@ -9,9 +9,6 @@ import { getDb } from "@/lib/db"
 
 import { hasDatabase, resetDatabase } from "./harness"
 
-// The settings page bounds names, avatars and preferences, but better-auth's own endpoints accept
-// them too. The same bounds must hold there.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const BASE = "http://localhost:3000"

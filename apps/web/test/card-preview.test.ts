@@ -6,8 +6,6 @@ import { listPastePage } from "@/lib/pastes/lists"
 
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The grid view's cards show the first lines of each paste's code.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const text = (lines: Awaited<ReturnType<typeof cardPreviews>>[string] | undefined) =>

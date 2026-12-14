@@ -209,7 +209,6 @@ describeDb("OAuth for agent clients", () => {
     const [listed] = await listTokens("owner")
     expect(listed).toMatchObject({ name: "Claude", connectedApp: true, scopes: ["read", "write"] })
 
-    // The code works once.
     expect((await (await exchange(clientId, code)).json()).error).toBe("invalid_grant")
 
     const refreshed = await tokenRequest({
@@ -231,7 +230,6 @@ describeDb("OAuth for agent clients", () => {
     })
     expect((await widened.json()).error).toBe("invalid_grant")
 
-    // A read-only grant can't write, and the 403 says which scope is missing.
     const write = await createPaste(
       new Request(`${origin}/api/v1/pastes`, {
         method: "POST",
@@ -266,7 +264,6 @@ describeDb("OAuth for agent clients", () => {
     const next = await (await refresh(tokens.refresh_token)).json()
     expect((await me(bearer("/api/v1/me", next.access_token))).status).toBe(200)
 
-    // Someone replays the first refresh token: the grant ends for them and for the client.
     const reused = await (await refresh(tokens.refresh_token)).json()
     expect(reused.error).toBe("invalid_grant")
     expect((await me(bearer("/api/v1/me", next.access_token))).status).toBe(401)
@@ -310,8 +307,7 @@ describeDb("OAuth for agent clients", () => {
     expect((await consent(authorizeParams(clientId), "allow", "https://evil.example")).status).toBe(
       403,
     )
-    // The consent page's script asks for JSON, since the CSP blocks a form from following the
-    // redirect to the client.
+
     const scripted = await authorize(
       new Request(`${origin}/api/oauth/authorize`, {
         method: "POST",
@@ -338,7 +334,7 @@ describeDb("OAuth for agent clients", () => {
     expect(new URL(elsewhere.headers.get("location") ?? "").searchParams.get("error")).toBe(
       "invalid_target",
     )
-    // An unregistered redirect URI is never redirected to.
+
     const forged = await consent(
       authorizeParams(clientId, { redirect_uri: "https://evil.example/cb" }),
     )

@@ -1,5 +1,3 @@
-// The Sniptide palette for email, from packages/ui/src/styles/globals.css. Email clients can't read
-// CSS variables, so the values are repeated here; change a token in globals.css first.
 export const light = {
   canvas: "#fafafa",
   surface: "#ffffff",
@@ -10,7 +8,7 @@ export const light = {
   link: "#2a26ec",
   primary: "#2a26ec",
   primaryForeground: "#ffffff",
-  // The raised button edge: --primary mixed with 38% black in OKLCH, as in the Button component.
+
   depth: "#110f7c",
 }
 
@@ -30,9 +28,6 @@ export const fonts = {
   mono: '"Paper Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
 }
 
-// The brand fonts, served by the instance from public/email/fonts (Latin subsets, SIL Open Font
-// License). Apple Mail, iOS Mail and Outlook for Mac load them; Gmail and Outlook on Windows keep
-// the system fonts later in each stack.
 export function fontFaceCss(base: string) {
   const face = (family: string, weight: number, file: string) =>
     `@font-face { font-family: ${family}; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(${new URL(file, base).href}) format("woff2"); }`
@@ -43,8 +38,6 @@ export function fontFaceCss(base: string) {
   ].join("\n")
 }
 
-// Below 600px the card gives way to the full width of the screen with the app's 16px gutter, like
-// a phone's own mail view, so the text keeps its width instead of sitting inside two margins.
 export const phoneCss = `
 @media (max-width: 600px) {
   .st-outer { padding: 0 !important; }
@@ -54,9 +47,6 @@ export const phoneCss = `
 }
 `
 
-// Clients that support prefers-color-scheme (Apple Mail, Outlook for Mac and iOS, Thunderbird)
-// switch to the dark palette through these classes. Gmail and Outlook on the web apply their own
-// dark mode to the light palette instead.
 export const darkModeCss = `
 :root { color-scheme: light dark; supported-color-schemes: light dark; }
 @media (prefers-color-scheme: dark) {

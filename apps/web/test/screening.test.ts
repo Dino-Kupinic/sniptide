@@ -15,9 +15,6 @@ import type { PasteInput } from "@/lib/pastes/types"
 
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
-// Every fixture is synthetic. Classifier responses are scripted, so no test sends anything to a
-// provider and no prohibited material is needed to exercise the rules.
-
 const PNG = Buffer.concat([
   Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
   Buffer.alloc(200, 7),

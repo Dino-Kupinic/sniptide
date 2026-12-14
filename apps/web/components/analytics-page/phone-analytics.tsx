@@ -19,15 +19,12 @@ const RANGES = [
   { value: "90d", label: "90_days" },
 ] as const satisfies { value: AnalyticsRange; label: string }[]
 
-// The Analytics page below lg: a range switch, one chart card for views with the busiest day in
-// the highlight color, the other totals as rows, and the top pastes, each leading to its own
-// figures. Desktop keeps the tiles and panels.
 export function PhoneAnalytics({
   report,
   paste,
 }: {
   report: Pick<AnalyticsReport, "range" | "kpis" | "points" | "topPastes">
-  // The paste the figures are limited to, kept when the range changes.
+
   paste?: string
 }) {
   const t = useTranslations("Workspace")
@@ -77,7 +74,7 @@ export function PhoneAnalytics({
           <p className="font-heading text-[34px] leading-[41px] font-bold tracking-[-0.02em] tabular-nums">
             {formatNumber(views.value, locale)}
           </p>
-          {/* With no views in the range, the total stands alone and the page's empty state explains. */}
+
           {peak >= 0 ? (
             <>
               <ol className="flex h-28 items-end gap-[3px]">

@@ -14,7 +14,6 @@ import { z } from "zod"
 import { type Environment, ENVIRONMENTS, SecretRequestError, useSecretRequest } from "./client"
 import { type DraftRow, draftRow, filledRows, VariableRows } from "./variable-rows"
 
-// The new group form: a name, the project and environment it belongs to, and its first variables.
 export function SecretEditor() {
   const t = useTranslations("Secrets")
   const secretRequest = useSecretRequest()

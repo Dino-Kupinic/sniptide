@@ -104,7 +104,6 @@ async function sendMail(smtp: NonNullable<Config["smtp"]>, message: Mail.Options
   }
 }
 
-// Verifies an address: on request from Settings, and for the new address after an email change.
 export async function sendEmailVerification(
   {
     user,
@@ -137,8 +136,6 @@ export async function sendEmailVerification(
   })
 }
 
-// Sent to the current, verified address before an email change. Approving it sends a
-// verification link to the new address.
 export async function sendEmailChangeConfirmation(
   {
     user,
@@ -173,8 +170,6 @@ export async function sendEmailChangeConfirmation(
   })
 }
 
-// Password reset links go out in the background and failures are only logged, so the response
-// to "forgot password" takes the same time and says the same thing whether the account exists.
 export async function sendPasswordReset(
   {
     user,
@@ -187,7 +182,7 @@ export async function sendPasswordReset(
 ) {
   const { smtp, legal, appUrl } = getConfig()
   if (!smtp) return
-  // Read before the background task, while the request is still in scope.
+
   const locale = await requestLocale(request)
   void (async () => {
     const allowance = await hit([
@@ -204,8 +199,6 @@ export async function sendPasswordReset(
   })().catch((error) => console.error("Password reset email failed", error))
 }
 
-// The welcome email, once per account after its first session (see sendWelcomeEmail in
-// @workspace/auth). Off without SMTP or an app URL, with WELCOME_EMAIL=false, and on demo instances.
 export async function sendWelcomeEmail(
   user: { id: string; email: string; name: string },
   request?: Request,

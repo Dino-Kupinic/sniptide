@@ -10,8 +10,6 @@ import { seconds } from "@/lib/time"
 
 import { DEMO_EMAIL, demoPassword } from "./guest"
 
-// Signs the visitor in to the shared guest account (setting the session cookie). Refused with
-// null when demo mode is off or the visitor's address has asked too often.
 export async function enterDemo() {
   const { demoMode, authSecret } = getConfig()
   if (!demoMode || !authSecret) return null

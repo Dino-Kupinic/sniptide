@@ -15,8 +15,6 @@ export async function generateMetadata() {
   return { title: `${t("pageTitle")} · Sniptide`, robots: { index: false } }
 }
 
-// The welcome wizard. New accounts arrive here from the dashboard; a reload resumes at the first
-// unanswered step, and older accounts go straight back to the dashboard.
 export default async function Page() {
   const session = await requireSession()
   if (!canOnboard(session.user)) redirect("/dashboard")
@@ -24,7 +22,7 @@ export default async function Page() {
   const [answers, offerOptIn, origin, locale, messages] = await Promise.all([
     getOnboardingAnswers(session.user.id),
     offerWelcomeOptIn(session.user.id),
-    // The MCP server lives with the app, not on the share-link domain.
+
     getAppOrigin() || getRequestOrigin().then(({ origin }) => origin),
     getLocale(),
     getMessages(),

@@ -42,7 +42,6 @@ import { useListQuery } from "./use-list-query"
 
 export type Sort = PasteSort
 
-// The table renders one authorized page. Filters, sorting and paging are URL-driven server reads.
 export function PasteList({
   title,
   rows,
@@ -58,20 +57,18 @@ export function PasteList({
   previews,
   loading,
 }: {
-  // While the page's data loads: how many rows to hold room for. The title, filters and column
-  // headers render as usual, and placeholders stand in for the rows and the summary.
   loading?: number
   title: string
   rows: PasteRow[]
-  // The first highlighted lines of each paste, by slug, for the grid view's cards.
+
   previews?: Record<string, HighlightedLines>
   origin: string
   mode: "mine" | "starred" | "collection"
   collections: Collection[]
-  // The collection whose page this is, in collection mode.
+
   collection?: string
   actions?: React.ReactNode
-  // A compact version of `actions` for the phone's title row, or null for none.
+
   mobileActions?: React.ReactNode
   query: PasteListQuery
   pagination: PageInfo
@@ -93,8 +90,7 @@ export function PasteList({
   ]
 
   const { query, update, pending } = useListQuery(serverQuery, pasteListSearch)
-  // Starred holds other people's pastes and filters by title and slug; your own lists also match
-  // file names and code (lib/pastes/lists.ts).
+
   const searchPlaceholder = mode === "starred" ? undefined : t("search_titles_files_and_code")
   const { languages, visibility, collections: inCollections, owner, sort } = query
   const { view, setView } = useListView()
@@ -102,7 +98,7 @@ export function PasteList({
     query.q || languages.length || visibility.length || inCollections.length || owner !== "all",
   )
   const direction = sortDirection(query)
-  // Each header starts in its sort's natural direction, and a flipped one is kept in the URL.
+
   const headProps = (value: Sort) => ({
     direction: sort === value ? direction : null,
     firstDirection: DEFAULT_SORT_DIRECTION[value],
@@ -150,7 +146,7 @@ export function PasteList({
                   { value: "shared", label: t("shared_with_me") },
                 ],
                 selected: owner === "all" ? [] : [owner],
-                // One owner at a time: the newest pick wins, and clearing both shows every paste.
+
                 onChange: (selected: string[]) =>
                   update({ owner: (selected.at(-1) as typeof owner | undefined) ?? "all" }),
               },
@@ -186,8 +182,7 @@ export function PasteList({
         title={title}
         count={loading === undefined ? pagination.totalAll : undefined}
         topBar={loading === undefined || mode === "collection"}
-        // Only a collection's menu goes to the top bar. The view toggle is in the bar already, and
-        // `null` (never `undefined`, which falls back to `actions`) keeps it from rendering twice.
+
         headerActions={mode === "collection" ? (actions ?? null) : null}
         actions={
           <>
@@ -213,7 +208,6 @@ export function PasteList({
         {mode === "collection" ? null : <ListSwitch />}
       </div>
 
-      {/* The filters sit above the table on the page, and the table gets its own card. */}
       <div className="flex flex-col gap-3">
         <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -296,7 +290,6 @@ export function PasteList({
             />
           )}
 
-          {/* Mobile list */}
           {loading === undefined && pagination.total > 0 ? (
             <PasteMobileList rows={rows} origin={origin} className="-mx-4 flex lg:hidden" />
           ) : null}

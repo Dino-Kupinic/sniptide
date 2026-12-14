@@ -12,8 +12,6 @@ import { AccessMenu, InviteField, RemoveButton } from "./share-people"
 
 export type PendingInvite = { person: Omit<SharePerson, "access" | "sharedAt">; access: Access }
 
-// "Invite people" under Visibility on New paste, shown while Private is picked. Each person is
-// looked up as they're added; the paste is shared with them when it's created.
 export function InvitePeople({
   invites,
   onChange,

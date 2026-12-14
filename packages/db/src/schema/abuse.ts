@@ -1,7 +1,5 @@
 import { index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
-// Reports belong to the restricted operations queue, independently of paste/account deletion.
-// They never contain evidence attachments or a copied paste snapshot.
 export const abuseReport = pgTable(
   "abuse_report",
   {

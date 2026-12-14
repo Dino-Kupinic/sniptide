@@ -5,9 +5,8 @@ import { registerCommands } from "./commands"
 import { createTelemetry } from "./lib/telemetry"
 import { createSnippets } from "./snippets"
 
-// The build replaces this with the PostHog project key of a release, or an empty string.
 const POSTHOG_KEY = process.env.SNIPTIDE_POSTHOG_KEY ?? ""
-// The app forwards this path to PostHog, so the extension needs no region of its own.
+
 const POSTHOG_HOST = "https://app.sniptide.com/api/analytics"
 
 export async function activate(context: vscode.ExtensionContext) {

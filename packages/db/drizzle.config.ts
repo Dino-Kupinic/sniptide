@@ -1,8 +1,5 @@
 import { defineConfig } from "drizzle-kit"
 
-// `generate` only needs the schema. `migrate` and `studio` connect to DATABASE_URL (the local
-// Postgres from docker-compose.yml by default). The app also applies pending migrations itself
-// on startup.
 export default defineConfig({
   out: "./migrations",
   schema: "./src/schema/index.ts",

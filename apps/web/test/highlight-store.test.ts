@@ -36,7 +36,7 @@ describe("stored highlight runs", () => {
 
 describeDb("highlight store", () => {
   const capacity = process.env.HIGHLIGHT_CACHE_BYTES
-  // With no room in memory every call has to go to the database or tokenize again.
+
   beforeEach(async () => {
     process.env.HIGHLIGHT_CACHE_BYTES = "0"
     await getDb().delete(highlightCache)

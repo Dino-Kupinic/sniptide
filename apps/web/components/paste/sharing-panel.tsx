@@ -50,8 +50,7 @@ export interface SharingState {
   hasPassword: boolean
   burnAfterRead: boolean
   allowRaw: boolean
-  // Set on an end-to-end encrypted paste: no Public option and no raw files, and the copied link
-  // carries the key.
+
   encryptionKeyId?: string | null
 }
 
@@ -105,8 +104,6 @@ function ShareLinkField({
   )
 }
 
-// The sharing controls, shared by the desktop side panel and the mobile settings list. Each
-// control saves on change through a server action and the page re-renders with the stored values.
 function useSharingControls(state: SharingState, list: boolean) {
   const t = useTranslations("Paste")
   const [visibility, setVisibility] = React.useState(state.visibility)
@@ -116,13 +113,10 @@ function useSharingControls(state: SharingState, list: boolean) {
   const [burnAfterRead, setBurnAfterRead] = React.useState(state.burnAfterRead)
   const [allowRaw, setAllowRaw] = React.useState(state.allowRaw)
   const [pending, startTransition] = React.useTransition()
-  // The newest save per setting. A failed save only puts its control back while no later change
-  // to the same setting is on its way, so a slow failure can't undo a newer choice.
+
   const latestSave = React.useRef<Record<string, number>>({})
   const saves = React.useRef(0)
 
-  // The page re-renders with the stored values after a save or a change made elsewhere, such as
-  // the editor or another tab. Take them over whenever they differ from what was last stored.
   const [stored, setStored] = React.useState(state)
   if (
     stored.visibility !== state.visibility ||
@@ -137,7 +131,6 @@ function useSharingControls(state: SharingState, list: boolean) {
     setAllowRaw(state.allowRaw)
   }
 
-  // Reports every change, and puts the control back where it was when the save fails.
   function save(input: Parameters<typeof updateSharing>[1], restore?: () => void) {
     const setting = Object.keys(input).join()
     const id = ++saves.current
@@ -151,11 +144,10 @@ function useSharingControls(state: SharingState, list: boolean) {
     })
   }
 
-  // The phone's settings list picks the visibility from a menu in its row, like the expiry.
   const visibilityOptions = [
     { value: "private" as const, label: t("private") },
     { value: "unlisted" as const, label: t("unlisted") },
-    // A public listing would show an encrypted paste without its key.
+
     ...(state.encryptionKeyId ? [] : [{ value: "public" as const, label: t("public") }]),
   ]
   const visibilityControl = (
@@ -331,8 +323,6 @@ function useSharingControls(state: SharingState, list: boolean) {
   }
 }
 
-// The paste detail page's side panel: Sharing and Access for the owner (or a note on who shared
-// it), then Views and Revisions, which the server renders and passes in.
 export function PasteDetailPanel({
   state,
   sharedNote,
@@ -408,8 +398,6 @@ function OwnerPanel({ state, rest }: { state: SharingState; rest: PanelSection[]
   return <SidePanel label={t("pasteDetails")} sections={sections} />
 }
 
-// The mobile settings list on the paste detail page; takes extra read-only rows as children,
-// shown under Expires.
 export function SharingPanel({
   state,
   children,
@@ -463,9 +451,6 @@ function SettingRow({
   )
 }
 
-// A row in the mobile settings list that opens a bottom sheet, for the side panel sections that
-// don't fit in a row (Views, Revisions, Shared with you). The sheet shows the same content the
-// desktop panel does, so its actions (Restore revision, Remove from my list) work on phones too.
 export function SheetRow({
   label,
   value,

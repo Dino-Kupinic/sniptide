@@ -239,7 +239,7 @@ describeDb("host moderation", () => {
     const appeal = { ...(await command(target.id, "allowed")), reasonCode: "appeal" as const }
     await transitionModeration(getDb(), appeal, "operator")
     expect((await inspectModeration(getDb(), target.id))?.state).toBe("allowed")
-    // Refused commands write no audit event.
+
     expect(await getDb().select().from(moderationEvent)).toHaveLength(2)
   })
 
@@ -481,7 +481,6 @@ describeDb("host moderation", () => {
     expect((await inspectModeration(getDb(), target.id))?.legalHoldCase).toBe(caseReference)
     await expect(transition(target.id, "allowed")).rejects.toThrow("legal hold")
 
-    // Expired, trashed long ago and burned: every lifecycle path would purge it now.
     const longAgo = new Date(Date.now() - 400 * 86_400_000)
     await getDb()
       .update(paste)
@@ -587,7 +586,6 @@ describeDb("host moderation", () => {
       Promise<Awaited<ReturnType<typeof collectionCaptures>>>,
       Promise<Awaited<ReturnType<typeof listPastePage>>>,
     ] = await getDb().transaction(async (gate) => {
-      // Lists read author metadata instead of files after the projection migration.
       await gate.execute(sql`LOCK TABLE paste_file, "user" IN ACCESS EXCLUSIVE MODE`)
       const pending: typeof reads = [
         listCaptures("owner", apiQuery),
@@ -608,8 +606,7 @@ describeDb("host moderation", () => {
       return pending
     })
     const [apiPage, collectionPage, webPage] = await Promise.all(reads)
-    // The API list is one statement, so it reads its snapshot once the lock clears: the page it
-    // returns is whole, and holds only what moderation left.
+
     expect(apiPage.pastes.map((item) => item.slug)).toEqual(["snapshot-50"])
     expect(apiPage.nextCursor).toBeNull()
     expect(collectionPage?.pastes).toHaveLength(50)

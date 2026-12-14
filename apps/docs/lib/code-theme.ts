@@ -1,7 +1,3 @@
-// The app's code theme (apps/web/lib/highlight/theme.ts): one Shiki theme whose colours are the
-// --syntax-* variables from packages/ui globals.css, so code blocks switch with light and dark and
-// read the same as a paste. Keep the scopes in step with the app's.
-
 type Role =
   | "keyword"
   | "string"
@@ -15,7 +11,6 @@ type Role =
   | "link"
   | "invalid"
 
-// Headings in Markdown share the keyword blue, as in the app's code view.
 const variable: Record<Role, string> = {
   keyword: "--syntax-keyword",
   string: "--syntax-string",
@@ -30,8 +25,6 @@ const variable: Record<Role, string> = {
   invalid: "--syntax-invalid",
 }
 
-// TextMate scopes per role. The deepest scope in a token's stack decides, so a quote mark
-// (punctuation.definition.string) is matched by `string` rather than by the broad `punctuation`.
 const scopes: Record<Role, string[]> = {
   keyword: [
     "keyword",
@@ -78,7 +71,6 @@ const scopes: Record<Role, string[]> = {
   invalid: ["invalid"],
 }
 
-// Broad selectors first: when two rules match at the same depth, the later one wins.
 const order: Role[] = [
   "punctuation",
   "keyword",

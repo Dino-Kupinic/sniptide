@@ -10,7 +10,6 @@ import { useEffect, useId, useRef, useState, useTransition } from "react"
 
 import { type Locale, localeNames, locales } from "@/lib/i18n/config"
 
-// Saves the chosen language in a cookie through /api/locale and re-renders the page in it.
 function useLocaleChange() {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -77,9 +76,6 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   )
 }
 
-// A ghost button with the globe icon and the current language that opens the list in a menu.
-// Compact hides the language name on phones and keeps it in the accessible name. Implemented
-// without a floating-UI portal so public pages stay free of menu runtime chunks.
 export function LanguageMenu({
   className,
   side = "top",

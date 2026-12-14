@@ -1,7 +1,6 @@
 import type { TextVerdict } from "./providers"
 import { SPAM_REVIEW_SCORE, type SpamVerdict } from "./spam"
 
-// Bump when a threshold or a rule changes. Each result records the version that produced it.
 export const POLICY_VERSION = "2026-11-26.1"
 
 export type ReportCategory =
@@ -13,12 +12,7 @@ export interface Finding {
   summary: string
 }
 
-// Starting thresholds, chosen to restrict only confident results and send everything else a
-// provider flags to a person. They are tuned from the review queue's overturned decisions, not
-// from the providers' examples. A flag is a signal for review, never a legal determination.
 export const THRESHOLDS = {
-  // Suspected child sexual abuse material is restricted at a low score and goes to the incident
-  // procedure first, so a reviewer decides with the paste already out of public view.
   minors: 0.2,
   sexual: 0.8,
   graphic: 0.8,

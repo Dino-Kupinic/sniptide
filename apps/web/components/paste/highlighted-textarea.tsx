@@ -10,12 +10,6 @@ import { renderToken } from "./code-block"
 
 type TextareaProps = Omit<React.ComponentProps<"textarea">, "value"> & { value: string }
 
-// A textarea with syntax colours. The text you see is a coloured copy laid under the textarea,
-// whose own text is transparent but still carries the caret, selection and input. Both must
-// share font, size, line height and wrapping, so those go in `metricsClassName`; scrolling is
-// copied across. `lines` come from useHighlight and match `value` line for line; without them
-// (loading or plain text) the copy is plain. Oversized files use the visible textarea directly.
-// `activeLine` (1-based) gets a quiet row behind it while the textarea has focus.
 export function HighlightedTextarea({
   value,
   lines,

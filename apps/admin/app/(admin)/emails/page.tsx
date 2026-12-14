@@ -8,7 +8,6 @@ import { listBroadcasts, subscriberCount } from "@/lib/store"
 export const metadata: Metadata = { title: "Emails · Sniptide admin" }
 
 export default async function Page() {
-  // The list reads the database on every request, never at build time.
   await connection()
   const [rows, subscribers] = await Promise.all([listBroadcasts(), subscriberCount()])
   return (

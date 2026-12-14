@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 
-// A titled, bordered section of a secret group page.
 export function Panel({
   title,
   description,

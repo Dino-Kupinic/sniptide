@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server"
 
 import { Pixel404 } from "@/components/not-found/pixel-404"
 
-// Inside another site's frame, so a plain line in place of the full share 404.
 export default async function EmbedNotFound() {
   const t = await getTranslations("Paste")
   return (

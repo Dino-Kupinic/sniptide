@@ -34,23 +34,15 @@ import { spamVerdict } from "./spam"
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 type ModerationConfig = NonNullable<ReturnType<typeof getConfig>["moderation"]>
 
-// How many rows one run screens, and how long a picked-up row stays leased to that run before
-// another run may pick it up again.
 const BATCH = 10
 const LEASE_MS = 5 * MINUTE
-// After this many failed attempts a paste stops retrying and goes to the review queue, so a
-// reviewer knows it was never screened.
+
 export const MAX_ATTEMPTS = 8
 
-// Waits 1, 2, 4, 8, 16, 32 and 64 minutes, then two hours, between attempts.
 export function retryDelay(attempts: number) {
   return Math.min(2 ** Math.max(0, attempts - 1), 120) * MINUTE
 }
 
-// Queues a paste for screening after a write, in the write's own transaction. Only public and
-// unlisted pastes are screened: a private paste is reachable by its owner and the people it is
-// shared with, so it stays out of screening, and so does an end-to-end encrypted paste, whose
-// content the server can't read. Making a paste private drops its queued screening.
 export async function queueScreening(tx: Transaction, pasteId: string) {
   if (!getConfig().moderation) return
   const [row] = await tx
@@ -83,7 +75,6 @@ export async function queueScreening(tx: Transaction, pasteId: string) {
     .onConflictDoUpdate({ target: moderationScan.pasteId, set: queued })
 }
 
-// Leases the rows that are due, so concurrent runs and replicas never screen the same row twice.
 async function claim(db: Database, now: Date) {
   return db.transaction(async (tx) => {
     const due = await tx
@@ -133,8 +124,6 @@ async function loadPaste(db: Database, pasteId: string) {
   return { ...row, files }
 }
 
-// Runs the text check with OpenAI first and Mistral as the fallback. Throws when every configured
-// text provider failed, so the row is retried. Returns null when no text provider is configured.
 async function checkText(config: ModerationConfig, fetcher: Fetcher, chunks: string[]) {
   if (!chunks.length) return null
   const attempts: [string | undefined, typeof moderateWithOpenAI][] = [
@@ -174,9 +163,6 @@ function fingerprint(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex")
 }
 
-// Files one review-queue report per finding. The explanation names the provider, the categories
-// and their scores and never quotes the paste. A retried run files nothing new, because the
-// deduplication key covers the paste, the content version and the category.
 async function fileReports(
   tx: Transaction,
   target: { pasteId: string; slug: string; contentVersion: number },
@@ -212,9 +198,6 @@ async function fileReports(
   return ids
 }
 
-// Quarantines a paste that is still allowed, with an audit event that names the screening source
-// and the report it belongs to. The paste's owner and visitors lose access until a reviewer
-// releases it with the host `transition` command.
 async function quarantine(tx: Transaction, pasteId: string, caseReference: string, actor: string) {
   const [current] = await tx.select().from(paste).where(eq(paste.id, pasteId)).for("update")
   if (current?.moderationState !== "allowed") return false
@@ -309,7 +292,6 @@ async function screenOne(
     })
   }
   return db.transaction(async (tx) => {
-    // Apply the result only if no newer write queued the paste again while it was being screened.
     const [latest] = await tx
       .select({ contentVersion: moderationScan.contentVersion })
       .from(moderationScan)
@@ -348,8 +330,6 @@ async function screenOne(
   })
 }
 
-// Screens the queued pastes that are due. Returns how many were screened and how many failed, or
-// null when screening is off.
 export async function runScreening(options: { db?: Database; fetcher?: Fetcher; now?: Date } = {}) {
   const config = getConfig().moderation
   if (!config) return null
@@ -361,8 +341,6 @@ export async function runScreening(options: { db?: Database; fetcher?: Fetcher; 
   return totals
 }
 
-// Counts for /api/metrics and alerts: how many shared pastes wait for screening, the oldest wait,
-// and how many stopped retrying.
 export async function screeningBacklog(db: Database = getDb()) {
   const [row] = await db
     .select({

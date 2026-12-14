@@ -44,7 +44,6 @@ import type { Visibility } from "@/lib/pastes/types"
 
 import type { RowSelection } from "./selection"
 
-// Undo for a change whose old value differs per row: each group of rows goes back to its own value.
 function groupBy<T, K>(items: T[], key: (item: T) => K) {
   const groups = new Map<K, T[]>()
   for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
@@ -60,7 +59,6 @@ function useLabels() {
   }
 }
 
-// One action in the selection bar: a small flat button with an icon and a label.
 function BarButton({
   icon: Icon,
   label,
@@ -112,9 +110,6 @@ function BarMenu({
   )
 }
 
-// The selection bar's actions for My pastes, a collection's page and Starred. Changes to a paste
-// itself (its collection, visibility or trash) apply to the viewer's own pastes only, so rows
-// someone shared are skipped and the buttons hide when only such rows are checked.
 export function PasteBulkActions({
   rows,
   selection,
@@ -126,7 +121,7 @@ export function PasteBulkActions({
   selection: RowSelection
   mode: "mine" | "starred" | "collection"
   collections: Collection[]
-  // The collection whose page this is.
+
   collection?: string
 }) {
   const t = useTranslations("Workspace")
@@ -241,7 +236,7 @@ export function PasteBulkActions({
               </DropdownMenuItem>
             ) : null}
           </BarMenu>
-          {/* A new collection made from the bar takes the checked pastes straight away. */}
+
           <NewCollectionDialog
             open={creating}
             onOpenChange={setCreating}
@@ -278,7 +273,6 @@ export function PasteBulkActions({
   )
 }
 
-// Shared with me: star the checked pastes, or drop them from the list.
 export function SharedBulkActions({
   rows,
   selection,
@@ -334,8 +328,6 @@ export function SharedBulkActions({
   )
 }
 
-// Trash: restore the checked pastes, or delete them for good behind the confirmation `onDelete`
-// opens.
 export function TrashBulkActions({
   selection,
   onDelete,

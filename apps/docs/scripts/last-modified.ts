@@ -1,8 +1,3 @@
-// Writes lib/last-modified.json: the date each page in content/docs last changed, for the
-// sitemap's <lastmod>. The Docker build has no Git history, so the dates are read here and
-// committed. Run it after editing a page:
-//   bun --filter docs last-modified
-// A page with uncommitted changes gets today's date, so the file can go in the same commit.
 import { readdirSync, writeFileSync } from "node:fs"
 import { join, relative } from "node:path"
 

@@ -463,7 +463,6 @@ describeDb("durable ordinary visits", () => {
     const day = Math.floor(Date.now() / 86_400_000)
     for (let i = 0; i < 12; i++) enqueueBufferedVisit(row.id, day)
 
-    // While another worker holds the advisory lock, drainVisits skips and preserves buffered counts.
     const held = deferred()
     const release = deferred()
     const blocker = getDb().transaction(async (tx) => {

@@ -20,10 +20,6 @@ import { getSiteOrigin } from "@/lib/site"
 import { supportSettings } from "@/lib/support/server"
 import { viewerFromUser } from "@/lib/viewer"
 
-// Signed-in visitors get the app shell. A visitor without a session can only reach the editor at
-// /new, which renders in the guest shell; the other pages sit in (private), whose layout sends them
-// to sign-in. AppShell and its workspace dependencies are imported only for signed-in sessions so
-// anonymous visitors on /new do not download the sidebar, drag-and-drop, or support bundles.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [session, jar, { host, origin }, locale, messages] = await Promise.all([
     getSession(),
@@ -33,7 +29,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     getMessages(),
   ])
   if (!session) {
-    // On a demo instance anyone without a session becomes the guest instead.
     if (isDemoMode()) redirect("/demo")
     return (
       <NextIntlClientProvider
@@ -61,10 +56,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       shouldStartTour(session.user),
     ])
 
-  // The sidebar cookie also holds each section's filter, which picks what sidebarData lists.
   const sidebar = parseSidebarState(jar.get(SIDEBAR_COOKIE)?.value)
-  // Not awaited: the shell's frame goes out with the session alone, and its lists and counts
-  // stream in behind it.
+
   const data = Promise.all([sidebarData(sidebar.views), listCollections(), trashTotals()]).then(
     ([sidebar, collections, trash]) => ({ sidebar, collections, trashCount: trash.count }),
   )

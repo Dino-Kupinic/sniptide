@@ -4,10 +4,6 @@ import { type SQL, sql } from "drizzle-orm"
 
 import { DAY } from "@/lib/time"
 
-// SQL for turning paste_event rows into the shapes the rollup tables store, so the rollup job
-// writes exactly what the Analytics page reads for recent days that haven't been rolled up yet.
-// `scope` is a subquery of paste ids the rows are limited to.
-
 const dayOfEvent = sql`floor(extract(epoch FROM e.at) / 86400)::int`
 
 function inWindow(from: number, to: number, scope?: SQL) {
@@ -16,8 +12,6 @@ function inWindow(from: number, to: number, scope?: SQL) {
   }`
 }
 
-// Rows shaped like paste_stats_day: (paste_id, day, views, uniques, raw, copies), for the events
-// in [from, to) in epoch milliseconds.
 export function eventStats(from: number, to: number, scope?: SQL) {
   return sql`
     SELECT e.paste_id, ${dayOfEvent} AS day,
@@ -30,8 +24,6 @@ export function eventStats(from: number, to: number, scope?: SQL) {
     GROUP BY e.paste_id, ${dayOfEvent}`
 }
 
-// Rows shaped like paste_breakdown_day: (paste_id, day, dimension, key, hits). Referrers and
-// countries are views only; devices include raw hits, which is where "CLI and API" shows up.
 export function eventBreakdown(from: number, to: number, scope?: SQL) {
   const base = sql`FROM paste_event e WHERE ${inWindow(from, to, scope)}`
   const group = sql`GROUP BY e.paste_id, ${dayOfEvent}`
@@ -47,9 +39,6 @@ export function eventBreakdown(from: number, to: number, scope?: SQL) {
     ${base} AND e.kind IN ('view', 'raw') ${group}, e.device`
 }
 
-// Per-paste per-day rows for the days in [fromDay, toDay] (days since the epoch): rolled-up days
-// from the rollup table, and days from `rawFrom` on straight from the events, because those may
-// not have been rolled up yet (or not completely).
 function layered(
   rolledUp: (fromDay: number, toDay: number) => SQL,
   fromEvents: (from: number, to: number) => SQL,

@@ -25,7 +25,7 @@ export function BroadcastList({
 }: {
   subscribers: number
   rows: BroadcastListRow[]
-  // The server's clock, so "edited 2 minutes ago" renders the same on the server and the client.
+
   now: string
 }) {
   const newEmail = (

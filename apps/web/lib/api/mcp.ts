@@ -19,7 +19,6 @@ import {
 } from "./pastes"
 import type { TokenOwner } from "./tokens"
 
-// Tools use the same service as /api/v1 without forwarding a token over a loopback request.
 export function mcpBackend(owner: TokenOwner): SniptideBackend {
   async function safe<T>(run: () => Promise<T>): Promise<T> {
     try {

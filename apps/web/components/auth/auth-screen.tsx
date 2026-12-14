@@ -14,13 +14,6 @@ export interface Pitch {
   note?: string
 }
 
-// Split auth layout from the Paper Sign in / Sign up artboards: the form takes three fifths on the
-// left, and the right two fifths hold the pitch card over the Game of Life, always on the dark
-// surface. Below lg the card is gone, so phones show only the heading and the form.
-// `centered` is for short screens (sign-up closed): on phones the content sits mid-screen, centered.
-// Without a subtitle the heading stands alone and centers over the form, as on sign-up.
-// `mark` sits above the heading, such as the client and Sniptide logos on the consent screen, and
-// takes the place of the phone logo.
 export function AuthScreen({
   title,
   subtitle,
@@ -108,9 +101,6 @@ export function AuthScreen({
   )
 }
 
-// HOME_URL points the logo at a landing page (sniptide.com/home, which skips the landing page's
-// redirect for visitors with a session cookie). A plain <a>, since the landing page is another app.
-// Without HOME_URL there is nowhere to go, so the logo stays a logo, confetti included.
 function HomeLogo({ className }: { className?: string }) {
   const { homeUrl } = getConfig()
   if (!homeUrl) return <Logo className={className} />

@@ -7,8 +7,6 @@ import { HOUR, MINUTE } from "@/lib/time"
 
 import { createJobRunner, type JobOutcome } from "./jobs/runner"
 
-// Job implementations are loaded lazily so optional subsystems (email rendering, SMTP, automated
-// moderation) stay out of startup time and idle memory when disabled.
 const definitions = {
   telemetry: {
     intervalMs: HOUR,
@@ -61,8 +59,7 @@ const definitions = {
         return "completed"
       }),
   },
-  // Automated screening of public and unlisted pastes (lib/moderation). Runs only when a
-  // moderation provider key is set.
+
   moderation: {
     intervalMs: MINUTE / 2,
     enabled: () => Boolean(getConfig().moderation),
@@ -83,8 +80,7 @@ const definitions = {
         return totals.retried || totals.failed ? "failed" : "completed"
       }),
   },
-  // Win-back reminders to accounts that went quiet (lib/winback). On by default on the cloud
-  // edition, otherwise only with WINBACK_EMAIL=true.
+
   winback: {
     intervalMs: HOUR,
     enabled: () => {

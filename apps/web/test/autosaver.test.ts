@@ -3,9 +3,6 @@ import { describe, expect, test } from "bun:test"
 import { Autosaver, type AutosaveState, type SaveOutcome } from "@/lib/autosave/autosaver"
 import { draftKey, memoryDrafts } from "@/lib/autosave/drafts"
 
-// The auto-save rules, run against a fake clock so "after a pause" and "after 15 seconds" don't
-// take real time.
-
 interface Doc {
   text: string
 }
@@ -26,7 +23,7 @@ function clock() {
         pending.delete(handle as number)
       },
     },
-    // Moves time forward, running timers (and the promises they start) in order.
+
     async advance(ms: number) {
       const target = time + ms
       for (;;) {
@@ -133,7 +130,7 @@ describe("Autosaver", () => {
       autosaver.update(doc("x".repeat(i)))
       await fake.advance(700)
     }
-    // The edits were never more than 700 ms apart, so only the maximum wait can have saved.
+
     expect(sent.length).toBe(1)
     expect(sent[0]?.text.length).toBeGreaterThanOrEqual(7)
   })
@@ -411,8 +408,6 @@ describe("Autosaver", () => {
   })
 
   test("treats the server's normalised value as the saved one", async () => {
-    // The server hashed the password / applied the expiry, so the editor resets that field. That
-    // reset must not look like a new edit.
     const { autosaver, fake, sent } = setup({
       save: async () => ({ ok: true, saved: doc("normalised") }),
     })

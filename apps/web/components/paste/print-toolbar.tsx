@@ -5,8 +5,6 @@ import { ChevronLeftIcon, PrinterIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
 
-// Above the print view on screen only. Opens the print dialog once the page has loaded, and keeps
-// a button for printing again after the dialog was dismissed.
 export function PrintToolbar({ backHref }: { backHref: string }) {
   const t = useTranslations("Paste")
 

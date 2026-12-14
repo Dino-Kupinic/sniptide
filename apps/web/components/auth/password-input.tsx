@@ -6,8 +6,6 @@ import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import * as React from "react"
 
-// A password input with eight dots as its placeholder and an eye button at the end that shows or
-// hides what was typed, like the paste unlock form.
 export function PasswordInput({ className, ...props }: React.ComponentProps<typeof Input>) {
   const t = useTranslations("Paste")
   const [visible, setVisible] = React.useState(false)

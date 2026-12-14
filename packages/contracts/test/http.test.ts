@@ -27,7 +27,6 @@ describe("readJson", () => {
     const bytes = new TextEncoder().encode(JSON.stringify({ title: "héllo" }))
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
-        // The cut falls inside the two-byte "é".
         controller.enqueue(bytes.slice(0, 12))
         controller.enqueue(bytes.slice(12))
         controller.close()

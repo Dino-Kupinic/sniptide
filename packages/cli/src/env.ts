@@ -11,10 +11,6 @@ import type { Api } from "./api"
 import { record, string } from "./contract"
 import { CliError, isMissing } from "./errors"
 
-// `sniptide env`: sync a project's .env file with an env group on Sniptide (WRK-111), and run
-// commands with its variables injected. Values only ever travel to the configured instance and
-// into files written owner-only; they are never printed except by `env pull --stdout`.
-
 export interface Variable {
   name: string
   value: string
@@ -34,7 +30,6 @@ export function parseDotenv(text: string): Variable[] {
   return parse(text, CliError)
 }
 
-// Writes variables back as .env lines that parseDotenv (and dotenv) read as the same values.
 export function serializeDotenv(variables: Variable[]): string {
   return variables
     .map(({ name, value }) => {
@@ -50,23 +45,18 @@ export function serializeDotenv(variables: Variable[]): string {
     .join("")
 }
 
-// `env pull` writes this comment as the file's first line, and `env push` sends the revision back
-// so the instance refuses the push once the group changed in between (WRK-472). dotenv and
-// parseDotenv skip it like any comment.
 const HEADER = /^# sniptide env ([a-z0-9][a-z0-9._-]{0,63}) revision (\d{1,15})$/
 
 export function revisionHeader(group: string, revision: number) {
   return `# sniptide env ${group} revision ${revision}\n`
 }
 
-// The revision a file was pulled at, when its header names this group.
 export function readRevision(text: string, group: string): number | undefined {
   const first = text.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? ""
   const match = HEADER.exec(first)
   return match && match[1] === group ? Number(match[2]) : undefined
 }
 
-// The file's text with its header set to this group and revision, replacing an existing header.
 function withRevision(text: string, group: string, revision: number) {
   const body = text.replace(/^\uFEFF/, "")
   const first = body.split(/\r?\n/, 1)[0] ?? ""
@@ -98,7 +88,6 @@ export async function fetchGroup(api: Api, group: string) {
   return parseGroup(await api.request(`env/${encodeURIComponent(group)}`))
 }
 
-// Without a revision the push replaces the group whatever happened to it since.
 export async function pushGroup(api: Api, group: string, variables: Variable[], revision?: number) {
   const body = revision === undefined ? { variables } : { variables, revision }
   return parseGroup(await api.request(`env/${encodeURIComponent(group)}`, body, "PUT"))
@@ -122,8 +111,6 @@ export async function readEnvText(filename: string): Promise<string> {
   }
 }
 
-// Writes the .env file owner-only (0600), through a temporary file so a reader never sees half of
-// it. An existing file is only replaced with `force`, and never through a symbolic link.
 export async function writeEnvFile(
   filename: string,
   variables: Variable[],
@@ -142,8 +129,6 @@ export async function writeEnvFile(
   await replaceFile(filename, header + serializeDotenv(variables))
 }
 
-// After a push, records the group's new revision in the file it came from, so the next push from
-// it isn't refused as stale. Only the header line changes.
 export async function stampRevision(filename: string, group: string, revision: number) {
   const existing = await lstat(filename)
   if (!existing.isFile()) return
@@ -170,9 +155,6 @@ async function replaceFile(filename: string, text: string) {
   }
 }
 
-// Runs `command` with the group's variables on top of the current environment, passing stdio
-// through, and resolves with its exit status. Ctrl-C and termination reach the child, which
-// decides when to stop.
 export function runWith(
   command: string,
   args: string[],

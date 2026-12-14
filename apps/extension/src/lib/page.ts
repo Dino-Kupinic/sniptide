@@ -1,7 +1,3 @@
-// Functions that chrome.scripting.executeScript runs inside a web page. Chrome sends each one as
-// source text, so a function here uses nothing from outside its own body: no imports, no shared
-// helpers and no module constants.
-
 export interface PageText {
   text: string
   title: string
@@ -12,16 +8,13 @@ export interface PageText {
 export interface PageToast {
   kind: "pending" | "success" | "error"
   message: string
-  // The link to copy before the toast shows. `copied` and `saved` are the messages for a copy
-  // that worked and one the page refused.
+
   copy?: { url: string; copied: string; saved: string }
   undo?: { label: string; pasteId: string }
   open?: { label: string; url: string }
   dismissLabel: string
 }
 
-// The reader's selection with its line breaks, plus the language names found on the code block
-// around it. Returns null when nothing is selected.
 export function readSelection(): PageText | null {
   const hintsAround = (start: Node | null) => {
     const hints: string[] = []
@@ -54,8 +47,6 @@ export function readSelection(): PageText | null {
   return { ...page, text, hints: hintsAround(range?.commonAncestorContainer ?? null) }
 }
 
-// The code blocks on the page, largest first, for a reader who opens the extension without
-// selecting anything.
 export function readCodeBlocks(): PageText[] {
   const seen = new Set<string>()
   const blocks: PageText[] = []
@@ -78,11 +69,6 @@ export function readCodeBlocks(): PageText[] {
   return blocks.sort((a, b) => b.text.length - a.text.length).slice(0, 20)
 }
 
-// Shows one toast in the page's bottom-right corner, replacing the one before it. It follows the
-// app's toast: a hairline border, the float shadow, a pink check for success and a blue chip for
-// Undo. The styles live in a shadow root, so the page's CSS can't reach them and they can't leak
-// out. The colors repeat packages/ui/src/styles/globals.css, because a page has no access to the
-// app's CSS variables.
 export async function showToast(toast: PageToast) {
   const HOST = "sniptide-toast"
   document.getElementById(HOST)?.remove()
@@ -94,7 +80,6 @@ export async function showToast(toast: PageToast) {
       await navigator.clipboard.writeText(toast.copy.url)
       copied = true
     } catch {
-      // A page that isn't focused refuses the Clipboard API; the older command still works there.
       const field = document.createElement("textarea")
       field.value = toast.copy.url
       field.style.cssText = "position:fixed;opacity:0;pointer-events:none"
@@ -160,7 +145,7 @@ export async function showToast(toast: PageToast) {
   box.className = "toast"
   box.dataset.kind = toast.kind
   box.setAttribute("role", toast.kind === "error" ? "alert" : "status")
-  // The icons are fixed markup from this function; every string from outside goes in as text.
+
   box.innerHTML = icons[toast.kind]
   const text = document.createElement("span")
   text.className = "message"

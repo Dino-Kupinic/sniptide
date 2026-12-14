@@ -19,8 +19,6 @@ const OPTIONS_KEY = "sniptide.shareOptions"
 const MAX_COLLECTION_NAME = 40
 const SEARCH_DELAY_MS = 200
 
-// What the commands act on: the selection, or the whole file when nothing is selected. Several
-// selections are joined in the order they appear.
 function readSelection(editor: vscode.TextEditor): EditorSelection | null {
   const { document } = editor
   const selections = editor.selections
@@ -38,7 +36,7 @@ function readSelection(editor: vscode.TextEditor): EditorSelection | null {
     lines: only
       ? {
           start: only.start.line + 1,
-          // A selection that ends at the start of a line doesn't include that line.
+
           end:
             only.end.character === 0 && only.end.line > only.start.line
               ? only.end.line
@@ -60,8 +58,6 @@ const working = <T>(title: string, task: () => Promise<T>) =>
 
 type Pick<T> = vscode.QuickPickItem & { value: T }
 
-// One list with the link on top, so Enter shares with the options from last time, and a row for
-// each option that opens its choices and comes back.
 async function pickShareOptions(title: string, initial: ShareOptions) {
   const options = { ...initial }
   while (true) {
@@ -123,7 +119,6 @@ async function pickShareOptions(title: string, initial: ShareOptions) {
 export function registerCommands(context: vscode.ExtensionContext, auth: Auth, snippets: Snippets) {
   const { run } = auth.sessions
 
-  // Stops a command that needs an account before it asks any question.
   async function signedIn() {
     if (await auth.sessions.account()) return true
     const choice = await vscode.window.showErrorMessage(messages.signInFirst, messages.signIn)
@@ -161,7 +156,6 @@ export function registerCommands(context: vscode.ExtensionContext, auth: Auth, s
     }
   }
 
-  // The collection to save into: null for none, undefined when the reader backed out.
   async function pickCollection(): Promise<{ slug: string; name: string } | null | undefined> {
     const { collections } = await run((client) => client.listCollections())
     type Choice = Pick<"collection" | "none" | "new"> & { slug?: string; name?: string }
@@ -226,7 +220,6 @@ export function registerCommands(context: vscode.ExtensionContext, auth: Auth, s
     if (choice) await vscode.env.openExternal(vscode.Uri.parse(paste.url))
   }
 
-  // The index of the file to use: the only one, or the one the reader picks.
   async function pickFile(paste: Paste) {
     if (paste.files.length <= 1) return paste.files.length - 1
     const picked = await vscode.window.showQuickPick(
@@ -272,7 +265,6 @@ export function registerCommands(context: vscode.ExtensionContext, auth: Auth, s
     })
   }
 
-  // A search that asks Sniptide as the reader types, so it finds a snippet by its content too.
   function insertSnippet() {
     const picker = vscode.window.createQuickPick<vscode.QuickPickItem & { paste: PasteSummary }>()
     picker.placeholder = messages.insertPlaceholder
@@ -290,7 +282,7 @@ export function registerCommands(context: vscode.ExtensionContext, auth: Auth, s
           label: paste.title,
           description: paste.languages.join(", "),
           detail: paste.description || undefined,
-          // Sniptide already matched these, by content as well as by title.
+
           alwaysShow: true,
         }))
       } catch (error) {

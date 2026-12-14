@@ -177,7 +177,6 @@ test("all five catalogs have the same messages and valid ICU arguments", async (
   }
 })
 
-// Keys the code assembles while it runs, so no source file spells them out.
 const ASSEMBLED_KEYS = [/^Workspace\.template_/, /^Copyright\.notice\d+$/]
 
 test("every message is used by the app", async () => {
@@ -193,7 +192,7 @@ test("every message is used by the app", async () => {
     for (const [key, message] of Object.entries(messages)) {
       if (words.has(key.split(".").at(-1) ?? "")) continue
       if (ASSEMBLED_KEYS.some((pattern) => pattern.test(key))) continue
-      // translateActionError finds an error's key by the English sentence the server returned.
+
       if (key.startsWith("Errors.") && code.includes(message)) continue
       unused.push(`${file}: ${key}`)
     }

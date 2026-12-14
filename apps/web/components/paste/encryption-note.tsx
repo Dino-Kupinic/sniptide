@@ -6,7 +6,6 @@ import * as React from "react"
 
 import { findKey, subscribeKeys } from "@/lib/pastes/keyring"
 
-// Under an encrypted paste's share link: whether the link this browser copies carries the key.
 export function EncryptionNote({ keyId }: { keyId: string }) {
   const t = useTranslations("Paste")
   const hasKey = React.useSyncExternalStore(

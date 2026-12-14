@@ -5,8 +5,6 @@ import { notFound } from "next/navigation"
 import { parsePasteListQuery } from "@/lib/pastes/list-query"
 import { parseSharedListQuery } from "@/lib/pastes/shared-list-query"
 
-// This route renders the actual components with fixtures. It never reads or writes fixture data
-// to the database, and the production guard runs before the fixture/component imports.
 export default async function Page({
   params,
   searchParams,
@@ -61,7 +59,7 @@ export default async function Page({
     )
   const sharedPageCount = Math.max(1, Math.ceil(sharedRows.length / 10))
   const sharedPage = Math.min(sharedQuery.page, sharedPageCount)
-  // A few highlighted lines per paste, so the grid view's cards show code like the real lists.
+
   const { highlightFiles } = await import("@/lib/highlight/highlight")
   const sample = [
     "export async function retry<T>(fn: () => Promise<T>, tries = 5) {",

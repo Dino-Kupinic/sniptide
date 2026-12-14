@@ -41,9 +41,6 @@ function bufferedVisits(): BufferedVisitState {
   return jobs.__sniptideBufferedVisits
 }
 
-// Aggregates ordinary visits accepted by the production origin fast-path in memory by
-// (pasteId, day) so high-concurrency reads flush in the same batched UPDATE once per second
-// with O(distinct pastes) memory and zero paste_visit row churn.
 export function enqueueBufferedVisit(pasteId: string, day: number, now = Date.now()) {
   const buffer = bufferedVisits()
   let group = buffer.counts.get(pasteId)
@@ -207,7 +204,7 @@ async function applyGroupedVisits(tx: VisitTx, grouped: Map<string, VisitGroup>)
   if (grouped.size === 0) return
   const sorted = [...grouped.entries()].sort(([a], [b]) => a.localeCompare(b))
   const totalsPayload = JSON.stringify(sorted.map(([id, group]) => ({ id, total: group.total })))
-  // Acquire locks in sorted paste_id order in a single statement, then update all counts at once.
+
   const updatedRows = await tx.execute<{ id: string; owner_id: string; views: number }>(sql`
     WITH deltas AS (
       SELECT id::uuid AS id, total::int AS total

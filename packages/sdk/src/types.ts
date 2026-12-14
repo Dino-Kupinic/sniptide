@@ -107,7 +107,7 @@ export interface EnvVariable {
 export interface EnvGroup {
   slug: string
   updatedAt: string
-  // Goes up by one with every change. Pass it to env.write to refuse a stale write.
+
   revision: number
   variables: EnvVariable[]
 }

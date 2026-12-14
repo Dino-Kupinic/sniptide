@@ -9,11 +9,8 @@ import { seal, unseal } from "@/lib/sealed"
 import { refreshTokens, type Tokens } from "./oauth"
 import { getProvider, providers } from "./providers"
 
-// Connections: which external accounts a user connected, and their tokens. Tokens are encrypted
-// before they reach Postgres and never leave the server.
-
 const PURPOSE = "integration-tokens:v1"
-// A token this close to its end is renewed first, so it doesn't expire during the call it's for.
+
 const EXPIRY_MARGIN = 60_000
 
 const context = (userId: string, provider: string, kind: "access" | "refresh") =>
@@ -34,7 +31,6 @@ function sealTokens(userId: string, provider: string, tokens: Tokens) {
 const mine = (userId: string, provider: string) =>
   and(eq(integrationConnection.userId, userId), eq(integrationConnection.provider, provider))
 
-// Connecting again replaces the account and its tokens.
 export async function saveConnection(
   userId: string,
   provider: string,
@@ -55,8 +51,6 @@ export async function saveConnection(
     })
 }
 
-// Removes the connection and returns its access token so the caller can revoke it. The token is
-// null when there was no connection or its token can no longer be decrypted.
 export async function removeConnection(userId: string, provider: string) {
   const [row] = await getDb()
     .delete(integrationConnection)
@@ -70,9 +64,6 @@ export async function removeConnection(userId: string, provider: string) {
   }
 }
 
-// A token to call the provider with, renewed when it has expired. Null when the user hasn't
-// connected. A connection that can't be used any more (its token doesn't decrypt after a secret
-// change, or it expired and can't be renewed) is removed, so Settings shows it as not connected.
 export async function accessToken(userId: string, providerId: string): Promise<string | null> {
   const [row] = await getDb().select().from(integrationConnection).where(mine(userId, providerId))
   if (!row) return null
@@ -93,7 +84,7 @@ export async function accessToken(userId: string, providerId: string): Promise<s
       .set(
         sealTokens(userId, providerId, {
           ...tokens,
-          // Providers that don't rotate refresh tokens leave it out of the answer.
+
           refreshToken: tokens.refreshToken ?? stored,
         }),
       )
@@ -105,9 +96,6 @@ export async function accessToken(userId: string, providerId: string): Promise<s
   }
 }
 
-// A token for an external account any user connected, for events the service sends about that
-// account, such as a link shared in a Slack workspace. The most recently connected user's
-// connection wins.
 export async function accountToken(providerId: string, accountId: string) {
   const [row] = await getDb()
     .select({ userId: integrationConnection.userId })
@@ -126,12 +114,11 @@ export async function accountToken(providerId: string, accountId: string) {
 export interface IntegrationSummary {
   id: string
   name: string
-  // False when the server has no OAuth app for the provider, so nobody can connect it.
+
   available: boolean
   connection: { account: string; connectedAt: number } | null
 }
 
-// Every provider with the user's connection to it, for Settings.
 export async function listIntegrations(userId: string): Promise<IntegrationSummary[]> {
   const rows = await getDb()
     .select({

@@ -11,8 +11,6 @@ function subscribe() {
   return () => {}
 }
 
-// Whether to show ⌘ or Ctrl. The server can't know, so it renders Ctrl and a Mac swaps to ⌘ right
-// after hydration instead of failing it.
 function useIsMac() {
   return React.useSyncExternalStore(
     subscribe,
@@ -25,8 +23,6 @@ function useIsMac() {
   )
 }
 
-// A shortcut's key caps, spelled for the viewer's platform. Touch screens have no keyboard to
-// press them on, so the caps hide there and the action they label stays.
 export function ShortcutKeys({ id, className }: { id: ShortcutId; className?: string }) {
   const mac = useIsMac()
   return formatShortcut(shortcut(id), mac).map((label, index) => (
@@ -36,7 +32,6 @@ export function ShortcutKeys({ id, className }: { id: ShortcutId; className?: st
   ))
 }
 
-// The same as plain text, for tooltips.
 export function useShortcutLabel(id: ShortcutId) {
   const mac = useIsMac()
   const t = useTranslations("Workspace")

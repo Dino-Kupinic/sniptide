@@ -6,10 +6,6 @@ import { getConfig } from "@/lib/config"
 
 import { inlineLinkClass } from "./fields"
 
-// The line under the auth forms that points to the Terms and Privacy Policy. It names only the
-// documents this instance links (TERMS_URL, PRIVACY_URL), and is left out when it links neither,
-// so a self-hosted server never refers to documents it doesn't have. Both open in a new tab, which
-// the arrow after each link says.
 export async function LegalNotice({ action }: { action: "signUp" | "continue" }) {
   const { termsUrl, privacyUrl } = getConfig().legal
   if (!termsUrl && !privacyUrl) return null

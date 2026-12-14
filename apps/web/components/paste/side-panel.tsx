@@ -7,20 +7,14 @@ import { ChevronDownIcon, ChevronLeftIcon, type LucideIcon, PanelRightIcon } fro
 import { useTranslations } from "next-intl"
 import * as React from "react"
 
-// The side panel next to the editor and the code view: a stack of sections that are collapsed to
-// an icon and a label until you open them. The panel toggle in the code card's bar shrinks the
-// whole panel to a rail of icons, which gives the code the room; clicking an icon in the rail
-// brings the panel back with that section open.
-
 export interface PanelSection {
   id: string
   label: string
   icon: LucideIcon
   content: React.ReactNode
-  // A small dot on the rail icon when the section holds something worth knowing (a password on).
+
   marked?: boolean
-  // Why the section can't be used right now, such as an option that needs an account. A disabled
-  // section stays in the list so people know it exists, and shows the reason in a tooltip.
+
   disabled?: string
 }
 
@@ -38,7 +32,6 @@ export function SidePanelProvider({ children }: { children: React.ReactNode }) {
 const panelToolClass =
   "rounded-lg inline-flex size-8 shrink-0 items-center justify-center text-foreground/75 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 aria-pressed:bg-muted aria-pressed:text-foreground [&_svg]:size-4"
 
-// Lives in the code card's bar, after a divider. Desktop only, like the panel.
 export function SidePanelToggle() {
   const t = useTranslations("Paste")
   const { rail, setRail } = React.useContext(PanelContext)
@@ -179,8 +172,6 @@ export function SidePanel({
   )
 }
 
-// A section that can't be opened: its row stays visible, dimmed, and names the reason on hover
-// and focus.
 function DisabledSection({ section }: { section: PanelSection }) {
   return (
     <h2>

@@ -12,8 +12,6 @@ import { DAY } from "@/lib/time"
 import { SettingsSection } from "./section"
 import { UsageMeters, type UsageMetric } from "./usage-meters"
 
-// Usage from the account reader: one panel of counts, with a meter under each count that has a
-// quota, and the last 30 UTC days of API requests as a bar chart over a table of daily values.
 export async function UsageSection({ ownerId }: { ownerId: string }) {
   const [t, locale] = await Promise.all([getTranslations("Settings"), getLocale()])
   const now = new Date()
@@ -148,7 +146,6 @@ export async function UsageSection({ ownerId }: { ownerId: string }) {
   )
 }
 
-// Keeps the section titles in place while the counts load, so the panel fills in without a jump.
 export async function UsageSectionSkeleton() {
   const t = await getTranslations("Settings")
   return (
@@ -159,7 +156,7 @@ export async function UsageSectionSkeleton() {
       <SettingsSection title={t("usageApiRequests")} description={t("usageHistoryDescription")}>
         <Skeleton className="h-[248px] rounded-lg" />
       </SettingsSection>
-      {/* After the sections, so the first one still drops its top border. */}
+
       <span className="sr-only">{t("usageLoading")}</span>
     </div>
   )

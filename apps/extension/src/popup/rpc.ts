@@ -9,7 +9,6 @@ class RequestError extends Error {
   }
 }
 
-// Asks the background worker and resolves with its answer, or throws its error message.
 export async function ask<R extends Request>(request: R): Promise<Replies[R["type"]]> {
   const reply: Reply<Replies[R["type"]]> = await chrome.runtime.sendMessage(request)
   if (!reply.ok) throw new RequestError(reply.error, reply.code)

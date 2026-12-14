@@ -8,9 +8,6 @@ import { getDb } from "@/lib/db"
 
 import { hasDatabase, resetDatabase, seedPaste, seedUser } from "./harness"
 
-// A suspended account can't start a session, and an account with a paste under a legal hold can't
-// be deleted, because deleting it would delete the paste.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 describeDb("account safety restrictions", () => {
@@ -20,8 +17,6 @@ describeDb("account safety restrictions", () => {
     await seedUser("ada")
   })
 
-  // Built on first use: the runner evaluates this block even when it skips it, and getDb throws
-  // without a database.
   let instance: ReturnType<typeof createAuth> | undefined
   const getAuth = () => {
     instance ??= createAuth({

@@ -3,8 +3,6 @@ import { oauthError, oauthJson, oauthLimit, preflight, readForm } from "@/lib/oa
 
 export const runtime = "nodejs"
 
-// Token revocation (RFC 7009). Revoking either token of a grant ends the whole grant, and an
-// unknown token gets the same 200, so the endpoint can't confirm which tokens exist.
 export async function POST(request: Request) {
   const limit = await oauthLimit(request, "token")
   if (limit?.limited) return limit.limited

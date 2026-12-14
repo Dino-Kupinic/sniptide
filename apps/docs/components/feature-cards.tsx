@@ -7,10 +7,6 @@ import { type HTMLAttributes, type ReactNode, useId } from "react"
 
 import { localePath } from "@/lib/i18n"
 
-// Illustrated entry points for an overview: a line drawing in the link blue on a dashed grid,
-// with the title and one line below it. The drawings are isometric and built from the same few
-// shapes, so they read as one set. They are decorative, so screen readers get the title and text.
-
 export function FeatureCards({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -61,7 +57,6 @@ export function FeatureCard({ art, title, description, href }: FeatureCardProps)
   )
 }
 
-// A dashed 32px grid that fades towards the edges.
 function Grid() {
   const id = useId()
   return (
@@ -94,8 +89,6 @@ function Grid() {
   )
 }
 
-// Fills for the faces of a box: the top lightest, the right side darkest, so light comes from the
-// top left in every drawing.
 const face = {
   top: "color-mix(in oklab, var(--link) 26%, var(--card))",
   left: "color-mix(in oklab, var(--link) 16%, var(--card))",
@@ -108,7 +101,6 @@ const S = 0.5
 type Point = [number, number]
 const pts = (points: Point[]) => points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
 
-// An isometric box whose top-back corner is at (x, y): w runs to the right, d to the left.
 function Box({ x, y, w, d, h }: { x: number; y: number; w: number; d: number; h: number }) {
   const a: Point = [x, y]
   const b: Point = [x + w * C, y + w * S]
@@ -124,14 +116,11 @@ function Box({ x, y, w, d, h }: { x: number; y: number; w: number; d: number; h:
   )
 }
 
-// A point on the front-left face of a box, u along its width (0 to 1 from the left corner) and v down
-// its height, for lights and slots.
 function onFrontFace(x: number, y: number, w: number, d: number, u: number, v: number): Point {
   return [x - d * C + u * w * C, y + d * S + u * w * S + v]
 }
 
 const drawings: Record<Art, ReactNode> = {
-  // Two pastes, one behind the other, with lines of code on the front one.
   paste: (
     <g>
       <polygon points="118,44 214,44 230,60 230,132 118,132" fill={face.right} />
@@ -145,7 +134,7 @@ const drawings: Record<Art, ReactNode> = {
       <path d="M180 129h28M200 125l4 4-4 4" stroke="var(--card)" strokeWidth="1.5" />
     </g>
   ),
-  // A terminal with a prompt, and a cursor pointing at it.
+
   agent: (
     <g>
       <rect x="92" y="40" width="136" height="96" rx="5" fill={face.flat} />
@@ -163,8 +152,7 @@ const drawings: Record<Art, ReactNode> = {
       />
     </g>
   ),
-  // A stack of three servers with a status light on each, drawn bottom first so each box sits on
-  // the one below.
+
   server: (
     <g>
       {[88, 64, 40].map((y) => {
@@ -181,7 +169,7 @@ const drawings: Record<Art, ReactNode> = {
       })}
     </g>
   ),
-  // A request in braces travelling to a box: the API.
+
   api: (
     <g>
       <rect x="64" y="62" width="88" height="56" rx="5" fill={face.flat} />

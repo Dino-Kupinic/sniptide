@@ -15,13 +15,6 @@ import { exportReveal } from "./exports"
 import { escapeText, slackCall } from "./slack"
 import { accountToken } from "./store"
 
-// Slack link previews. When someone shares a Sniptide link in a workspace that connected
-// Sniptide, Slack sends a link_shared event here and Sniptide answers with the paste's title and
-// language. Only pastes open to everyone with the link get a preview: the content policy in
-// ./exports.ts decides, as it does for sending.
-
-// Slack signs each request with a timestamp, and a request older than five minutes is refused so
-// a captured one can't be replayed.
 const MAX_AGE_SECONDS = 5 * 60
 const MAX_LINKS = 10
 
@@ -40,8 +33,6 @@ export function validSignature(
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-// The paste slug in a share link on this server, such as "k7Qe2x" or "@ada/notes". Null for any
-// other link.
 export function slugFromLink(link: string, origin: string) {
   let url: URL
   try {
@@ -78,7 +69,6 @@ const eventSchema = z.discriminatedUnion("type", [
 
 type LinkShared = Extract<z.infer<typeof eventSchema>, { type: "event_callback" }>["event"]
 
-// What Slack shows under the link, or null when the paste gets no preview.
 async function previewFor(link: string, origin: string) {
   const slug = slugFromLink(link, origin)
   if (!slug) return null
@@ -112,8 +102,6 @@ async function unfurl(teamId: string, event: LinkShared, origin: string) {
   await slackCall("chat.unfurl", token, { ...target, unfurls: JSON.stringify(unfurls) })
 }
 
-// Slack expects an answer within three seconds, so the preview is sent after the response.
-// `schedule` is Next.js's `after`; tests pass their own to wait for the preview.
 export async function handleSlackEvent(
   request: Request,
   schedule: (task: () => Promise<void>) => void = after,

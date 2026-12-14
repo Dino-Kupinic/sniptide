@@ -9,7 +9,7 @@ export default function WinbackEmpty(props: Props) {
 
 WinbackEmpty.PreviewProps = {
   to: "dana@example.com",
-  // The logo loads from a running app (bun dev).
+
   appUrl: "http://localhost:3000",
   docsUrl: "https://docs.sniptide.com",
   message: { step: "dormant", variant: "empty" },

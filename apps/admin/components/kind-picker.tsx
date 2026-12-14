@@ -36,7 +36,6 @@ function Option({ kind }: { kind: EmailKind }) {
   )
 }
 
-// New email starts by choosing what kind it is, because each kind has its own template and fields.
 export function KindPicker() {
   return (
     <div className="flex flex-col gap-6 p-4 lg:gap-8 lg:p-7">

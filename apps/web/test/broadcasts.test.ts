@@ -33,7 +33,6 @@ import { hasDatabase, resetDatabase, seedUser } from "./harness"
 
 type Call = { method: string; url: string; body?: unknown }
 
-// A Resend stand-in that records each request and answers from a table of status codes.
 function fakeFetch(statuses: Record<string, number> = {}, bodies: Record<string, unknown> = {}) {
   const calls: Call[] = []
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -50,7 +49,6 @@ function fakeFetch(statuses: Record<string, number> = {}, bodies: Record<string,
 
 const config = { apiKey: "re_test", segmentId: "seg_1" }
 
-// A Resend client whose calls do nothing unless a test overrides them.
 function fakeClient(overrides: Partial<ResendClient> = {}): ResendClient {
   return {
     subscribe: async () => {},
@@ -249,7 +247,7 @@ describe("Resend contacts and the segment", () => {
     )
     expect((await paced("https://api.resend.com/contacts")).status).toBe(200)
     expect((await paced("https://api.resend.com/contacts")).status).toBe(200)
-    // Retry-After of 2 seconds, then a 2 second backoff for the second try, then the spacing.
+
     expect(waits).toEqual([2000, 2000, 500])
   })
 
@@ -287,7 +285,7 @@ const describeDb = hasDatabase ? describe : describe.skip
 describeDb("product update subscriptions", () => {
   let original: Record<string, string | undefined>
   let actions: string[]
-  // What the fake Resend knows, by address.
+
   let contacts: Map<string, { unsubscribed: boolean; inSegment: boolean }>
   let fake: ResendClient
   beforeEach(async () => {
@@ -377,7 +375,7 @@ describeDb("product update subscriptions", () => {
       .where(eq(broadcastSubscription.userId, "ada"))
     expect(row?.email).toBe("ada@new.example.com")
     await forgetAccount({ id: "ada" })
-    // Accounts that never opted in cost no request.
+
     await seedUser("bob")
     await followEmailChange({ id: "bob", email: "bob@example.com" })
     await forgetAccount({ id: "bob" })
@@ -401,7 +399,7 @@ describeDb("product update subscriptions", () => {
     expect(await productEmailTopics("ada")).toEqual(["survey", "guide"])
     expect(await setProductEmails("ada", false, "survey")).toEqual({ ok: true })
     expect(await productEmailTopics("ada")).toEqual(["guide"])
-    // Turning off the last kind unsubscribes the contact.
+
     expect(await setProductEmails("ada", false, "guide")).toEqual({ ok: true })
     expect(await hasProductEmails("ada")).toBe(false)
     expect(actions).toEqual([
@@ -472,7 +470,7 @@ describeDb("product update subscriptions", () => {
     expect(actions).toEqual([])
     await verify("ada")
     await afterAccountUpdate({ id: "ada", email: "ada@example.com" })
-    // Later account changes, such as saved preferences, cost no Resend request.
+
     await afterAccountUpdate({ id: "ada", email: "ada@example.com" })
     expect(actions).toEqual(["get ada@example.com", "create ada@example.com top_update,top_survey"])
     const [row] = await getDb()
@@ -487,7 +485,7 @@ describeDb("product update subscriptions", () => {
     await verify("ada")
     contacts.set("ada@example.com", { unsubscribed: true, inSegment: true })
     await optInAtSignUp({ id: "ada", email: "ada@example.com", emailVerified: true })
-    // The Resend calls run after the sign-up returns.
+
     for (let tries = 0; tries < 50 && (await hasProductEmails("ada")); tries++)
       await new Promise((resolve) => setTimeout(resolve, 20))
     expect(actions).toEqual(["get ada@example.com"])
@@ -510,11 +508,11 @@ describeDb("product update subscriptions", () => {
       getDb()
         .insert(account)
         .values({ id: `${userId}-${providerId}`, accountId: userId, providerId, userId })
-    // GitHub sign-up: verified, no password.
+
     await seedUser("ada")
     await verify("ada")
     await withAccount("ada", "github")
-    // Email sign-up: saw the box on the sign-up form.
+
     await seedUser("bob")
     await verify("bob")
     await withAccount("bob", "credential")
@@ -526,7 +524,7 @@ describeDb("product update subscriptions", () => {
     expect(await productEmailTopics("ada")).toEqual(["update", "survey"])
     expect(await hasProductEmails("bob")).toBe(false)
     expect(actions).toEqual(["get ada@example.com", "create ada@example.com top_update,top_survey"])
-    // Once subscribed, the box isn't offered again and a second press costs nothing.
+
     expect(await offerWelcomeOptIn("ada")).toBe(false)
     await optInAtWelcome("ada")
     expect(actions).toHaveLength(2)
@@ -621,7 +619,7 @@ describeDb("product update subscriptions", () => {
     await auth.api.signUpEmail({
       body: { name: "Ada", email: "ada@example.com", password: "a-long-password-123" },
     })
-    // The form sends the box as an extra field, which Better Auth's types don't list.
+
     const ticked = { productEmails: true }
     await auth.api.signUpEmail({
       body: { name: "Bob", email: "bob@example.com", password: "a-long-password-123", ...ticked },

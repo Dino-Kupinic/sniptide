@@ -1,6 +1,3 @@
-// Axis maths for the views chart: a y axis with four even steps that reaches the biggest bar, and
-// the x labels worth showing without crowding.
-
 const INTERVALS = 4
 
 export function niceScale(max: number) {
@@ -10,7 +7,7 @@ export function niceScale(max: number) {
   const step =
     [1, 2, 2.5, 5, 10]
       .map((multiple) => Math.max(1, multiple * magnitude))
-      // Counts are whole numbers, so 2.5 is only a step at 25 and up.
+
       .filter(Number.isInteger)
       .find((candidate) => candidate * INTERVALS >= max) ?? max
   return {
@@ -19,7 +16,6 @@ export function niceScale(max: number) {
   }
 }
 
-// 750, 1k, 1.25k, 10k.
 export function formatTick(value: number, locale = "en") {
   if (locale !== "en") {
     return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 2 }).format(
@@ -29,8 +25,6 @@ export function formatTick(value: number, locale = "en") {
   return value >= 1000 ? `${+(value / 1000).toFixed(2)}k` : String(value)
 }
 
-// Which bars get an x label: every few bars, plus the peak and the last one. A label too close to
-// the peak or the end is dropped so none of them touch.
 export function labelIndexes(count: number, peak: number) {
   if (count === 0) return new Set<number>()
 

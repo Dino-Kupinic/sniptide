@@ -17,8 +17,6 @@ import * as React from "react"
 import { runAction } from "@/lib/feedback"
 import { restoreRevision } from "@/lib/pastes/actions"
 
-// "Restore" on one entry of the history. It asks first, since it replaces what's on the page now,
-// and says the current version stays in the history to come back to.
 export function RestoreRevision({
   slug,
   revisionId,

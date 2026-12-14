@@ -22,7 +22,7 @@ function SheetContent({
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         data-side={side}
-        // The side width stays unprefixed so a caller's width class can replace it.
+
         className={cn(
           "fixed z-50 flex w-72 max-w-[85vw] flex-col bg-background outline-none transition-transform duration-200 data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:border-l data-[side=bottom]:inset-x-0 data-[side=bottom]:w-auto data-[side=bottom]:max-w-none data-[side=bottom]:bottom-0 data-[side=bottom]:max-h-[85dvh] data-[side=bottom]:rounded-t-lg data-[side=bottom]:border-t data-[side=bottom]:pb-[env(safe-area-inset-bottom)] data-[side=left]:data-starting-style:-translate-x-full data-[side=left]:data-ending-style:-translate-x-full data-[side=right]:data-starting-style:translate-x-full data-[side=right]:data-ending-style:translate-x-full data-[side=bottom]:data-starting-style:translate-y-full data-[side=bottom]:data-ending-style:translate-y-full",
           className,
@@ -33,7 +33,6 @@ function SheetContent({
   )
 }
 
-// A bottom sheet's title row: the title in the title-sm role and a close button at the end.
 function SheetHeader({
   title,
   closeLabel,
@@ -61,7 +60,6 @@ function SheetHeader({
   )
 }
 
-// The scrolling part of a sheet, padded to the 16px mobile gutter.
 function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -71,7 +69,6 @@ function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-// A 48px row in a sheet list: a 16px icon, a 14px label and an optional trailing value.
 const sheetRowClass =
   "flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted active:bg-muted aria-[current=page]:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
 

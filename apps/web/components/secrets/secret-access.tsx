@@ -16,12 +16,9 @@ import type { Access } from "@/lib/pastes/types"
 import { SecretRequestError, useSecretRequest } from "./client"
 import { Panel } from "./panel"
 
-// The people controls are shared with paste sharing, which calls the same two levels view and edit.
 const roleOf = (access: Access): MemberRole => (access === "edit" ? "write" : "read")
 const accessOf = (role: MemberRole): Access => (role === "write" ? "edit" : "view")
 
-// Who else reaches a group, for its owner: add an account by email or username, change what it
-// may do, or take its access away.
 export function SecretAccess({ group }: { group: SecretDetail }) {
   const t = useTranslations("Secrets")
   const secretRequest = useSecretRequest()

@@ -235,8 +235,6 @@ export function createRequestAdmission(
     response.once("finish", complete)
     response.once("close", complete)
 
-    // Next may wrap a rendering error, or a handler may catch it. Keep the refusal at the
-    // transport boundary so either path still emits a temporary 503 before headers are sent.
     const writeHead = response.writeHead
     const write = response.write
     const end = response.end

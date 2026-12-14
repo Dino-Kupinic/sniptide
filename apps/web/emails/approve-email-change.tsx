@@ -9,7 +9,7 @@ export default function ApproveEmailChange(props: Props) {
 
 ApproveEmailChange.PreviewProps = {
   to: "dana@example.com",
-  // The logo loads from a running app (bun dev).
+
   appUrl: "http://localhost:3000",
   newEmail: "dana@work.example.com",
   url: "https://sniptide.com/api/auth/verify-email?token=preview&callbackURL=%2Fsettings",

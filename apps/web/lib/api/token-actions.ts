@@ -10,8 +10,6 @@ import { HOUR_SECONDS } from "@/lib/time"
 
 import { createToken, type CreateTokenResult, revokeToken, type TokenInput } from "./tokens"
 
-// Settings actions for API tokens and env groups. They act on the signed-in account only.
-
 const tokenCreate = (user: string): Limit => ({
   key: `api:token-create:${user}`,
   max: 20,

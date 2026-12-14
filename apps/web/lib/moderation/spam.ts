@@ -1,8 +1,3 @@
-// Spam heuristics that need no provider: link farms, link shorteners, repeated lines and the
-// vocabulary of SEO and gambling spam. Each signal adds to a score, and a score at or above
-// SPAM_REVIEW_SCORE sends the paste to the review queue. The heuristics never restrict a paste on
-// their own, because code and logs repeat lines and link to many places for good reasons.
-
 export const SPAM_REVIEW_SCORE = 5
 
 const SHORTENERS = new Set([
@@ -44,7 +39,7 @@ export function spamVerdict(text: string, urls: string[]): SpamVerdict {
     score += 2
     reasons.push(`${urls.length} links`)
   }
-  // More than one link for every 15 words reads as a link list rather than code or prose.
+
   if (urls.length >= 5 && urls.length / words > 1 / 15) {
     score += 2
     reasons.push("dense links")
@@ -67,7 +62,7 @@ export function spamVerdict(text: string, urls: string[]): SpamVerdict {
     const counts = new Map<string, number>()
     for (const line of lines) counts.set(line, (counts.get(line) ?? 0) + 1)
     const top = Math.max(...counts.values())
-    // The same long line making up half of a paste, and it carries a link or a spam term.
+
     if (top / lines.length >= 0.5 && (urls.length > 0 || terms.size > 0)) {
       score += 2
       reasons.push("repeated lines")

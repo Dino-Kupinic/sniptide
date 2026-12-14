@@ -1,8 +1,4 @@
-// Every sentence the extension shows, in one place. Success messages are short past-tense phrases
-// without a closing period, and errors say what failed and what to do, as the app's toasts do.
-
 export const messages = {
-  // Context menu, shortcut and the toast in the page
   menuSaveSelection: "Save selection to Sniptide",
   saving: "Saving to Sniptide",
   saved: "Saved to Sniptide",
@@ -14,7 +10,6 @@ export const messages = {
   nothingSelected: "Nothing is selected. Select some text and try again.",
   signInFirst: "You're signed out. Select the Sniptide button in the toolbar to sign in.",
 
-  // Errors
   signInCancelled: "Sign-in was closed before it finished. Try again.",
   unreachable: "Can't reach Sniptide. Check your connection and try again.",
   readOnly: "This connection is read-only. Sign out and sign in again to save pastes.",
@@ -23,7 +18,6 @@ export const messages = {
   copyFailed: "Couldn't copy. Allow clipboard access and try again.",
   permissionDenied: "Chrome needs your permission to reach that address. Try again and allow it.",
 
-  // Sign-in
   signInTitle: "Save what you find",
   signInBody:
     "Select code or text on any page and save it as a paste. The link is copied for you to share.",
@@ -34,7 +28,6 @@ export const messages = {
   instanceLabel: "Instance address",
   instancePlaceholder: "sniptide.example.com",
 
-  // Composer
   tabNew: "New paste",
   tabRecent: "Recent",
   contentLabel: "Content",
@@ -54,7 +47,6 @@ export const messages = {
   lines: (count: number) => (count === 1 ? "1 line" : `${count} lines`),
   fromSelection: "From your selection",
 
-  // After saving
   savedTitle: "Link copied",
   savedTitleNoCopy: "Saved to Sniptide",
   copyLink: "Copy link",
@@ -62,14 +54,12 @@ export const messages = {
   openPaste: "Open in Sniptide",
   another: "New paste",
 
-  // Recent
   searchPlaceholder: "Search your pastes",
   noPastes: "Nothing saved yet. Select text on a page and save it from the context menu.",
   noMatches: "No paste matches that search.",
   openInNewTab: (title: string) => `Open “${title}” in a new tab`,
   copyLinkTo: (title: string) => `Copy the link to “${title}”`,
 
-  // Settings
   settings: "Settings",
   back: "Back",
   openApp: "Open Sniptide",

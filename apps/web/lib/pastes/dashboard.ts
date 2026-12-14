@@ -20,23 +20,20 @@ import { listPastePage } from "./lists"
 import { type PasteRow, toRows } from "./rows"
 import { summarizePastes } from "./store"
 
-// Each list widget shows this many rows and links to the full page for the rest.
 const WIDGET_ROWS = 5
-// How far ahead the dashboard warns about an expiry, matching the expiring-paste notification.
+
 const EXPIRING_WINDOW_MS = 2 * DAY
 
 type DashboardSecret = Pick<SecretSummary, "id" | "slug" | "environment" | "count">
 
 export interface DashboardData {
-  // Live pastes whose links stop working within EXPIRING_WINDOW_MS.
   expiringSoon: number
-  // Pastes whose expiry passed and that wait for the purge job (lib/pastes/lifecycle.ts).
+
   expired: number
-  // The rows of each widget on the layout. A widget that isn't on it is left out.
-  // Recent pastes holds at most five rows for each of its tabs.
+
   recent?: PasteRow[]
   starred?: PasteRow[]
-  // The newest pastes an agent, the CLI or the API created.
+
   agentPastes?: PasteRow[]
   expiring?: PasteRow[]
   popular?: PasteRow[]

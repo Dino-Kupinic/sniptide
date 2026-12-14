@@ -820,18 +820,18 @@ describeDb("notification channel delivery", () => {
     expect(message).toContain("To: newcomer@example.com")
     expect(message).toContain("http://localhost:3000/new")
     expect(message).toContain('lang="de"')
-    // Later sign-ins send nothing more.
+
     await auth.api.signInEmail({
       body: { email: "newcomer@example.com", password: "a-long-password-123" },
     })
     await waitForMessages(2)
     expect(sink.messages).toHaveLength(1)
-    // Accounts from before the welcome email have no pending flag and never get one.
+
     await seedUser("existing")
     expect(
       (await getDb().select().from(user).where(eq(user.id, "existing")))[0]?.welcomePending,
     ).toBe(false)
-    // WELCOME_EMAIL=false clears the flag without sending.
+
     process.env.WELCOME_EMAIL = "false"
     await auth.api.signUpEmail({
       body: {
@@ -865,7 +865,7 @@ describeDb("notification channel delivery", () => {
     })
     const reset = (email: string) =>
       auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } })
-    // The same answer for an address without an account, and no email for it.
+
     expect(await reset("nobody@example.com")).toEqual(await reset("forgetful@example.com"))
     for (let wait = 0; wait < 50 && sink.messages.length < 1; wait++) await Bun.sleep(20)
     await Bun.sleep(50)
@@ -894,7 +894,7 @@ describeDb("notification channel delivery", () => {
       body: { email: "forgetful@example.com", password: "the-new-password-2" },
     })
     expect(signedIn.user.email).toBe("forgetful@example.com")
-    // Three links an hour per account; more requests answer the same and send nothing.
+
     for (let attempt = 0; attempt < 4; attempt++) await reset("forgetful@example.com")
     await Bun.sleep(300)
     expect(sink.messages).toHaveLength(3)

@@ -36,10 +36,6 @@ import {
   viewDayTotal,
 } from "./harness"
 
-// Paste analytics end to end: what a request leaves behind, how the rollup folds it into days,
-// and that the Analytics page and /api/stats read the same figures whether a day has been rolled
-// up or not.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const CHROME =
@@ -49,7 +45,6 @@ const IPHONE =
 const NOW = Date.UTC(2026, 9, 12, 15, 30)
 const TODAY = Math.floor(NOW / DAY)
 
-// A visitor is an address and a browser; the tests tell addresses apart with X-Real-IP.
 function browser(address: string, extra: Record<string, string> = {}) {
   return new Headers({ "user-agent": CHROME, "x-real-ip": address, ...extra })
 }
@@ -202,7 +197,6 @@ describeDb("paste analytics", () => {
       await copyRoute(post("http://x/pub/copy"), params("pub"))
       expect((await events()).map((row) => row.kind)).toEqual(["copy", "copy"])
 
-      // A paste the visitor can't open answers the same and records nothing.
       expect((await copyRoute(post("http://x/priv/copy"), params("priv"))).status).toBe(204)
       expect((await copyRoute(post("http://x/nope/copy"), params("nope"))).status).toBe(204)
       signInAs("owner")
@@ -242,11 +236,10 @@ describeDb("paste analytics", () => {
     })
   })
 
-  // Day TODAY-2 .. TODAY of traffic on the owner's two pastes, and one on somebody else's.
   async function seedTraffic() {
     const hn = { referer: "https://news.ycombinator.com/x", "cf-ipcountry": "AT" }
     const gh = { referer: "https://github.com/a/b", "cf-ipcountry": "DE" }
-    // Today: pub gets three views from two readers, one raw hit by curl, one copy.
+
     await hit("pub", "view", browser("10.0.0.1", hn), NOW - 3 * HOUR)
     await hit("pub", "view", browser("10.0.0.1", hn), NOW - 2 * HOUR)
     await hit("pub", "view", browser("10.0.0.2", { ...gh, "user-agent": IPHONE }), NOW - HOUR)
@@ -257,12 +250,12 @@ describeDb("paste analytics", () => {
       NOW - HOUR,
     )
     await hit("pub", "copy", browser("10.0.0.2"), NOW - HOUR)
-    // Yesterday: second gets two views, one direct.
+
     await hit("second", "view", browser("10.0.0.4", { "cf-ipcountry": "US" }), NOW - DAY)
     await hit("second", "view", browser("10.0.0.5", gh), NOW - DAY + HOUR)
-    // Two days ago: pub once more.
+
     await hit("pub", "view", browser("10.0.0.1", hn), NOW - 2 * DAY)
-    // Not the viewer's.
+
     await hit("theirs", "view", browser("10.0.0.6"), NOW - HOUR)
   }
 
@@ -407,7 +400,6 @@ describeDb("paste analytics", () => {
       expect(filed.pasteCount).toBe(1)
       expect(filed.kpis[0]?.value).toBe(2)
 
-      // A paste beats a collection when both are asked for.
       const both = await getAnalyticsReport({ range: "30d", paste: "pub", collection: "ops" }, NOW)
       expect(both.scope?.slug).toBe("pub")
     })
@@ -453,7 +445,6 @@ describeDb("paste analytics", () => {
     })
 
     test("the change is against the period before, or absent when it had nothing", async () => {
-      // 4 views today-ish, 2 in the week before: +100%.
       for (let i = 0; i < 4; i++) await hit("pub", "view", browser(`10.1.0.${i}`), NOW - HOUR)
       for (let i = 0; i < 2; i++) await hit("pub", "view", browser(`10.1.1.${i}`), NOW - 8 * DAY)
       const report = await getAnalyticsReport({ range: "7d" }, NOW)
@@ -483,7 +474,6 @@ describeDb("paste analytics", () => {
   })
 
   describe("the rollup", () => {
-    // Traffic on the five days up to today, a different amount each day.
     async function seedWeek() {
       for (let back = 4; back >= 0; back--) {
         for (let i = 0; i <= back; i++) {
@@ -522,7 +512,7 @@ describeDb("paste analytics", () => {
       await seedWeek()
       const before = await getAnalyticsReport({ range: "7d" }, NOW)
       await rollUpAnalytics(new Date(NOW))
-      // Days up to yesterday are final, and the two oldest days' hits are gone.
+
       const [state] = await getDb().select().from(analyticsRollup)
       expect(state).toEqual({ id: 1, finalizedDay: TODAY - 1 })
       expect((await events()).every((row) => row.at.getTime() >= (TODAY - 2) * DAY)).toBe(true)
@@ -547,7 +537,6 @@ describeDb("paste analytics", () => {
       await rollUpAnalytics(new Date(NOW))
       expect(await total()).toBe(15)
 
-      // New traffic today shows up in the next run, and in the report before it.
       await hit("pub", "view", browser("10.5.0.1"), NOW + 60_000)
       expect((await getAnalyticsReport({ range: "7d" }, NOW + 120_000)).kpis[0]?.value).toBe(16)
       await rollUpAnalytics(new Date(NOW + 120_000))

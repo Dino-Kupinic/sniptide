@@ -7,9 +7,6 @@ import { messages } from "./lib/messages"
 import { type Account, createSessions, type Session } from "./lib/session"
 import { HOSTED_INSTANCE, type Telemetry } from "./lib/telemetry"
 
-// Sign-in and sign-out in the editor: the session lives in SecretStorage, which the operating
-// system's keychain backs, and the OAuth redirect comes back through the extension's URI handler.
-
 const SECRET_KEY = "sniptide.session"
 const CALLBACK_PATH = "/oauth"
 const SIGN_IN_TIMEOUT_MS = 5 * 60_000
@@ -26,7 +23,7 @@ function parseSession(value: string | undefined): Session | null {
 
 export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetry) {
   const changed = new vscode.EventEmitter<Account | null>()
-  // The sign-in that waits for its redirect, when there is one.
+
   let waiting: ((query: string) => void) | null = null
 
   const sessions = createSessions({
@@ -38,9 +35,7 @@ export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetr
         else await context.secrets.delete(SECRET_KEY)
       },
     },
-    // asExternalUri turns the editor's own address into one the browser can reach: the same
-    // vscode:// address on a desktop, and an https address for an editor that runs in a browser.
-    // Each fork has its own scheme, such as cursor:// and windsurf://.
+
     async redirectUri() {
       const local = vscode.Uri.parse(
         `${vscode.env.uriScheme}://${context.extension.id}${CALLBACK_PATH}`,
@@ -69,8 +64,7 @@ export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetr
             )
             waiting = (query) => finish(() => resolve(query))
             cancellation.onCancellationRequested(() => fail(messages.signInCancelled, "cancelled"))
-            // The address goes to the browser as the string it is. Parsing it into a Uri decodes
-            // and re-encodes the query, which breaks a redirect address that has its own query.
+
             vscode.env.openExternal(url as unknown as vscode.Uri).then(
               (opened) => {
                 if (!opened) fail(messages.browserDidNotOpen, "browser")
@@ -81,8 +75,6 @@ export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetr
       ),
   })
 
-  // Reads who is signed in and tells the listeners when that changed. A sign-in reaches this
-  // twice, from the command and from the storage event, and the second read changes nothing.
   let known: string | undefined
   async function refresh() {
     const account = await sessions.account()
@@ -183,7 +175,7 @@ export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetr
         if (uri.path === CALLBACK_PATH) waiting?.(uri.query)
       },
     }),
-    // Every window shares the stored session, so a sign-in or sign-out in one reaches the rest.
+
     context.secrets.onDidChange((event) => {
       if (event.key === SECRET_KEY) void refresh()
     }),

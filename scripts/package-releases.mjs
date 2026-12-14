@@ -37,7 +37,7 @@ export async function fingerprint(tarball) {
   const files = []
   await list({
     file: tarball,
-    // list() awaits each call, so the body is read before the next entry replaces it.
+
     async onEntry(entry) {
       if (entry.type === "Directory") return
       if (entry.type !== "File" && entry.type !== "OldFile")

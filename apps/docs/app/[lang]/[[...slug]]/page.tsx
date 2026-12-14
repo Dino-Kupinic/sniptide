@@ -13,7 +13,6 @@ import { absoluteUrl, ogImagePath, siteName } from "@/lib/site"
 import { isTranslated, pageLanguages, source } from "@/lib/source"
 import { pageStructuredData, serializeJsonLd } from "@/lib/structured-data"
 
-// Home, then each section the page sits in, then the page.
 function breadcrumbs(slugs: string[], lang: string) {
   const crumbs = [{ name: siteName, path: source.getPage([], lang)?.url ?? "/" }]
   for (let depth = 1; depth <= slugs.length; depth++) {
@@ -30,7 +29,7 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
 
   const MDX = page.data.body
   const RelativeLink = createRelativeLink(source, page)
-  // Links in the content name English paths, such as /mcp, and keep the reader in their language.
+
   function LocalLink({ href, ...rest }: ComponentProps<"a">) {
     return <RelativeLink {...rest} href={href && localePath(lang, href)} />
   }
@@ -49,7 +48,7 @@ export default async function Page(props: PageProps<"/[lang]/[[...slug]]">) {
     <DocsPage toc={page.data.toc} full={page.data.full}>
       <script
         type="application/ld+json"
-        // Built from the page's own title and description by serializeJsonLd, which escapes "<".
+
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
       />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -87,8 +86,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/[[...slug]]">):
   if (!page) notFound()
 
   const image = ogImagePath(page.slugs)
-  // An untranslated page is the English page in another frame, so it names the English URL as
-  // canonical and only translated pages are listed as alternates.
+
   const canonical = isTranslated(page)
     ? page.url
     : (source.getPage(page.slugs, i18n.defaultLanguage)?.url ?? page.url)
@@ -103,7 +101,7 @@ export async function generateMetadata(props: PageProps<"/[lang]/[[...slug]]">):
     title: page.data.title,
     description: page.data.description,
     alternates: { canonical: absoluteUrl(canonical), languages },
-    // A page's openGraph replaces the layout's, so the site name and locale are repeated here.
+
     openGraph: {
       type: "article",
       siteName,

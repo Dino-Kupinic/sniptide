@@ -4,8 +4,6 @@ import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
 
-// Reads 4:3 country flag SVGs from flag-icons on demand on the server instead of importing the
-// full flag-icons CSS, keeping 500+ unused flag SVGs out of .next/static/media and client CSS.
 const FLAG_CODE_RE = /^[a-z]{2}(?:-[a-z]{2,3})?$/
 const cache = new Map<string, string | null>()
 let flagsDir: string | null | undefined

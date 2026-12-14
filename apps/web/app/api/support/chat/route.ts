@@ -12,7 +12,6 @@ function fail(status: number, error: string, headers?: HeadersInit) {
   return Response.json({ ok: false, error }, { status, headers: { ...noStore, ...headers } })
 }
 
-// One turn with the support assistant. The browser keeps the conversation and sends all of it.
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return fail(403, "forbidden")
   const session = await getSession()

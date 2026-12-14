@@ -23,9 +23,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard">) {
     getSiteOrigin(),
     getLocale(),
   ])
-  // Every sign-up lands here, by email, social sign-in or a verification link, so this is where a
-  // new account turns off to the welcome wizard. The social sign-up marker (?auth=) goes along so
-  // the signed_up event still fires.
+
   if (await shouldOnboard(session.user)) {
     const { auth, method } = await searchParams
     const marker =
@@ -41,9 +39,8 @@ export default async function Page({ searchParams }: PageProps<"/dashboard">) {
   })
   const data = getDashboardData(locale, layout)
   const [agents, appOrigin] = await Promise.all([
-    // Loaded even without the agent widget, since one added later starts from this list.
     listConnectedAgents(session.user.id),
-    // The MCP server lives with the app, not on the share-link domain.
+
     getAppOrigin() || getRequestOrigin().then((request) => request.origin),
   ])
 
@@ -53,7 +50,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard">) {
       layout={layout}
       sizes={preferences.dashboardSizes}
       agents={agents}
-      // Streams in like the widgets' rows, so a slow templates site never holds up the page.
+
       templates={templatesUrl ? { list: templateCatalog() } : null}
       firstName={firstName(viewerFromUser(session.user).name)}
       origin={origin}

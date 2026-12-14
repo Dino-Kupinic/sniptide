@@ -16,8 +16,6 @@ import * as React from "react"
 import type { CollectionActionResult } from "@/lib/collections/actions"
 import { MAX_NAME_LENGTH } from "@/lib/collections/types"
 
-// Asks for a collection's name, for both creating one and renaming one. `onSubmit` returns the
-// action's result; the dialog closes on success and shows the error otherwise.
 export function CollectionNameDialog({
   open,
   onOpenChange,
@@ -38,10 +36,10 @@ export function CollectionNameDialog({
   submitLabel: string
   pendingLabel: string
   initialName?: string
-  // A visible label above the name field; without one the field is labelled for screen readers.
+
   label?: string
   placeholder?: string
-  // Shown before the name field, like New collection's icon button.
+
   leading?: React.ReactNode
   onSubmit: (name: string) => Promise<CollectionActionResult>
 }) {

@@ -19,8 +19,6 @@ import { listIntegrations } from "@/lib/integrations/store"
 
 import { hasDatabase, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// Sending a paste to a Slack channel through a connected workspace. Only Slack's answers are faked.
-
 process.env.BETTER_AUTH_SECRET = "test-secret-that-is-long-enough-for-better-auth"
 
 const describeDb = hasDatabase ? describe : describe.skip
@@ -34,8 +32,6 @@ interface Call {
   body: URLSearchParams
 }
 
-// A stand-in Slack Web API. `post` is the error chat.postMessage answers with, if any. Any token
-// other than TOKEN is refused the way Slack refuses a revoked one.
 function serveSlack(options: { post?: string; pages?: number } = {}) {
   const calls: Call[] = []
   globalThis.fetch = mock(async (input: string | URL | Request, init?: RequestInit) => {

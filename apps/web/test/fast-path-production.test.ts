@@ -145,7 +145,6 @@ describeDb(
         language: "typescript",
       })
 
-      // Cold readRawFile populates the production raw read cache.
       const cold = await readRawFile("prod-raw", null, new Headers({ "user-agent": "curl/8.7.1" }))
       expect(cold.status).toBe("ok")
       expect(getCachedRaw("prod-raw", null)).not.toBeNull()
@@ -166,8 +165,7 @@ describeDb(
 
       const ua =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126.0.0.0"
-      // Two different direct peers with identical User-Agent must be hashed distinctly and
-      // rate-limited independently on cache hits.
+
       for (let i = 0; i < 120; i++) {
         const r = runRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.50", "user-agent": ua })
         expect(r.dispatched).toBe(false)
@@ -176,7 +174,6 @@ describeDb(
       expect(runRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.50", "user-agent": ua }).status).toBe(429)
       expect(runRaw({ [PEER_ADDRESS_HEADER]: "203.0.113.51", "user-agent": ua }).status).toBe(200)
 
-      // Proxied requests with SHARE_PROXY_SECRET resolve distinct client IPs behind one peer IP.
       process.env.SHARE_PROXY_SECRET = "shared-proxy-secret"
       expect(
         runRaw({
@@ -195,7 +192,6 @@ describeDb(
         }).status,
       ).toBe(200)
 
-      // Allow fire-and-forget recordPasteEvent promises to enqueue, then flush via shutdown hook.
       await Bun.sleep(50)
       await flushBufferedOnShutdown()
 
@@ -204,7 +200,7 @@ describeDb(
         .from(pasteEvent)
         .where(eq(pasteEvent.pasteId, created.id))
       const distinctVisitors = new Set(events.map((e) => e.visitor))
-      // At least 4 distinct visitor hashes (2 direct peers + 2 proxied IPs, all with identical UA).
+
       expect(distinctVisitors.size).toBeGreaterThanOrEqual(4)
     })
 

@@ -11,15 +11,12 @@ import { SIDEBAR_RECENT, SIDEBAR_STARRED } from "@/lib/pastes/types"
 
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The sidebar lists the viewer's latest pastes and the first of their stars, with counts for the
-// "View all" links, and renames pastes from its ⋯ menu.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 async function seedMany(owner: string, count: number) {
   for (let i = 0; i < count; i++) {
     await seedPaste({ slug: `${owner}-${i}`, owner, visibility: "public" })
-    // Spread the update times so "latest" has a clear order.
+
     await getDb()
       .update(paste)
       .set({ updatedAt: new Date(Date.UTC(2026, 0, 1 + i)) })

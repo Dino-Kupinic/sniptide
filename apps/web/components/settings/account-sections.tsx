@@ -56,7 +56,7 @@ export function EmailSection({
   const router = useRouter()
   const [status, setStatus] = React.useState<Status>(null)
   const [pending, startTransition] = React.useTransition()
-  // A verified address can only be changed through a confirmation email.
+
   const locked = emailVerified && !emailAvailable
 
   return (
@@ -203,7 +203,6 @@ export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
           })
         }}
       >
-        {/* Lets password managers pair the new password with the account. */}
         <input type="text" name="username" autoComplete="username" hidden readOnly />
         <div className="grid gap-4 sm:grid-cols-2">
           {hasPassword ? (
@@ -252,8 +251,6 @@ const providers = [
   { id: "google", name: "Google", icon: GoogleIcon },
 ] as const
 
-// GitHub and Google as extra ways to sign in. Providers this instance has no OAuth app for stay
-// listed when already connected, so they can still be removed.
 export function ConnectedAccountsSection({
   linked,
   available,

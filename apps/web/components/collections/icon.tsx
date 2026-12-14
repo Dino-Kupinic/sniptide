@@ -3,8 +3,6 @@ import type * as React from "react"
 
 import type { CollectionIcon as Icon, Hue } from "@/lib/collections/types"
 
-// The abstract square icons collections wear, from the Collection icon picker frame in Paper.
-// Each draws on a 16×16 grid in currentColor, so the hue is just the text color.
 const shapes: Record<Icon, React.ReactNode> = {
   square: <rect x="2" y="2" width="12" height="12" />,
   outline: (
@@ -72,7 +70,6 @@ const shapes: Record<Icon, React.ReactNode> = {
   corner: <path d="M2 2h12v4H6v8H2z" />,
 }
 
-// Ink and blue follow the theme (foreground and the link blue), so they hold up in dark mode.
 export const hueClass: Record<Hue, string> = {
   ink: "text-foreground",
   blue: "text-link",

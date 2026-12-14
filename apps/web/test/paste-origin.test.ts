@@ -12,9 +12,6 @@ import { createPaste as createWebPaste, getPaste } from "@/lib/pastes/store"
 
 import { hasDatabase, resetDatabase, seedUser, signInAs } from "./harness"
 
-// WRK-489: every paste records where it was created, and an OAuth-connected agent's pastes
-// remember which agent made them.
-
 const testDb = hasDatabase ? test : test.skip
 const BASE = "http://localhost:3000/api/v1"
 const capture = {
@@ -48,7 +45,6 @@ async function personalToken() {
   return result.token
 }
 
-// An OAuth connection is an api_token row tied to the client that registered.
 async function agentToken(name: string) {
   const raw = `snpt_${crypto.randomUUID().replaceAll("-", "")}`
   await getDb()

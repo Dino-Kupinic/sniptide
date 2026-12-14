@@ -28,8 +28,6 @@ import { timeAgo } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import type { PageInfo, PasteListQuery } from "@/lib/pastes/list-query"
 
-// Long titles, descriptions and file names, and an entry without artwork, for the Paste templates
-// widget. One promise for the module, so the widget reads it once.
 const STRESS_TEMPLATES = {
   list: Promise.resolve(
     Array.from({ length: 6 }, (_, index) => ({
@@ -70,7 +68,7 @@ export function UiStress({
   const host = "paste.platform-infrastructure.example.com"
   const origin = `https://${host}`
   const start = (pagination.page - 1) * 10
-  // One promise per dataset, so the shell reads it without suspending again on every render.
+
   const shell = useMemo(
     () =>
       Promise.resolve({

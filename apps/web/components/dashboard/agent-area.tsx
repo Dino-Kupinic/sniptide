@@ -18,9 +18,6 @@ import { track } from "@/lib/analytics"
 import { timeAgo } from "@/lib/format"
 import { AGENT_CLIENTS, type AgentClient } from "@/lib/onboarding"
 
-// While the connect card waits for a first connection it asks every few seconds, for at most a
-// quarter of an hour. Once agents are connected, their last activity refreshes once a minute and
-// whenever the tab comes back into view.
 const WAIT_POLL_MS = 2500
 const WAIT_FOR_MS = 15 * 60_000
 const ACTIVITY_POLL_MS = 60_000
@@ -67,8 +64,6 @@ function useAgents(initial: ConnectedAgent[], waiting: boolean) {
   return agents
 }
 
-// The dashboard's agent widget: a setup card until an agent connects, then the connected agents
-// and when each last did something, with the setup one click away for the next agent. Someone who doesn't use agents removes the widget.
 export function AgentArea({
   agents: initial,
   origin,
@@ -78,10 +73,9 @@ export function AgentArea({
   origin: string
   onRemove?: () => void
 }) {
-  // Polling speeds up once a setup was copied or opened, since only then can a connection appear.
   const [used, setUsed] = React.useState<AgentClient | null>(null)
   const agents = useAgents(initial, used !== null)
-  // The agents known when the setup was used, so a new one stands out from the rest.
+
   const known = React.useRef(new Set(initial.map((agent) => agent.name)))
   const [justConnected, setJustConnected] = React.useState<ConnectedAgent | null>(null)
   const [adding, setAdding] = React.useState(false)
@@ -107,7 +101,6 @@ export function AgentArea({
 
   return (
     <>
-      {/* Present from the start, so the confirmation is announced when the card swaps. */}
       <p aria-live="polite" className="sr-only">
         {justConnected ? connectedMessage(justConnected.client) : null}
       </p>
@@ -176,7 +169,6 @@ function ConnectCard({
   )
 }
 
-// The client picker and its setup steps, shared by the first connection and "Connect another".
 function ConnectSteps({
   origin,
   used,
@@ -205,7 +197,7 @@ function ConnectSteps({
             </span>
           ),
         }))}
-        // Two rows in narrow widgets, so every client keeps its logo and full name.
+
         className="grid w-full grid-cols-3 @3xl/widget:flex @3xl/widget:w-auto @3xl/widget:self-start"
         itemClassName="whitespace-nowrap px-2 py-[9px] @3xl/widget:px-3 lg:py-[5px]"
       />

@@ -1,7 +1,3 @@
-// The screening providers. OpenAI's moderation endpoint is the primary text check, Mistral's is
-// the fallback when OpenAI fails or has no key, and Google Web Risk looks up links. Only text is
-// sent: content.ts removes images first. Providers get no account, owner or paste identifier.
-
 export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>
 
 export interface TextVerdict {
@@ -22,8 +18,7 @@ export class ProviderError extends Error {
 }
 
 const TIMEOUT_MS = 15_000
-// Inputs per request. Both endpoints take an array, and smaller batches keep one slow request
-// from holding a whole paste.
+
 const BATCH = 16
 const OPENAI_MODEL = "omni-moderation-latest"
 const MISTRAL_MODEL = "mistral-moderation-latest"
@@ -50,7 +45,6 @@ type Result = {
   category_scores?: Record<string, number>
 }
 
-// Merges per-chunk results: a category counts as flagged if any chunk flags it, at its highest score.
 function merge(provider: TextVerdict["provider"], model: string, results: Result[]): TextVerdict {
   const scores: Record<string, number> = {}
   const flagged = new Set<string>()
@@ -93,7 +87,7 @@ export function moderateWithOpenAI(fetcher: Fetcher, key: string, chunks: string
     OPENAI_MODEL,
     key,
     chunks,
-    // Text parts only. The endpoint also takes images, which screening never sends.
+
     (text) => ({ type: "text", text }),
   )
 }
@@ -110,12 +104,9 @@ export function moderateWithMistral(fetcher: Fetcher, key: string, chunks: strin
   )
 }
 
-// Links looked up per paste. The rest are counted as unchecked in the result, and a paste full of
-// links also scores on the spam heuristics.
 const MAX_LINKS = 25
 const THREATS = ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"]
 
-// Looks each link up in Google Web Risk's threat lists. The link itself is never fetched.
 export async function lookUpLinks(fetcher: Fetcher, key: string, urls: string[]) {
   const checked = urls.slice(0, MAX_LINKS)
   const threats = new Set<string>()

@@ -7,12 +7,6 @@ import { getSession } from "@/lib/auth"
 import { getConfig } from "@/lib/config"
 import { getAppOrigin, getSiteOrigin } from "@/lib/site"
 
-// How to send a copyright notice and how to appeal a removal. Notices follow the same notice and
-// action process as other reports, so the page names no designated agent under 17 U.S.C. § 512.
-// Published only when COPYRIGHT_EMAIL is set; OPERATOR_NAME and OPERATOR_ADDRESS name who receives
-// notices, and the report form is offered when ABUSE_REPORTS_ENABLED is on. Served on the share
-// domain too, next to the pastes it is about.
-
 async function operatorName() {
   return getConfig().legal.operator?.name ?? (await getSiteOrigin()).host
 }

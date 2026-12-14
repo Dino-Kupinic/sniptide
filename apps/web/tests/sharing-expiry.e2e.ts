@@ -55,7 +55,6 @@ for (const width of [1280, 390]) {
         return row
       }
 
-      // Phones keep the expiry slider in the sheet behind More options.
       const settings = screen.getByRole("button", "More options", { visible: true })
       const sheet = screen.getByRole("dialog", "Paste settings", { visible: true })
       const slider = screen.getByRole("slider", "Expires after", { visible: true })
@@ -82,7 +81,6 @@ for (const width of [1280, 390]) {
       if (width === 390) await settings.tap()
       await expect(slider).toHaveAttribute("aria-valuetext", "1h")
 
-      // Reselect the same duration while its first save is still in flight.
       let held = false
       await browser.route(`**/pastes/${slug}/edit`, async (route) => {
         if (!held && route.request.method === "POST") {
@@ -125,7 +123,7 @@ for (const mobile of [false, true]) {
       ? screen.getByRole("listitem").filter({ hasText: title })
       : screen.getByRole("row").filter({ hasText: title })
     await expect(row.getByText("Expired", { exact: true })).toBeVisible()
-    // Phone rows open the paste, whose own menu is checked below.
+
     if (!mobile) {
       await row.getByRole("button", `Actions for ${title}`).tap()
       await expect(

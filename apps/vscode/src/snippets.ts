@@ -6,9 +6,6 @@ import { describe } from "./errors"
 import { messages } from "./lib/messages"
 import { SignedOutError } from "./lib/session"
 
-// The Snippets view: the most recently changed snippets and every collection, or the results of
-// a search. Lists load a page at a time and stay cached until the view refreshes.
-
 const VIEW_ID = "sniptide.snippets"
 const CONTENT_SCHEME = "sniptide"
 const PAGE_SIZE = 30
@@ -60,7 +57,7 @@ export function createSnippets(context: vscode.ExtensionContext, auth: Auth) {
     if (!loading) {
       loading = fetchList(list)
       lists.set(list, loading)
-      // A failed load isn't kept, so opening the list again tries again.
+
       loading.catch(() => lists.delete(list))
     }
     return loading
@@ -104,7 +101,6 @@ export function createSnippets(context: vscode.ExtensionContext, auth: Auth) {
         if (node.kind === "collection") return await children(collectionList(node.collection.slug))
         return []
       } catch (error) {
-        // The stored session is gone, so the view goes back to its sign-in prompt.
         if (error instanceof SignedOutError) void auth.refresh()
         else view.message = error instanceof Error ? describe(error) : messages.loadFailed
         return []
@@ -123,7 +119,7 @@ export function createSnippets(context: vscode.ExtensionContext, auth: Auth) {
         const item = new vscode.TreeItem(collection.name, vscode.TreeItemCollapsibleState.Collapsed)
         item.id = collectionList(collection.slug)
         item.description = messages.snippetCount(collection.pasteCount)
-        // Not the "folder" icon, which file icon themes replace and which changes how rows align.
+
         item.iconPath = new vscode.ThemeIcon("library")
         return item
       }
@@ -181,7 +177,6 @@ export function createSnippets(context: vscode.ExtensionContext, auth: Auth) {
     }
   }
 
-  // The whole paste with its files. The lists of recent snippets and search results carry none.
   function read(id: string) {
     let reading = pastes.get(id)
     if (!reading) {
@@ -192,8 +187,6 @@ export function createSnippets(context: vscode.ExtensionContext, auth: Auth) {
     return reading
   }
 
-  // A read-only document for one file of a paste. The file's name ends the address, so the
-  // editor picks the language from its extension.
   const contentUri = (paste: Paste, index: number) =>
     vscode.Uri.from({
       scheme: CONTENT_SCHEME,

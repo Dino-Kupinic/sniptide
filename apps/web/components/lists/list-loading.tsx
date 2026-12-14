@@ -14,8 +14,6 @@ import { PasteList } from "./paste-list"
 import { SharedList } from "./shared-list"
 import { TrashList } from "./trash-list"
 
-// The filters, sort and page a list was asked for, read from the address so the controls show
-// them while the rows load.
 function useRequestedQuery() {
   const params = useSearchParams()
   const values: Record<string, string[]> = {}
@@ -23,9 +21,6 @@ function useRequestedQuery() {
   return values
 }
 
-// What is known about a list before its page arrives: its size once the shell's data is in, and
-// before that the rows it opened with last time. With neither it counts as one full page, so it
-// never shows its empty state by mistake.
 function useKnownList(page: ListPage | null, total: number | undefined, current: number) {
   const remembered = useSidebarState().shape.pages
   const rows =
@@ -42,14 +37,12 @@ function useKnownList(page: ListPage | null, total: number | undefined, current:
   }
 }
 
-// A paste list before its rows arrive. It is the list itself, with its title, filters and
-// column headers in place, so the only thing that changes when the data lands is the rows.
 export function PasteListLoading({
   mode,
   collection,
 }: {
   mode: "mine" | "starred" | "collection"
-  // The collection's slug, in collection mode.
+
   collection?: string
 }) {
   const t = useTranslations("Core")
@@ -123,8 +116,6 @@ export function TrashListLoading() {
   )
 }
 
-// A collection's page reads its slug from the address, since the collection itself is part of
-// what is loading.
 export function CollectionListLoading() {
   const { slug } = useParams<{ slug: string }>()
   return <PasteListLoading mode="collection" collection={slug} />

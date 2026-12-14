@@ -17,8 +17,6 @@ type UnlockError =
   | "unlockPasswordLength"
   | "thatPasswordIsnTRight"
 
-// The password prompt on a protected paste's share page. Everyone who opens the link sees it, its
-// owner included, so the owner gets a line that says so and a way into their own copy.
 export function UnlockForm({ slug, ownerHref }: { slug: string; ownerHref?: string }) {
   const t = useTranslations("Paste")
   const router = useRouter()
@@ -104,7 +102,6 @@ export function UnlockForm({ slug, ownerHref }: { slug: string; ownerHref?: stri
   )
 }
 
-// For the owner on their own gate: why they see it, and a link to their copy in the app.
 export function OwnerNote({ message, href }: { message: string; href: string }) {
   const t = useTranslations("Paste")
   return (

@@ -4,9 +4,6 @@ import { clientAddress } from "@/lib/client-ip"
 import { hit, quotaHeaders } from "@/lib/rate-limit"
 import { seconds } from "@/lib/time"
 
-// Shared by the OAuth endpoints. They take no cookies, so any origin may call them, which browser
-// based MCP clients need. Errors use the OAuth shape (RFC 6749 5.2): { error, error_description }.
-
 export const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -37,8 +34,6 @@ const LIMITS = {
   token: { max: 60, window: seconds(60) },
 } as const
 
-// Per-address limits on registration and the token endpoint. Like the other public limits, an
-// address that can't be resolved is let through instead of pooling every visitor.
 export async function oauthLimit(request: Request, endpoint: keyof typeof LIMITS) {
   const address = clientAddress(request.headers)
   if (address === "unknown") return null
@@ -65,7 +60,6 @@ export async function oauthLimit(request: Request, endpoint: keyof typeof LIMITS
   }
 }
 
-// Reads an application/x-www-form-urlencoded body of at most 8 KiB, or null.
 export async function readForm(request: Request) {
   const type = request.headers.get("content-type") ?? ""
   if (!type.toLowerCase().startsWith("application/x-www-form-urlencoded")) return null

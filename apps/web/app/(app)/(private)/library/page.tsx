@@ -13,7 +13,6 @@ export async function generateMetadata() {
   return { title: `${t("library")} · Sniptide` }
 }
 
-// The Library tab on phones. Collections follow the sidebar's order, like the Collections page.
 export default async function Page() {
   const [counts, trash, collections, cookieStore] = await Promise.all([
     navCounts(),

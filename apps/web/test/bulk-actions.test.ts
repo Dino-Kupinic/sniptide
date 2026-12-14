@@ -17,9 +17,6 @@ import {
 
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// The selection bar's bulk actions: each one runs the single-row checks on every slug, so a
-// selection can't reach someone else's paste.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 describeDb("bulk paste actions", () => {

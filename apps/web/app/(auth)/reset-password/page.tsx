@@ -10,8 +10,6 @@ export async function generateMetadata() {
   return { title: t("resetPasswordTitle") }
 }
 
-// The link in the reset email goes through /api/auth/reset-password/<token>, which lands here
-// with ?token=<token>, or with ?error=INVALID_TOKEN once the link has expired or was used.
 export default async function Page({ searchParams }: PageProps<"/reset-password">) {
   const [{ host }, t, { token }] = await Promise.all([
     getSiteOrigin(),

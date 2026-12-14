@@ -34,7 +34,6 @@ function share(value: number, total: number) {
   return total > 0 ? value / total : 0
 }
 
-// Rows are measured against the biggest one, so the first bar is always full.
 function peakOf(rows: { views: number }[]) {
   return Math.max(1, ...rows.map((row) => row.views))
 }
@@ -43,7 +42,6 @@ const rowClass = "flex shrink-0 flex-col gap-[7px] py-2"
 const countClass = "font-mono text-[13px] leading-[18px] tabular-nums"
 const percentClass = "w-8 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums"
 
-// A card body that scrolls when its rows outgrow it, so the card keeps the height of its row.
 function ScrollList({ children }: { children: React.ReactNode }) {
   return (
     <div className="max-h-72 min-h-0 flex-1 scrollbar-subtle overflow-y-auto px-4 py-2 lg:max-h-none">
@@ -93,7 +91,6 @@ export function TopPastes({
         </CardEmpty>
       ) : (
         <>
-          {/* Phones: one stacked row per paste, so Unique and the share stay visible. */}
           <ul className="flex flex-col divide-y divide-border md:hidden">
             {rows.map((row) => (
               <li key={row.slug} className="relative flex flex-col gap-1.5 px-4 py-3">

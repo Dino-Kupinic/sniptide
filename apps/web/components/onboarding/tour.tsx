@@ -10,21 +10,16 @@ import { track } from "@/lib/analytics"
 import { markTourSeen } from "@/lib/onboarding-actions"
 import { type ResolvedTourStep, resolveTourSteps, TOUR_PATH, type TourTrigger } from "@/lib/tour"
 
-// Long enough for the dashboard to settle after the welcome wizard or a closing menu, so the first
-// popover doesn't open against a layout that is still moving.
 const START_DELAY_MS = 500
 
 const TourContext = React.createContext<{ start: () => void } | null>(null)
 
-// Starts the tour from anywhere inside the app shell, as "Take the tour" in the account menu does.
 export function useTour() {
   const tour = React.useContext(TourContext)
   if (!tour) throw new Error("useTour must be used inside TourProvider")
   return tour
 }
 
-// The first element on screen that carries the target's name. The sidebar and the tab bar are both
-// in the document, and only one of them is displayed.
 function findTarget(name: string) {
   for (const element of document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)) {
     if (element.getClientRects().length > 0) return element
@@ -38,18 +33,13 @@ interface Run {
   index: number
 }
 
-// The app tour: one popover at a time, anchored to the control it describes, with the control
-// outlined. It starts by itself once for a new account and again from the account menu. The page
-// stays usable while it runs, and the tour ends when the person skips it, presses Escape, finishes
-// the last step or leaves the dashboard. Every start, step and ending is reported to PostHog.
 export function TourProvider({
   autoStart,
   onBeforeStart,
   children,
 }: {
-  // Whether this account still has its one unasked tour.
   autoStart: boolean
-  // Runs before the targets are looked up, so the shell can bring the sidebar back.
+
   onBeforeStart: () => void
   children: React.ReactNode
 }) {
@@ -58,7 +48,7 @@ export function TourProvider({
   const router = useRouter()
   const [pending, setPending] = React.useState<TourTrigger | null>(autoStart ? "auto" : null)
   const [run, setRunState] = React.useState<Run | null>(null)
-  // The run as event handlers and effects read it, so an ending is reported exactly once.
+
   const runRef = React.useRef<Run | null>(null)
   const setRun = React.useCallback((next: Run | null) => {
     runRef.current = next
@@ -71,7 +61,7 @@ export function TourProvider({
 
   const onDashboard = pathname === TOUR_PATH
   const step = run ? (run.steps[run.index] ?? null) : null
-  // The popover keeps its last step while it closes.
+
   const shown = React.useRef<{ step: ResolvedTourStep; number: number; total: number } | null>(null)
   if (run && step) shown.current = { step, number: run.index + 1, total: run.steps.length }
 
@@ -82,7 +72,7 @@ export function TourProvider({
       const steps = resolveTourSteps((name) => findTarget(name) !== null)
       setPending(null)
       if (steps.length === 0) return
-      // A failed save only means the tour may start once more on the next visit.
+
       if (pending === "auto") void markTourSeen().catch(() => undefined)
       track("tour_started", { trigger: pending, steps: steps.length })
       setRun({ trigger: pending, steps, index: 0 })
@@ -107,7 +97,6 @@ export function TourProvider({
     [setRun],
   )
 
-  // The targets live on the dashboard, so going anywhere else ends the tour.
   React.useEffect(() => {
     if (!onDashboard) finish("skipped", "navigated")
   }, [onDashboard, finish])
@@ -131,8 +120,7 @@ export function TourProvider({
       step: step.id,
       step_number: current.index + 1,
     })
-    // A target can leave the screen mid-tour: a widget gets removed, or the window crosses the
-    // width where the sidebar gives way to the tab bar. The observer reports both as an empty box.
+
     const observer = new ResizeObserver(() => {
       if (element.getClientRects().length === 0) finish("skipped", "target_gone")
     })
@@ -159,7 +147,6 @@ export function TourProvider({
       <Popover
         open={step !== null && anchor !== null}
         onOpenChange={(open, details) => {
-          // Clicks and focus outside leave the tour open, so the page stays usable beside it.
           if (!open && details.reason === "escape-key") finish("skipped", "dismissed")
         }}
       >

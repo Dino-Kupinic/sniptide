@@ -1,6 +1,5 @@
 import { cn } from "cn"
 
-// A placeholder block for content that is still loading. Reduced motion keeps it still.
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

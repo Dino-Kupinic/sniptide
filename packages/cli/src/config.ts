@@ -45,7 +45,7 @@ export async function resolveConfig(env: NodeJS.ProcessEnv, baseUrl?: string): P
   const resolvedUrl = normalizeBaseUrl(
     baseUrl ?? env.SNIPTIDE_BASE_URL ?? saved?.baseUrl ?? DEFAULT_BASE_URL,
   )
-  // Saved credentials belong to exactly one instance, including its path prefix.
+
   const token =
     env.SNIPTIDE_TOKEN?.trim() || (saved?.baseUrl === resolvedUrl ? saved.token : undefined)
   return { baseUrl: resolvedUrl, token }

@@ -31,25 +31,18 @@ const STATIC_ROOT_FILES = new Set([
   "/manifest.webmanifest",
 ])
 
-// Custom links live at /@<handle>/<name>, and the paste pages below them at /@<handle>/<name>/raw
-// and so on. Next.js routes one segment per dynamic folder, so these are served from the
-// internal segment "<handle>~<name>" that the [slug] routes read back with slugFromRoute.
 function customLinkRoute(path: string, prefix: "" | "/pastes") {
   const match = (prefix === "" ? CUSTOM_SHARE_RE : CUSTOM_PASTE_RE).exec(path)
   if (!match?.[1] || !match[2]) return null
   return `${prefix}/${match[1].toLowerCase()}${ROUTE_SEPARATOR}${match[2]}${match[3] ?? ""}`
 }
 
-// Demo data resets on a schedule. Self-hosted shares stay out of search results by default.
-// The flags are read at runtime, after next.config.ts headers are fixed at build time.
 const demoFlag = /^(?:true|1|yes|on)$/i
 
-// The app's own pages and routes, as opposed to share links and their views.
 function isAppPath(path: string) {
   return APP_PATH_RE.test(path)
 }
 
-// Whether the request asks for Markdown: the agent view of a share link.
 function acceptsMarkdown(request: NextRequest) {
   const accept = request.headers.get("accept")
   if (!accept?.toLowerCase().includes("text/markdown")) return false
@@ -62,7 +55,6 @@ function acceptsMarkdown(request: NextRequest) {
 }
 
 export function proxy(request: NextRequest) {
-  // The page trusts EDGE_CACHE_HEADER only from here, so a visitor's own copy is dropped.
   const forwarded = new Headers(request.headers)
   forwarded.delete(EDGE_CACHE_HEADER)
   const ttl = edgeCacheTtl()
@@ -85,13 +77,9 @@ export function proxy(request: NextRequest) {
   return response
 }
 
-// When SHARE_URL puts share links on their own domain and that domain points at this app too,
-// keep the share domain for share links only: app pages there redirect to the app's domain
-// (BETTER_AUTH_URL). Without SHARE_URL, or when both are the same domain, nothing changes.
 function route(request: NextRequest, forwarded: Headers) {
   const path = request.nextUrl.pathname
-  // The Next.js client sends page actions with Next-Action, and multipart uploads use API
-  // routes. Reject other multipart page posts before Next tries to decode them.
+
   if (
     request.method === "POST" &&
     !path.startsWith("/api/") &&
@@ -105,8 +93,6 @@ function route(request: NextRequest, forwarded: Headers) {
     return new NextResponse("Not found", { status: 404 })
   }
 
-  // Public profiles live at /@<handle>. A folder named @handle would be a parallel route slot, so
-  // the page sits at the internal /_profile/<handle> and only the /@ address is served.
   const profile = PROFILE_RE.exec(path)
   if (profile) {
     const url = request.nextUrl.clone()
@@ -123,7 +109,7 @@ function route(request: NextRequest, forwarded: Headers) {
     url.pathname = `/@${path.split("/")[2] ?? ""}`
     return NextResponse.redirect(url, 308)
   }
-  // The internal segment is never an address of its own.
+
   const internal = INTERNAL_SEGMENT_RE.exec(path)
   if (internal) {
     const url = request.nextUrl.clone()
@@ -153,15 +139,13 @@ function route(request: NextRequest, forwarded: Headers) {
     url.pathname = shareRoute
     return NextResponse.rewrite(url, { request: { headers: forwarded } })
   }
-  // The workspace pages of a custom link: /pastes/@<handle>/<name> and its /edit.
+
   const next = () => {
     const pasteRoute = customLinkRoute(path, "/pastes")
     if (!pasteRoute) {
-      // Tells requireSession which page to return to after sign-in, replacing any client value.
       const headers = new Headers(forwarded)
       headers.set(RETURN_TO_HEADER, `${path}${request.nextUrl.search}`)
-      // Anonymous GET /new without a session cookie renders the lightweight guest route so
-      // visitors do not download AppShell, Sidebar, or drag-and-drop bundles.
+
       const cookiePrefix = process.env.COOKIE_PREFIX?.trim() || "better-auth"
       const hasSessionCookie = (request.headers.get("cookie") ?? "").includes(
         `${cookiePrefix}.session_token=`,
@@ -197,7 +181,6 @@ function route(request: NextRequest, forwarded: Headers) {
   return NextResponse.redirect(new URL(`${pathname}${search}`, appUrl), 308)
 }
 
-// The app's own pages; everything else (share links, raw files, assets) is served on any domain.
 export const config = {
   matcher: [
     "/((?!_next|api|_site).*)",

@@ -8,9 +8,6 @@ import { ErrorBackdrop } from "@/components/error/error-backdrop"
 import { ErrorCode } from "@/components/error/error-code"
 import { NotFoundButton } from "@/components/not-found/not-found-button"
 
-// What an uncaught error shows (app/error.tsx and app/(app)/error.tsx), in the layout of the 404 without its illustration.
-// `retry` renders the segment again, which clears errors that were only a bad moment, such as a
-// dropped database connection. The digest is the id the server logged the error under.
 export function ErrorContent({
   digest,
   retry,

@@ -22,9 +22,6 @@ import {
 
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// What the editor's auto-save relies on: stale edits are refused instead of overwriting, a burst of
-// edits makes one revision, and fields the editor leaves alone stay as they were.
-
 const describeDb = hasDatabase ? describe : describe.skip
 
 const input = (overrides: Partial<SavePasteInput> = {}): SavePasteInput => ({
@@ -237,7 +234,6 @@ describeDb("autosavePaste", () => {
       "Edited",
     ])
 
-    // Past the window the next edit is a new revision.
     const [edited] = (await revisions(slug)).slice(-1)
     await getDb()
       .update(pasteRevision)
@@ -282,7 +278,6 @@ describeDb("autosavePaste", () => {
       "Edited",
     ])
 
-    // Small edits after it fold into the new revision again.
     await autosavePaste(
       slug,
       input({ files: [{ name: "a.txt", content: `${lines("new")}\nmore` }] }),
@@ -371,7 +366,7 @@ describeDb("autosavePaste", () => {
       ok: false,
       error: "Give the paste a title.",
     })
-    // "Keep the current password" needs a current password to keep.
+
     expect(await autosavePaste(slug, input({ password: "" }), version)).toEqual({
       ok: false,
       error: "Enter a password or turn password protection off.",

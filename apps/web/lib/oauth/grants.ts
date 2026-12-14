@@ -14,11 +14,6 @@ import { DAY } from "@/lib/time"
 import { getClient, matchRedirectUri, type OAuthClient } from "./clients"
 import { ACCESS_TOKEN_SECONDS, appOrigin, CODE_SECONDS, REFRESH_TOKEN_DAYS } from "./metadata"
 
-// The authorization code flow with PKCE (OAuth 2.1). A code lives ten minutes and works once. The
-// token it buys is a personal API token row, so the API, MCP, scopes, rate limits and revocation
-// in Settings treat it like any other; it lasts an hour and the client renews it with a refresh
-// token, which rotates on every use and lapses after 30 days without one.
-
 const REFRESH_PREFIX = "snptr_"
 
 export interface AuthorizationRequest {
@@ -32,20 +27,15 @@ export interface AuthorizationRequest {
 
 export type AuthorizationCheck =
   | { ok: true; request: AuthorizationRequest }
-  // The client or redirect URI can't be trusted, so the error is shown here instead of sent back.
   | { ok: false; redirect: null; error: "invalid_client" | "invalid_redirect_uri" }
-  // Everything else goes back to the client's redirect URI (RFC 6749 4.1.2.1).
   | { ok: false; redirect: string; error: string }
 
-// Read, write or both. Write always comes with read, as on tokens made in Settings. No scope
-// asks for read.
 function parseScopes(value: string | null): Scope[] | null {
   const requested = (value ?? "").split(" ").filter(Boolean)
   if (requested.some((scope) => !SCOPES.includes(scope as Scope))) return null
   return requested.includes("write") ? ["read", "write"] : ["read"]
 }
 
-// A resource indicator (RFC 8707) must name this app: its origin or a path on it, like /api/mcp.
 function checkResource(value: string | null, origin: string) {
   if (!value) return true
   try {
@@ -71,7 +61,6 @@ export function errorRedirect(
   return url.href
 }
 
-// Checks an authorization request's parameters, from the consent page or its form.
 export async function checkAuthorization(
   params: URLSearchParams,
   requestUrl: string,
@@ -103,7 +92,6 @@ export async function checkAuthorization(
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex")
 
-// The approved request's redirect, carrying a fresh one-time code.
 export async function approve(request: AuthorizationRequest, userId: string, issuer: string) {
   const code = randomBytes(32).toString("base64url")
   await getDb()
@@ -173,8 +161,6 @@ function verifierMatches(verifier: string, challenge: string) {
   return actual.length === expected.length && timingSafeEqual(actual, expected)
 }
 
-// grant_type=authorization_code. The code is deleted by the statement that reads it, before any
-// check, so it works once even when two exchanges race or the first one fails.
 export async function exchangeCode(form: URLSearchParams): Promise<TokenResponse> {
   const code = form.get("code") ?? ""
   const clientId = form.get("client_id") ?? ""
@@ -202,7 +188,6 @@ export async function exchangeCode(form: URLSearchParams): Promise<TokenResponse
   const scopes = grant.scopes.filter((scope): scope is Scope => SCOPES.includes(scope as Scope))
   const credentials = newCredentials(scopes)
   return getDb().transaction(async (tx) => {
-    // Serializes token creation per account, so two at once can't both pass the limit.
     await tx.select({ id: user.id }).from(user).where(eq(user.id, grant.userId)).for("update")
     const [count] = await tx
       .select({ count: sql<number>`count(*)::int` })
@@ -224,10 +209,6 @@ export async function exchangeCode(form: URLSearchParams): Promise<TokenResponse
   })
 }
 
-// grant_type=refresh_token. The row keeps its id, name and scopes and gets a new access token and
-// refresh token, so the old pair stops working the moment the new one is issued. The replaced
-// refresh token is remembered: presenting it again means someone else holds a copy, so the whole
-// grant is revoked and the client has to authorize again (OAuth 2.1, section 4.3.1).
 export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
   const token = form.get("refresh_token") ?? ""
   const clientId = form.get("client_id") ?? ""
@@ -261,7 +242,7 @@ export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
   if (!owner || owner.suspendedAt)
     throw new GrantError("invalid_grant", "The refresh token is invalid, expired or revoked.")
   const granted = row.scopes.filter((scope): scope is Scope => SCOPES.includes(scope as Scope))
-  // A client may ask for less than it was granted (RFC 6749 6), never for more.
+
   const requested = form.get("scope") ? parseScopes(form.get("scope")) : granted
   if (!requested || requested.some((scope) => !granted.includes(scope)))
     throw new GrantError("invalid_grant", "A refresh can't add scopes. Authorize again.")
@@ -276,7 +257,6 @@ export async function refresh(form: URLSearchParams): Promise<TokenResponse> {
   return credentials.response
 }
 
-// Revokes the grant behind an access or refresh token (RFC 7009). Unknown tokens are no error.
 export async function revoke(token: string) {
   if (!token) return
   const hash = hashToken(token)

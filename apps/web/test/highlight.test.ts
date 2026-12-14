@@ -134,13 +134,11 @@ describe("highlightFiles", () => {
       encodeHighlightRuns(file?.lines ?? []),
     )
 
-    // Highlighted run output matches direct highlightFilesRuns().
     const [runFile] = await highlightFilesRuns([
       { name: "a.ts", language: "typescript", content: `${code}\n` },
     ])
     expect(runFile?.runs).toBe(encodeHighlightRuns(file?.lines ?? []))
 
-    // Mismatched line count, out-of-bounds length, negative length, and invalid role return null.
     expect(packedToRunString(code, packed.slice(0, 1))).toBeNull()
     expect(packedToRunString(code, [...packed, []])).toBeNull()
     expect(packedToRunString("abc", [[4, 0]])).toBeNull()

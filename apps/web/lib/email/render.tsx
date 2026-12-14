@@ -15,8 +15,6 @@ function line(paragraph: Paragraph) {
     .join("")
 }
 
-// The plain-text part, written from the same content as the HTML so both say the same things in
-// the same order: heading, body, the action with its full URL, the features, the note and the footer.
 export function emailText(content: EmailContent) {
   const { heading, body, action, features, after, note, footer } = content
   const blocks = [

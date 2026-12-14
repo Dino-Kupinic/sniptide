@@ -5,8 +5,6 @@ import { type IndexSection, llmsIndex } from "@/lib/markdown"
 import { siteDescription, siteName } from "@/lib/site"
 import { source } from "@/lib/source"
 
-// The index of every page for LLMs, in sidebar order under the sidebar's section names. Pages are
-// written in English, so it lists the English pages.
 export const revalidate = false
 
 export function GET() {

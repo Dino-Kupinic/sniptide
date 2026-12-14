@@ -1,12 +1,3 @@
-// Generates lib/pastes/language-data.ts, lib/highlight/grammar-loaders.ts and the logos in
-// public/languages from three sources:
-// Shiki (every language it can highlight), GitHub Linguist (file extensions and names) and
-// Material Icon Theme (logos). Run it after upgrading any of them:
-//
-//   bun scripts/generate-languages.ts
-//
-// The output is committed, so neither the build nor the app needs these packages.
-
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 
@@ -26,14 +17,10 @@ interface LinguistLanguage {
   filenames?: readonly string[]
 }
 
-// Shiki entries that are not languages a person would pick: a grammar other grammars embed, and
-// the TSX and JSX dialects, which TypeScript and JavaScript files highlight by their extension.
 const skipped = new Set(["html-derivative", "tsx", "jsx"])
 
-// Ids that Sniptide stored before it used Shiki's ids. Pastes keep them, so they stay.
 const legacyIds: Record<string, string> = { shellscript: "shell" }
 
-// Shorter or better known names than Shiki's.
 const names: Record<string, string> = {
   bat: "Batch",
   hcl: "HCL",
@@ -53,7 +40,6 @@ const names: Record<string, string> = {
   "html-derivative": "HTML",
 }
 
-// The extensions and file names Sniptide used before, which keep their meaning.
 const legacy: Record<string, { extensions?: string[]; filenames?: string[] }> = {
   typescript: { extensions: ["ts", "tsx", "mts", "cts"] },
   javascript: { extensions: ["js", "jsx", "mjs", "cjs"] },
@@ -76,7 +62,6 @@ const legacy: Record<string, { extensions?: string[]; filenames?: string[] }> = 
   markdown: { extensions: ["md", "mdx"] },
 }
 
-// Linguist names for Shiki languages whose names differ.
 const linguistNames: Record<string, string[]> = {
   "actionscript-3": ["ActionScript"],
   ahk: ["AutoHotkey"],
@@ -131,7 +116,6 @@ const linguistNames: Record<string, string[]> = {
   xsl: ["XSLT"],
 }
 
-// Extensions and file names Linguist does not list for a language.
 const extra: Record<string, { extensions?: string[]; filenames?: string[] }> = {
   ahk2: { extensions: ["ahk2"] },
   "angular-html": { extensions: ["component.html"] },
@@ -156,10 +140,8 @@ const extra: Record<string, { extensions?: string[]; filenames?: string[] }> = {
   "vue-vine": { extensions: ["vine.ts"] },
 }
 
-// Extensions too many languages share to say anything.
 const ambiguous = new Set(["inc", "i", "in", "src", "tpl", "conf", "config", "cfg"])
 
-// When two languages claim one extension, the earlier one here keeps it.
 const claimOrder = [
   "typescript",
   "javascript",
@@ -196,7 +178,6 @@ const claimOrder = [
   "hcl",
 ]
 
-// Material Icon Theme names for languages whose ids differ.
 const iconNames: Record<string, string> = {
   ahk2: "autohotkey",
   "angular-html": "angular",
@@ -283,7 +264,6 @@ function iconFor(id: string, aliases: string[]): string | undefined {
   return candidates.find((candidate) => iconSet[candidate])
 }
 
-// Iconify's default size is 16 when neither the icon nor the set names one.
 const svg = ({
   body,
   left = 0,
@@ -321,7 +301,7 @@ for (const shiki of bundledLanguagesInfo) {
     ...sources.flatMap((source) => source.extensions ?? []).map((ext) => ext.slice(1)),
   ]
     .map((ext) => ext.toLowerCase())
-    // Detection reads the part after the last dot, so longer suffixes would never match.
+
     .filter((ext) => !ext.includes(".") && !ambiguous.has(ext))
   const filenames = [
     ...(legacy[shiki.id]?.filenames ?? []),
@@ -349,8 +329,6 @@ entries.push({
   iconLight: false,
 })
 
-// Every extension and file name belongs to one language: the first in claimOrder, then the one
-// that lists it first, then the alphabetically first.
 const rank = (entry: Entry) => {
   const shikiId = entry.grammar ?? entry.id
   const index = claimOrder.indexOf(shikiId)
@@ -379,7 +357,6 @@ for (const field of ["extensions", "filenames"] as const) {
     )
 }
 
-// Extensions given to one language outright, where the rules above would leave it none of its own.
 const owned: Record<string, string> = { mojo: "mojo", sty: "tex", dtx: "tex", ins: "tex" }
 for (const [extension, id] of Object.entries(owned)) {
   for (const entry of entries)
@@ -387,8 +364,6 @@ for (const [extension, id] of Object.entries(owned)) {
   entries.find((entry) => entry.id === id)?.extensions.unshift(extension)
 }
 
-// A language needs a name to rename a file to, so one without an extension or file name left
-// gets its id as the extension.
 for (const entry of entries) {
   if (!entry.extensions.length && !entry.filenames.length) entry.extensions.push(entry.id)
 }
@@ -409,8 +384,6 @@ for (const entry of entries) {
     await writeFile(path.join(iconDir, `${entry.icon}-light.svg`), svg(light))
 }
 
-// Material Icon Theme is MIT licensed, and MIT asks that its notice travel with every copy of the
-// logos, so the license is written next to them.
 await writeFile(
   path.join(iconDir, "LICENSE"),
   `The language logos in this folder come from Material Icon Theme
@@ -442,10 +415,7 @@ const rows = entries.map((entry) => {
 
 await writeFile(
   dataFile,
-  `// Generated by scripts/generate-languages.ts from Shiki, GitHub Linguist and Material Icon Theme.
-// Edit the script and run it again rather than editing this file.
-
-import type { LanguageData } from "./languages"
+  `import type { LanguageData } from "./languages"
 
 export const languageData: LanguageData[] = [
 ${rows.join("\n")}
@@ -453,18 +423,13 @@ ${rows.join("\n")}
 `,
 )
 
-// One explicit import per grammar, so the bundler splits each into its own chunk without
-// shipping Shiki's language list to the browser.
 const loaders = bundledLanguagesInfo.map(
   (shiki) =>
     `  ${JSON.stringify(shiki.id)}: () => import(${JSON.stringify(`@shikijs/langs/${shiki.id}`)}),`,
 )
 await writeFile(
   loaderFile,
-  `// Generated by scripts/generate-languages.ts. Edit the script and run it again rather than
-// editing this file.
-
-import type { LanguageInput } from "shiki/core"
+  `import type { LanguageInput } from "shiki/core"
 
 export const grammarLoaders: Record<string, LanguageInput> = {
 ${loaders.join("\n")}
@@ -472,7 +437,6 @@ ${loaders.join("\n")}
 `,
 )
 
-// Formatted like the hand-written code, so a rerun shows only real changes.
 Bun.spawnSync(["bun", "fmt", dataFile, loaderFile], {
   stdio: ["inherit", "inherit", "inherit"],
 })

@@ -532,7 +532,7 @@ describeDb("MCP with real token API and Postgres", () => {
       .insert(rateLimit)
       .values({ key: limit.key, count: limit.max })
       .onConflictDoUpdate({ target: rateLimit.key, set: { count: limit.max } })
-    // A process that hasn't counted for this token yet asks the database, as a second replica would.
+
     resetMeter()
     const response = await postMcp(rpc(token))
     expect(response.status).toBe(429)

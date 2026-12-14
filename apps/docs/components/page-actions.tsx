@@ -14,13 +14,11 @@ import { getMessages } from "@/lib/messages"
 
 type PageActionsProps = {
   lang: string
-  // The page's Markdown, such as /llms.mdx/mcp, and the same address in full for the LLM links.
+
   markdownPath: string
   markdownUrl: string
 }
 
-// "Copy page" beside a page title: a split button that copies the page as Markdown, with a menu
-// that opens the page in ChatGPT or Claude. Both links ask the assistant to read the Markdown URL.
 export function PageActions({ lang, markdownPath, markdownUrl }: PageActionsProps) {
   const t = getMessages(lang)
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle")
@@ -30,8 +28,6 @@ export function PageActions({ lang, markdownPath, markdownUrl }: PageActionsProp
   async function copy() {
     clearTimeout(timer.current)
     try {
-      // The clipboard item takes a promise so Safari keeps the click's permission while the
-      // Markdown loads.
       const text = fetch(markdownPath).then(async (response) => {
         if (!response.ok) throw new Error(`Markdown request failed with ${response.status}`)
         return new Blob([await response.text()], { type: "text/plain" })
@@ -107,8 +103,6 @@ type MenuRowProps = {
   onClick?: () => void
 }
 
-// A menu row with a 32px icon tile, the action and one line on what it does. External links end in
-// an arrow and open in a new tab.
 function MenuRow({ icon, title, hint, href, onClick }: MenuRowProps) {
   const body = (
     <>
@@ -142,8 +136,6 @@ function MenuRow({ icon, title, hint, href, onClick }: MenuRowProps) {
   )
 }
 
-// Monochrome marks from Lobe Icons (MIT, github.com/lobehub/lobe-icons), as in the app's
-// onboarding. They draw in currentColor, so they follow the text colour in light and dark.
 function OpenAiLogo() {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden focusable="false">

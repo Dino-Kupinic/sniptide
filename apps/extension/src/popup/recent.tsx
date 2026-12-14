@@ -19,7 +19,7 @@ export function Recent() {
 
   useEffect(() => {
     let current = true
-    // Wait for a pause in typing before asking; the first load asks at once.
+
     const timer = setTimeout(
       () => {
         ask({ type: "recent", query })

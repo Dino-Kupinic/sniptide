@@ -20,14 +20,10 @@ import { backToLibrary } from "./nav-config"
 import { NotificationsSheet } from "./notifications-menu"
 import { useHeaderSlotRefs } from "./page-header"
 
-// Top bar below lg, above the page's large title: notifications, New paste and the account menu
-// sit at the trailing edge, like the buttons of an iOS navigation bar. Screens opened from the
-// Library tab lead back from the leading edge to the page they were opened from, which is
-// Library unless the person came from somewhere else.
 export function MobileTopBar({ viewer }: { viewer: ViewerSummary }) {
   const t = useTranslations("Workspace")
   const pathname = usePathname()
-  // An open settings section draws its own back button to the section list.
+
   const settingsSection = useSearchParams().has("tab") && pathname === "/settings"
   const back = backToLibrary(pathname) && !settingsSection
   const { setLeading } = useHeaderSlotRefs()

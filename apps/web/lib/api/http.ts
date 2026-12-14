@@ -17,16 +17,11 @@ import { admitToken, type TokenOwner, tokenRequestLimit } from "./tokens"
 
 export { failure } from "./errors"
 
-// Shared plumbing for the token API under /api/v1: bearer authentication, scope checks, rate
-// limits and JSON responses. Errors use the same `{ ok: false, error }` shape as the rest of the
-// public API, and nothing a client sent is echoed back in them.
-
 const headers = { "cache-control": "private, no-store" }
 
 export const apiLimits = {
   request: tokenRequestLimit,
-  // Requests without a valid token, per address, so nobody can guess tokens at full speed. An
-  // agent that forgot its token still learns the quota from the RateLimit headers on the 401.
+
   unauthenticated: (address: string): Limit => ({
     policy: "api-unauthenticated",
     key: `api:unauthenticated:${address}`,
@@ -49,7 +44,6 @@ export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers })
 }
 
-// Reads a JSON body of at most `maxBytes`, or throws a 400/413.
 export async function readJson(request: Request, maxBytes: number): Promise<unknown> {
   try {
     return JSON.parse(new TextDecoder().decode(await readBody(request, maxBytes)))

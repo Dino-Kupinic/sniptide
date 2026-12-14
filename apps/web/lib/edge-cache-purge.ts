@@ -8,10 +8,6 @@ import { getDb } from "@/lib/db"
 import { edgeCachedUrls } from "@/lib/edge-cache"
 import { invalidatePasteReadCache } from "@/lib/pastes/read-cache"
 
-// Cloudflare takes up to 100 URLs in one purge, and its Free plan allows a few purge requests a
-// minute for the whole account, so writes queue their URLs here and one request goes out per
-// interval. The first purge waits a second, which also lets the write's transaction commit
-// before the cache is cleared, so a read in between can't cache the old state again.
 const URLS_PER_PURGE = 100
 const FIRST_DELAY = 1_000
 const INTERVAL = 12_000
@@ -23,22 +19,16 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let lastSent = 0
 let warnedUnconfigured = false
 
-// Removes cached copies of these pastes' public views from the in-process read cache immediately
-// and queues a CDN purge when edge caching is enabled (lib/edge-cache.ts). Best effort: a failed
-// CDN purge is logged, and the cached copy expires after EDGE_CACHE_TTL anyway.
 export function purgeEdgeCache(slugs: Iterable<string>) {
   const unique = [...new Set(slugs)].filter(Boolean)
   if (unique.length === 0) return
   invalidatePasteReadCache(unique)
-  // Most writes call this inside their transaction, so a read in this process could cache the
-  // old state again before the commit. Clearing once more after the commit closes that gap.
+
   setTimeout(() => invalidatePasteReadCache(unique), FIRST_DELAY).unref?.()
   const { edgeCache, shareUrl, appUrl } = getConfig()
   const purge = edgeCache.purge
   if (!edgeCache.ttl) return
   if (!purge) {
-    // A CDN keeps serving the old copy until EDGE_CACHE_TTL runs out. Say so once per process,
-    // because the setting looks complete without the Cloudflare credentials.
     if (!warnedUnconfigured) {
       warnedUnconfigured = true
       console.warn(
@@ -57,10 +47,6 @@ export function purgeEdgeCache(slugs: Iterable<string>) {
   timer.unref?.()
 }
 
-// Deleting an account deletes its pastes through the database's cascade, which no paste write
-// sees, so the account deletion clears their cached views here, just before it runs. The CDN
-// purge waits a second, which lets the deletion commit first. Trashed pastes were purged when
-// they went to the trash.
 export async function purgeAccountPastes(ownerId: string) {
   const rows = await getDb()
     .select({ slug: paste.slug })

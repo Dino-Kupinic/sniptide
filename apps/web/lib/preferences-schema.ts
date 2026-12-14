@@ -21,7 +21,6 @@ const notificationPreferencesSchema = z
   })
   .catch(defaultPreferences.notifications)
 
-// Forgiving parse: unknown or missing keys fall back to the defaults.
 export const preferencesSchema = z.object({
   notifications: notificationPreferencesSchema,
   reminders: z.boolean().catch(defaultPreferences.reminders),
@@ -41,9 +40,6 @@ export const preferencesSchema = z.object({
     .catch(undefined),
 }) satisfies z.ZodType<Preferences>
 
-// Preferences saved before notification emails were on by default hold `email: false` for kinds
-// the person never chose, so those read as the new default. A saved `email: true` stays. The
-// result carries the current version, so the next save records the person's real choices.
 function withEmailDefaults(preferences: Preferences): Preferences {
   if (preferences.emailDefaults === EMAIL_DEFAULTS_VERSION) return preferences
   const notifications = Object.fromEntries(

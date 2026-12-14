@@ -45,7 +45,6 @@ import {
 import { keyedUrl } from "@/lib/pastes/keyring"
 import type { PasteRow } from "@/lib/pastes/rows"
 
-// One entry of a row's menu. The desktop dropdown and the mobile sheet render the same list.
 export interface RowAction {
   id: string
   icon: LucideIcon
@@ -55,7 +54,7 @@ export interface RowAction {
   disabled?: boolean
   reason?: string
   destructive?: boolean
-  // Starts a new group below a divider.
+
   group?: boolean
 }
 
@@ -86,7 +85,7 @@ function useRowActions(row: PasteRow, origin: string, shared: boolean): RowActio
       label: t("edit"),
       href: `/pastes/${row.slug}/edit`,
     })
-  // A copy of an encrypted paste would be a copy of its ciphertext.
+
   if (!row.encryptionKeyId)
     actions.push({
       id: "duplicate",
@@ -137,7 +136,6 @@ function useRowActions(row: PasteRow, origin: string, shared: boolean): RowActio
   return actions
 }
 
-// A paste row's ⋯ menu on desktop. Phone rows open the paste, whose menu holds the same actions.
 export function RowMenu({
   row,
   origin,
@@ -145,7 +143,7 @@ export function RowMenu({
 }: {
   row: PasteRow
   origin: string
-  // A row of Shared with me, which the viewer can drop from their list.
+
   shared?: boolean
 }) {
   const t = useTranslations("Workspace")
@@ -181,8 +179,6 @@ export function RowMenu({
   )
 }
 
-// The trailing ⋯ button of a mobile list row and the bottom sheet it opens. The 40px target sits
-// above the row's stretched link and overhangs the row's end, so its icon lines up with the gutter.
 export function ActionSheet({
   title,
   label,

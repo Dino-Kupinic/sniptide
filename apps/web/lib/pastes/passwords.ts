@@ -9,7 +9,6 @@ const scrypt = promisify(scryptCallback) as (
   keylen: number,
 ) => Promise<Buffer>
 
-// Paste passwords are stored as "salt:hash" (hex, scrypt), never in plain text.
 export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex")
   const hash = await scrypt(password, salt, 32)

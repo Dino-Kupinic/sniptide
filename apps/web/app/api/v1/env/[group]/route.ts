@@ -3,10 +3,6 @@ import { deleteGroup, GROUP_SLUG, MAX_GROUPS, readGroup, writeGroup } from "@/li
 
 export const dynamic = "force-dynamic"
 
-// One env group. GET returns its variables (`sniptide env pull` and `env run`), PUT replaces them
-// with a .env file's (`env push`), DELETE removes the group. A PUT that sends `revision` is
-// refused with 412 once the group has changed since that revision.
-
 type Context = RouteContext<"/api/v1/env/[group]">
 
 function present(group: { slug: string; updatedAt: number; revision: number; variables: unknown }) {

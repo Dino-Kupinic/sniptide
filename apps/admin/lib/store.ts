@@ -18,12 +18,8 @@ import { getConfig } from "./config"
 import { getDb } from "./db"
 import { type EmailKind, isEmailKind } from "./kinds"
 
-// Emails to subscribers: drafts that autosave, a test copy to the operator, and one send to every
-// subscriber in the Resend segment.
-
 let testClient: ResendClient | undefined
 
-// Tests swap in a fake so they never reach Resend.
 export function setResendClientForTests(client: ResendClient | undefined) {
   testClient = client
 }
@@ -34,7 +30,6 @@ export function resendClient() {
 
 export type BroadcastRow = typeof broadcast.$inferSelect
 
-// Errors are codes, which the editor turns into a sentence.
 export type BroadcastError =
   | "notFound"
   | "alreadySent"
@@ -61,12 +56,10 @@ export async function getBroadcast(id: string) {
   return row
 }
 
-// Resend's answer when the segment empties between the check and the send.
 function emptySegment(error: unknown) {
   return error instanceof ResendError && error.status === 422 && /no contacts/i.test(error.message)
 }
 
-// Everyone subscribed to any kind, or only those who turned on one kind.
 export async function subscriberCount(kind?: EmailKind) {
   const [row] = await getDb()
     .select({ value: count() })
@@ -75,7 +68,6 @@ export async function subscriberCount(kind?: EmailKind) {
   return row?.value ?? 0
 }
 
-// What a new draft of each kind starts with, so the composer shows real words to edit.
 function starter(kind: EmailKind, now: Date) {
   switch (kind) {
     case "survey":
@@ -95,7 +87,6 @@ export async function createDraft(kind: EmailKind = "update", now = new Date()) 
   return id
 }
 
-// Reads the details column, which holds JSON, back into the fields the templates know.
 export function cleanDetails(input: unknown): EmailDetails {
   const source = input && typeof input === "object" ? (input as Record<string, unknown>) : {}
   const clean: EmailDetails = {}
@@ -108,7 +99,6 @@ export function cleanDetails(input: unknown): EmailDetails {
   return clean
 }
 
-// A stored row as the content the templates render.
 export function rowContent(row: BroadcastRow): BroadcastContent {
   return {
     kind: isEmailKind(row.kind) ? row.kind : "update",
@@ -121,8 +111,6 @@ export function rowContent(row: BroadcastRow): BroadcastContent {
   }
 }
 
-// Clips each field to its limit, so a pasted novel can't grow the row without bound.
-// The kind is chosen when the draft is created and never changes.
 export function cleanContent(
   input: Partial<BroadcastContent>,
 ): Partial<Omit<BroadcastContent, "kind">> {
@@ -135,7 +123,6 @@ export function cleanContent(
   return clean
 }
 
-// Saves a draft. A sent broadcast is a record of what went out, so it no longer changes.
 export async function saveDraft(id: string, input: Partial<BroadcastContent>) {
   const updated = await getDb()
     .update(broadcast)
@@ -161,7 +148,7 @@ function emailOptions(date: Date) {
 function missing(content: BroadcastContent): BroadcastError | null {
   if (!content.subject.trim()) return "noSubject"
   if (!content.body.trim()) return "noBody"
-  // A survey is only useful with a link to answer it.
+
   if (content.kind === "survey" && !safeUrl(content.details.url)) return "noUrl"
   return null
 }
@@ -184,21 +171,18 @@ export async function sendTest(id: string): Promise<BroadcastResult> {
   return { ok: true }
 }
 
-// Sends a draft to the whole segment. Claiming the row first means two clicks, or two tabs,
-// send one broadcast; a failed hand-off releases the claim so the writer can try again.
 export async function sendToSubscribers(id: string): Promise<BroadcastResult> {
   const resend = resendClient()
   const config = getConfig()
   const from = config.from
-  // Marketing email has to name its sender with a postal address.
+
   if (!config.operator) return { ok: false, error: "noOperator" }
   const row = await getBroadcast(id)
   if (!row) return { ok: false, error: "notFound" }
   if (row.sentAt) return { ok: false, error: "alreadySent" }
   const problem = missing(rowContent(row))
   if (problem) return { ok: false, error: problem }
-  // Resend refuses a broadcast to an empty segment with a 422, so an empty segment gets its own
-  // message before anything is claimed or created.
+
   try {
     if (!(await resend.segmentHasContacts())) return { ok: false, error: "noSubscribers" }
   } catch (error) {
@@ -230,7 +214,7 @@ export async function sendToSubscribers(id: string): Promise<BroadcastResult> {
     await db.update(broadcast).set({ sentAt: null }).where(eq(broadcast.id, id))
     return { ok: false, error: emptySegment(error) ? "noSubscribers" : "sendFailed" }
   }
-  // The broadcast is out, so a failure here only loses the bookkeeping, never the sent state.
+
   await db
     .update(broadcast)
     .set({ providerId, recipients })

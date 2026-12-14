@@ -89,7 +89,7 @@ describeDb("shared pages", () => {
     expect(pages[0]?.languageOptions).toEqual(["text", "typescript"])
     expect(pages[0]?.ownerOptions.map(({ id }) => id)).toEqual(["alice", "bob"])
     expect(pages[0]?.peopleCount).toBe(2)
-    // Every share and paste has the same time, so the paste id alone decides the order.
+
     const expected = (await getDb().select({ slug: paste.slug }).from(paste).orderBy(paste.id)).map(
       (row) => row.slug,
     )

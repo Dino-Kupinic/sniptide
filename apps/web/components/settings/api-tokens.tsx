@@ -30,7 +30,6 @@ import { agentClientFromName } from "@/lib/onboarding"
 
 import { SaveStatus, SettingRow, SettingsSection } from "./section"
 
-// Below sm the action moves under the name and meta line, so the meta line keeps the width.
 const rowClass =
   "flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
 
@@ -41,8 +40,6 @@ const expiryOptions: { value: TokenExpiry; label: string }[] = [
   { value: "never", label: "never" },
 ]
 
-// A destructive row action that asks first, since revoking a token or deleting an env group
-// can't be undone.
 function ConfirmButton({
   label,
   title,
@@ -91,7 +88,7 @@ function ConfirmButton({
 
 function NewToken({ token, origin }: { token: string; origin: string }) {
   const t = useTranslations("Settings")
-  // The token goes in through stdin, so it stays out of shell history and process lists.
+
   const login = `sniptide login --token-stdin --base-url ${origin}`
   return (
     <div

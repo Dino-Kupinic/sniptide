@@ -16,13 +16,12 @@ import { type Environment, ENVIRONMENTS } from "./client"
 
 export type SecretListItem = SecretSummary & { updated: string }
 
-// Every secret group, grouped by project, with an environment switch and a filter.
 export function SecretList({
   groups,
   loading = false,
 }: {
   groups: SecretListItem[]
-  // The page before its groups arrive: the title and the create action, with the list to follow.
+
   loading?: boolean
 }) {
   const t = useTranslations("Secrets")
@@ -34,7 +33,7 @@ export function SecretList({
       (environment === "all" || group.environment === environment) &&
       (group.slug.includes(query) || (group.project ?? "").toLowerCase().includes(query)),
   )
-  // The viewer's own groups sit under their projects, and groups other accounts shared come last.
+
   const projects = new Map<string, SecretListItem[]>()
   for (const group of shown.filter((group) => !group.owner)) {
     const project = group.project ?? t("ungrouped")
@@ -73,8 +72,7 @@ export function SecretList({
         topBar={!loading}
         description={t("list_description")}
         actions={create}
-        // Phones keep the title on one line, so its actions shrink to icons beside it, drawn
-        // like the buttons of an iOS navigation bar.
+
         mobileActions={
           <>
             <Button
@@ -156,7 +154,7 @@ export function SecretList({
                       </span>
                       <Badge
                         variant={group.environment === "prod" ? "outline" : "muted"}
-                        // A phone filtered to one environment shows it once, in the switch.
+
                         className={environment === "all" ? undefined : "max-lg:hidden"}
                       >
                         {group.environment ? t(group.environment) : t("no_environment")}

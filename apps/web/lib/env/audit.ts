@@ -10,14 +10,8 @@ import { initials } from "@/lib/format"
 
 import type { AuditFilter } from "./inputs"
 
-// The audit log of secret groups (env_audit): who read, revealed and edited values, and who
-// changed access. An entry is written in the same transaction as the change it describes, and
-// before a value is returned, so nothing leaves the server without one.
-
 type AuditAction = (typeof envAudit.$inferSelect)["action"]
 
-// How a request reached a group: the app, an API token or OAuth-connected agent, or a protected
-// link, which needs no account.
 export type AuditSource =
   | { via: "web"; userId: string }
   | { via: "token"; userId: string; tokenId: string }
@@ -25,7 +19,6 @@ export type AuditSource =
 
 type Writer = Pick<Database, "insert" | "select">
 
-// What an entry calls an account: its @username, or its email when it has none.
 export async function accountHandle(db: Pick<Database, "select">, userId: string) {
   const [row] = await db
     .select({
@@ -76,8 +69,6 @@ const filters: Record<Exclude<AuditFilter, "all">, AuditAction[]> = {
 
 const AUDIT_PAGE_SIZE = 50
 
-// The newest entries of the groups an account owns, including groups it has since deleted.
-// `more` says whether an older page exists.
 export async function listAudit(
   owner: string,
   options: { groupId?: string; filter?: AuditFilter; page?: number; limit?: number } = {},
@@ -130,13 +121,10 @@ export interface AuditPerson {
   handle: string
   initials: string
   image: string | null
-  // The handle of the account's public profile, when it has one.
+
   profile: string | null
 }
 
-// The people an entry names, with their current display names and profile pictures. Someone whose
-// account is gone keeps the handle the entry recorded. Like the profile pages, pending invitations
-// and the demo guest link to no profile.
 async function findPeople(ids: string[]) {
   const unique = [...new Set(ids)]
   if (!unique.length) return new Map<string, AuditPerson>()

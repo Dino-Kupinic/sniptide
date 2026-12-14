@@ -26,10 +26,6 @@ export function NewCollectionButton({ existing }: { existing: number }) {
   )
 }
 
-// The "New collection" dialog. Its trigger lives with the caller (the sidebar's + button, the
-// Collections page, a paste's "Add to collection" menu), so this only takes the open state. By
-// default it opens the new collection; `onCreated` replaces that. `existing` is how many
-// collections the viewer has, which picks the starting hue.
 export function NewCollectionDialog({
   open,
   onOpenChange,
@@ -48,7 +44,6 @@ export function NewCollectionDialog({
     hue: defaultHue(existing),
   })
 
-  // Every new collection starts from the default look.
   React.useEffect(() => {
     if (open) setLook({ icon: "square", hue: defaultHue(existing) })
   }, [open, existing])

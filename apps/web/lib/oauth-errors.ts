@@ -1,5 +1,3 @@
-// Better Auth sends GitHub and Google failures back as ?error=<code>. These are the ones a person
-// can act on; anything else gets the generic message. Keys live under Auth.oauthErrors.
 const KNOWN = {
   account_not_linked: "accountNotLinked",
   invite_only: "inviteOnly",

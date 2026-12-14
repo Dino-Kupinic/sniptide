@@ -4,8 +4,6 @@ import { appOrigin, oauthPaths } from "@/lib/oauth/metadata"
 
 export const runtime = "nodejs"
 
-// The consent page's script asks for JSON and navigates itself (components/oauth/consent-form.tsx);
-// a plain form submission gets the 303.
 function respond(request: Request, location: string) {
   if (request.headers.get("accept")?.includes("application/json"))
     return Response.json({ redirect: location }, { headers: { "cache-control": "no-store" } })
@@ -15,7 +13,6 @@ function respond(request: Request, location: string) {
   })
 }
 
-// The Origin header names this app: its configured origin, or the host the request came to.
 function sameOrigin(request: Request, origin: string) {
   const sent = request.headers.get("origin")
   if (!sent) return false
@@ -28,8 +25,6 @@ function sameOrigin(request: Request, origin: string) {
   }
 }
 
-// The consent form's target. Only this app's own page may post here, with the user's session, so
-// another site can't approve a request on someone's behalf.
 export async function POST(request: Request) {
   const origin = appOrigin(request.url)
   if (!sameOrigin(request, origin))

@@ -15,9 +15,6 @@ import {
 
 import { hasDatabase, pasteRow, resetDatabase, seedPaste, seedUser, signInAs } from "./harness"
 
-// Rules the code relies on without stating them. Each test is the counterexample that broke one,
-// or the database constraint that now holds it.
-
 async function refuses(write: PromiseLike<unknown>) {
   let refused = false
   try {
@@ -53,7 +50,6 @@ describeDb("implicit invariants", () => {
       deletedAt: null,
     })
 
-    // The invite made for the single read doesn't reopen what that read used up.
     signInAs("invitee")
     expect(await getPaste("burn")).toBeNull()
     expect((await readSharedPaste("burn")).status).toBe("missing")
@@ -71,8 +67,6 @@ describeDb("implicit invariants", () => {
   })
 
   test("custom links follow the handle stored on the account, not the one a session remembers", async () => {
-    // Two tabs renamed alice to bob and to carol. Both sessions remembered alice, so the second
-    // rename found nothing under @alice and left the links under @bob, a handle anyone may claim.
     await getDb().update(user).set({ username: "carol" }).where(eq(user.id, "owner"))
     await seedPaste({ slug: "@bob/deploy", owner: "owner" })
     await seedPaste({ slug: "@alice/notes", owner: "owner" })

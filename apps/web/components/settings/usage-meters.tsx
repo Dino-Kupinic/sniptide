@@ -12,7 +12,6 @@ export type UsageMetric = {
   format: (value: number) => string
 }
 
-// One panel of counts, with a meter under each count that has a limit.
 export function UsageMeters({ metrics }: { metrics: UsageMetric[] }) {
   const t = useTranslations("Settings")
   return (

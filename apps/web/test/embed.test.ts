@@ -27,7 +27,6 @@ describe("embed code", () => {
 })
 
 describe("frame headers", () => {
-  // Resolves the headers Next would send for a path, the last matching entry winning per key.
   async function headersFor(path: string) {
     const { getPathMatch } = await import("next/dist/shared/lib/router/utils/path-match" as string)
     const result = new Map<string, string>()

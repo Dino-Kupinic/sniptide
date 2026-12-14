@@ -74,7 +74,7 @@ test("the authorization request carries PKCE, both scopes and the state", async 
     }),
   )
   expect(verifier).not.toBe(challenge)
-  // The server only accepts a 43-character S256 challenge.
+
   expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/)
   expect(Object.fromEntries(url.searchParams)).toEqual({
     response_type: "code",

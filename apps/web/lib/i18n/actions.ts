@@ -18,7 +18,7 @@ export async function setLocale(value: unknown) {
     httpOnly: true,
     domain: getConfig().cookieDomain,
   })
-  // Signed-in people also get notification emails in this language.
+
   const session = await getSession()
   if (session)
     await changePreferences(session.user.id, (current) => ({ ...current, locale: value }))

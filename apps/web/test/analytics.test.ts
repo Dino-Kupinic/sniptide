@@ -11,8 +11,6 @@ import {
 } from "@/lib/analytics-proxy"
 import { getConfig } from "@/lib/config"
 
-// PostHog: events must never carry slugs or query strings, and the proxy only runs with a key.
-
 describe("scrubPath", () => {
   test("replaces share-link slugs", () => {
     expect(scrubPath("/k7Qe2x")).toBe("/[slug]")

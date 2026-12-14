@@ -3,7 +3,6 @@ import { oauthError, oauthJson, oauthLimit, preflight } from "@/lib/oauth/http"
 
 export const runtime = "nodejs"
 
-// Dynamic client registration (RFC 7591) for public clients.
 export async function POST(request: Request) {
   const limit = await oauthLimit(request, "register")
   if (limit?.limited) return limit.limited
