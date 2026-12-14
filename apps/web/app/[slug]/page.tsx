@@ -1,4 +1,6 @@
-import { ArrowRightIcon } from "lucide-react"
+import { buttonVariants } from "@sniptide/ui/lib/button-variants"
+import { cn } from "@sniptide/ui/lib/utils"
+import { ArrowRightIcon, PencilIcon } from "lucide-react"
 import { NextIntlClientProvider, useTranslations } from "next-intl"
 import { getLocale, getMessages } from "next-intl/server"
 import { headers } from "next/headers"
@@ -174,7 +176,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
 
   return (
     <NextIntlClientProvider locale={locale} messages={pickKeys(messages, SHARE_CLIENT_KEYS)}>
-      <Shell signedIn={signedIn}>
+      <Shell signedIn={signedIn} actions={read.owned ? <EditButton slug={slug} /> : undefined}>
         {edgeCached ? <ViewBeacon /> : null}
         <SharedPasteView
           slug={slug}
@@ -192,6 +194,22 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
         />
       </Shell>
     </NextIntlClientProvider>
+  )
+}
+
+// The owner's way back into the editor. A signed-in response is never edge-cached, so no other
+// visitor gets a copy of it.
+function EditButton({ slug }: { slug: string }) {
+  const t = useTranslations("Paste")
+  return (
+    <a
+      href={`${getAppOrigin()}/pastes/${slug}/edit`}
+      aria-label={t("edit")}
+      className={cn(buttonVariants({ variant: "outline" }), "max-sm:w-8 max-sm:px-0")}
+    >
+      <PencilIcon />
+      <span className="max-sm:hidden">{t("edit")}</span>
+    </a>
   )
 }
 
@@ -221,7 +239,15 @@ function renderServerViewer(
   return <FileViewer {...props} files={clientFiles} />
 }
 
-function Shell({ signedIn, children }: { signedIn: boolean; children: React.ReactNode }) {
+function Shell({
+  signedIn,
+  actions,
+  children,
+}: {
+  signedIn: boolean
+  actions?: React.ReactNode
+  children: React.ReactNode
+}) {
   const t = useTranslations("Abuse")
   return (
     <div className="relative isolate flex min-h-svh flex-col">
@@ -235,7 +261,7 @@ function Shell({ signedIn, children }: { signedIn: boolean; children: React.Reac
         interactive={false}
         className="fixed -z-10 opacity-15 [mask-image:linear-gradient(to_right,black,transparent_calc(50%-520px),transparent_calc(50%+520px),black)] max-lg:hidden dark:opacity-20"
       />
-      <PublicHeader signedIn={signedIn} languageMenu={false} />
+      <PublicHeader signedIn={signedIn} languageMenu={false} actions={actions} />
       <main className="mx-auto flex w-full max-w-[960px] flex-1 flex-col gap-4 px-4 pt-4 pb-6 lg:gap-6 lg:pt-12">
         {children}
       </main>

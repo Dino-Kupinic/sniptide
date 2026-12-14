@@ -52,7 +52,8 @@ test("navigation flushes the latest pending local draft", async ({ app, browser,
   })
   await editor.fill("newest unsaved text")
   await expect(browser.locator("html")).toHaveAttribute("data-pending-draft", "true")
-  await screen.getByRole("link", "Dashboard", { visible: true }).tap()
+  // The sidebar's link, since the breadcrumb can name the dashboard too.
+  await screen.getByRole("navigation", "Main").getByRole("link", "Dashboard").tap()
   await expect(browser).toHaveURL(/\/dashboard$/)
   await app.open("/new")
   await expect(screen.getByLabel("Contents of untitled.txt")).toHaveValue("newest unsaved text")

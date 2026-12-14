@@ -49,7 +49,7 @@ export function isActivePath(pathname: string, href: string) {
 }
 
 // A paste's own screens: its detail page and its editor (/pastes/<slug>…).
-export function isPasteScreen(pathname: string) {
+function isPasteScreen(pathname: string) {
   return /^\/pastes\/[^/]+/.test(pathname)
 }
 
@@ -106,4 +106,13 @@ export function pageTitle(pathname: string) {
   const [section = "", ...rest] = pathname.split("/").filter(Boolean)
   if (rest.length > 0) return ""
   return pageTitles[section] ?? ""
+}
+
+// Where the top bar's breadcrumb leads when the person arrived without an earlier page in the
+// app, such as through a direct link: a page's parent section, or the workspace's dashboard.
+// The label is a key in the Workspace messages.
+export function fallbackCrumb(pathname: string) {
+  if (/^\/collections\/[^/]+$/.test(pathname)) return { href: "/collections", label: "collections" }
+  if (/^\/secrets\/.+$/.test(pathname)) return { href: "/secrets", label: "secrets" }
+  return { href: "/dashboard", label: "workspace" }
 }

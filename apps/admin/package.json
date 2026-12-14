@@ -14,7 +14,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@react-email/render": "2.3.1",
+    "@react-email/render": "2.3.2",
     "@sniptide/ui": "workspace:*",
     "@workspace/db": "workspace:*",
     "@workspace/email": "workspace:*",
@@ -24,7 +24,7 @@
     "next-themes": "catalog:runtime",
     "react": "catalog:runtime",
     "react-dom": "catalog:runtime",
-    "react-email": "6.11.19",
+    "react-email": "6.11.20",
     "server-only": "catalog:runtime",
     "zod": "catalog:runtime"
   },

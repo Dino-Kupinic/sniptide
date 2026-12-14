@@ -38,6 +38,7 @@ import { ExpiredNotice, usePasteExpired } from "./expiry-status"
 import { IntegrationShare, type ShareDestinationProvider } from "./integration-share"
 import { useNativeShare } from "./paste-actions"
 import { AccessMenu, InviteField } from "./share-people"
+import { ShareReach } from "./share-reach"
 import { WebhookShare } from "./webhook-share"
 
 const visibilityNote: Record<Visibility, { icon: typeof LockIcon; text: string }> = {
@@ -65,6 +66,7 @@ export function ShareDialog({
   shareProviders = [],
   shareReveal = "link",
   embedCode,
+  views,
 }: {
   expiresAt: number | null
   slug: string
@@ -83,6 +85,8 @@ export function ShareDialog({
   shareReveal?: "details" | "link"
   // The iframe code for /<slug>/embed; without it the section says why the paste can't embed.
   embedCode?: string
+  // How often the paste was opened, for the picture of who can open it.
+  views?: { total: number; unique: number }
 }) {
   const expired = usePasteExpired(expiresAt)
   const t = useTranslations("Paste")
@@ -191,7 +195,7 @@ export function ShareDialog({
       )}
       <DialogContent
         className={cn(
-          "max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 lg:max-w-[540px]",
+          "max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 lg:max-w-[880px]",
           // A bottom sheet on phones.
           "max-lg:top-auto max-lg:bottom-0 max-lg:left-0 max-lg:w-full max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:shadow-none max-lg:pb-[env(safe-area-inset-bottom)] max-lg:max-h-[90dvh] max-lg:overflow-y-auto",
         )}
@@ -210,70 +214,98 @@ export function ShareDialog({
             </DialogClose>
           </div>
           <ExpiredNotice expiresAt={expiresAt} />
-          <ShareLinkRow
-            url={url}
-            encryptionKeyId={encryptionKeyId}
-            title={title}
-            expired={expired}
-          />
-          {encryptionKeyId ? <EncryptionNote keyId={encryptionKeyId} /> : null}
-          <InviteField
-            disabled={expired}
-            onInvite={invite}
-            submitLabel={t("invite")}
-            error={error}
-            pending={pending}
-          />
         </div>
 
-        <div className="flex items-center justify-between border-y border-border bg-sidebar px-4 py-2.5 text-[13px] lg:px-6">
-          <span className="font-medium">{t("peopleWithAccess")}</span>
-        </div>
-
-        <ul className="flex max-h-[40svh] flex-col divide-y divide-border overflow-y-auto">
-          <li className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
-            <UserAvatar person={owner} className="size-8" />
-            <PersonName name={t("ownerYou", { name: owner.name })} handle={owner.handle} />
-            <span className="text-[13px] text-muted-foreground">{t("owner")}</span>
-          </li>
-          {people.map((person) => (
-            <li key={person.id} className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
-              <UserAvatar person={person} className="size-8" />
-              <PersonName name={person.name} handle={person.handle} />
-              <AccessMenu
-                value={person.access}
-                onChange={(access) => change(person, access)}
-                onRemove={() => remove(person)}
-                disabled={pending}
-                preventChange={expired}
-                label={t("accessFor", { name: person.name })}
+        {/* Two columns on desktop: the link and the places it can go on the left, the people who
+            can open the paste on the right. Phones stack them in the same order. The columns share
+            their row heights through a subgrid, so the dividers under the first rows meet. */}
+        <div className="grid border-t border-border lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+          <div className="flex min-w-0 flex-col lg:row-span-2 lg:grid lg:grid-rows-subgrid">
+            <div className="flex flex-col gap-4 p-4 lg:p-6">
+              <ShareLinkRow
+                url={url}
+                encryptionKeyId={encryptionKeyId}
+                title={title}
+                expired={expired}
               />
-            </li>
-          ))}
-        </ul>
+              {encryptionKeyId ? <EncryptionNote keyId={encryptionKeyId} /> : null}
+            </div>
+            <div className="flex flex-col border-t border-border [&>*:first-child]:border-t-0">
+              {/* A webhook, a service such as Slack and an embed all get the link from the server,
+                  which can't read the paste or its key. */}
+              {encryptionKeyId ? null : (
+                <>
+                  <WebhookShare
+                    slug={slug}
+                    targets={webhookTargets}
+                    allowed={webhookAllowed && !expired}
+                    unavailableReason={expired ? t("expiredSharingHelp") : undefined}
+                  />
+                  <IntegrationShare
+                    slug={slug}
+                    providers={shareProviders}
+                    reveal={shareReveal}
+                    unavailableReason={expired ? t("expiredSharingHelp") : undefined}
+                  />
+                  <EmbedShare
+                    code={expired ? undefined : embedCode}
+                    unavailableReason={expired ? t("expiredSharingHelp") : undefined}
+                  />
+                </>
+              )}
+              {/* Fills the room the people list leaves below the link column on desktop. */}
+              <ShareReach
+                slug={slug}
+                visibility={visibility}
+                invited={people.length}
+                embeddable={Boolean(embedCode) && !expired}
+                views={views}
+                className="border-t border-border max-lg:hidden"
+              />
+            </div>
+          </div>
 
-        {/* A webhook, a service such as Slack and an embed all get the link from the server, which
-            can't read the paste or its key. */}
-        {encryptionKeyId ? null : (
-          <>
-            <WebhookShare
-              slug={slug}
-              targets={webhookTargets}
-              allowed={webhookAllowed && !expired}
-              unavailableReason={expired ? t("expiredSharingHelp") : undefined}
-            />
-            <IntegrationShare
-              slug={slug}
-              providers={shareProviders}
-              reveal={shareReveal}
-              unavailableReason={expired ? t("expiredSharingHelp") : undefined}
-            />
-            <EmbedShare
-              code={expired ? undefined : embedCode}
-              unavailableReason={expired ? t("expiredSharingHelp") : undefined}
-            />
-          </>
-        )}
+          <div className="flex min-w-0 flex-col border-border max-lg:border-t lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:border-l">
+            <div className="p-4 lg:p-6">
+              <InviteField
+                disabled={expired}
+                onInvite={invite}
+                submitLabel={t("invite")}
+                error={error}
+                pending={pending}
+              />
+            </div>
+
+            <div className="flex min-h-0 flex-col">
+              <div className="flex items-center justify-between border-y border-border bg-sidebar px-4 py-2.5 text-[13px] lg:px-6">
+                <span className="font-medium">{t("peopleWithAccess")}</span>
+              </div>
+
+              <ul className="flex max-h-[40svh] flex-col divide-y divide-border overflow-y-auto lg:max-h-[320px]">
+                <li className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
+                  <UserAvatar person={owner} className="size-8" />
+                  <PersonName name={t("ownerYou", { name: owner.name })} handle={owner.handle} />
+                  <span className="text-[13px] text-muted-foreground">{t("owner")}</span>
+                </li>
+                {people.map((person) => (
+                  <li key={person.id} className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
+                    <UserAvatar person={person} className="size-8" />
+                    <PersonName name={person.name} handle={person.handle} />
+                    <AccessMenu
+                      value={person.access}
+                      onChange={(access) => change(person, access)}
+                      onRemove={() => remove(person)}
+                      disabled={pending}
+                      preventChange={expired}
+                      label={t("accessFor", { name: person.name })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-3 border-t border-border bg-sidebar px-4 py-3 max-lg:flex-col max-lg:items-stretch lg:px-6">
           <span className="flex items-center gap-2 text-[13px]">
             <note.icon className="size-3.5 shrink-0" />

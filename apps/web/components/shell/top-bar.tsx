@@ -22,7 +22,8 @@ import { ViewToggle } from "@/components/lists/toolbar"
 import { ShortcutKeys, useShortcutLabel } from "@/components/shortcuts/shortcut-keys"
 import { formatNumber } from "@/lib/format"
 
-import { isPasteScreen, normalizeAppPath, pageTitle } from "./nav-config"
+import { type Crumb, useBackCrumb } from "./back-crumb"
+import { fallbackCrumb, normalizeAppPath, pageTitle } from "./nav-config"
 import { NotificationsMenu } from "./notifications-menu"
 import { useHeaderSlotRefs, useListView } from "./page-header"
 import { useSettledShellData, useShellData } from "./shell-data"
@@ -39,6 +40,7 @@ export function TopBar({
   sidebarOpen,
   title,
   actions,
+  parent,
 }: {
   onToggleSidebar: () => void
   sidebarOpen: boolean
@@ -46,13 +48,16 @@ export function TopBar({
   // portaling them after hydration.
   title?: React.ReactNode
   actions?: React.ReactNode
+  // Where the breadcrumb leads when there is no earlier page in the app to go back to.
+  parent?: Crumb
 }) {
   const t = useTranslations("Workspace")
   const secretsT = useTranslations("Secrets")
   const collections = useSettledShellData()?.collections.length ?? 0
   const pathname = normalizeAppPath(usePathname())
   const { setTitle, setActions } = useHeaderSlotRefs()
-  const pasteScreen = isPasteScreen(pathname)
+  const fallback = fallbackCrumb(pathname)
+  const crumb = useBackCrumb(parent ?? { href: fallback.href, label: t(fallback.label) })
   const { view, setView } = useListView()
   const pasteList = pathname === "/pastes" || pathname === "/starred"
   const collection = /^\/collections\/[^/]+$/.test(pathname)
@@ -67,26 +72,24 @@ export function TopBar({
         </>
       )}
 
-      {/* Every page sits under "Workspace >", with the page's own title (or the one it sets)
-          after the chevron. A paste names itself and leads with its own title. */}
-      {pasteScreen ? null : (
-        <nav aria-label={t("breadcrumb")} className="flex shrink-0 items-center gap-1.5 text-sm">
-          <Link
-            href="/dashboard"
-            className="rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
-          >
-            {t("workspace")}
-          </Link>
-          <ChevronRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
-        </nav>
-      )}
+      {/* The crumb before the title leads back to the page the person came from, such as the
+          collection a paste was opened from. Without one it leads to the page's parent. */}
+      <nav
+        aria-label={t("breadcrumb")}
+        className="flex min-w-0 shrink items-center gap-1.5 text-sm"
+      >
+        <Link
+          href={crumb.href}
+          className="max-w-60 truncate rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+        >
+          {crumb.label}
+        </Link>
+        <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      </nav>
       <div
         ref={title === undefined ? setTitle : undefined}
         aria-current="page"
-        className={cn(
-          "group/title flex min-w-0 flex-1 items-center text-sm font-medium",
-          !pasteScreen && "-ml-1.5",
-        )}
+        className={cn("group/title -ml-1.5 flex min-w-0 flex-1 items-center text-sm font-medium")}
       >
         {title !== undefined ? (
           <div data-header-title="" className="flex min-w-0 items-center gap-2.5">
