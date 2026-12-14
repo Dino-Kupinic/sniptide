@@ -1157,6 +1157,11 @@ export function PasteEditor({
   return (
     <>
       <PageTopBar
+        parent={
+          editing
+            ? { href: `/pastes/${editing}`, label: initial.title || t("editPaste") }
+            : undefined
+        }
         title={
           <>
             {heading}

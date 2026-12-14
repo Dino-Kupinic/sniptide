@@ -9,6 +9,8 @@ import { createStore, type Store, useStore } from "./store"
 export interface PageTopBarProps {
   title?: React.ReactNode
   actions?: React.ReactNode
+  // Where the breadcrumb leads when the person arrived without an earlier page in the app.
+  parent?: { href: string; label: string }
 }
 
 type DesktopHeaderRenderer = React.ComponentType<PageTopBarProps>
