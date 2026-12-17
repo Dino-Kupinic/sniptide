@@ -12,6 +12,8 @@ import { isActivePath, mobileTabs } from "./nav-config"
 const tabClass =
   "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 self-stretch text-[11px] leading-[14px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset data-tour-current:-outline-offset-2 aria-[current=page]:font-semibold aria-[current=page]:text-link"
 
+const TAB_TOURS: Record<string, string> = { "/pastes": "pastes-tab", "/library": "library-tab" }
+
 export function TabBar() {
   const t = useTranslations("Workspace")
   const pathname = usePathname()
@@ -32,7 +34,7 @@ export function TabBar() {
             aria-current={
               tab.match.some((href) => isActivePath(pathname, href)) ? "page" : undefined
             }
-            data-tour={tab.href === "/library" ? "library-tab" : undefined}
+            data-tour={TAB_TOURS[tab.href]}
             className={tabClass}
           >
             <tab.icon className="size-6" strokeWidth={1.75} />

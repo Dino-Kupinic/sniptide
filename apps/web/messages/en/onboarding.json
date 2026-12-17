@@ -74,18 +74,40 @@
         "title": "Start from a template",
         "body": "Open a ready-made file, such as a CLAUDE.md or a Docker Compose setup, in the editor and save it as your own paste."
       },
-      "search": {
-        "title": "Find anything",
-        "body": "Search covers your pastes, your collections and every action in the app."
+      "pastes": {
+        "title": "Find your pastes",
+        "body": "Every paste you save is listed here. Star one to keep it under Starred at the top of the sidebar.",
+        "bodyTab": "Pastes lists everything you saved, and its switch shows your starred pastes and the ones shared with you."
       },
       "collections": {
         "title": "Group pastes in collections",
         "body": "A collection keeps related pastes together, and your agent can fetch all of it at once.",
         "bodyLibrary": "Collections are in Library. A collection keeps related pastes together, and your agent can fetch all of it at once."
       },
+      "search": {
+        "title": "Find anything",
+        "body": "Search covers your pastes, your collections and every action in the app."
+      },
+      "secrets": {
+        "title": "Keep secrets encrypted",
+        "body": "Secrets holds a project's environment variables in encrypted groups, and the CLI can pull them into a .env file."
+      },
+      "more": {
+        "title": "Shared pastes and Trash",
+        "body": "More opens the pastes people share with you, the gist import and Trash, where deleted pastes wait before they're removed for good."
+      },
+      "customize": {
+        "title": "Arrange your dashboard",
+        "body": "Choose which widgets the dashboard shows and how they're arranged."
+      },
       "agent": {
         "title": "Connect your agent",
         "body": "Run this setup once, and your agent saves pastes and reads them back for you."
+      },
+      "account": {
+        "title": "Settings and help",
+        "body": "Your account menu has Settings, where you create API tokens, plus keyboard shortcuts, the docs and Take the tour to see this again.",
+        "bodyMobile": "Your account menu has Settings, where you create API tokens, plus the docs and Take the tour to see this again."
       }
     }
   }

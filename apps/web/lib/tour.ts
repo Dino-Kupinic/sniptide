@@ -1,15 +1,30 @@
 type TourSide = "top" | "right" | "bottom"
 
+export type TourBody = "bodyLibrary" | "bodyTab" | "bodyMobile"
+
 interface TourTarget {
   name: string
 
   side: TourSide
 
-  body?: "bodyLibrary"
+  body?: TourBody
 }
 
+const TOUR_STEP_IDS = [
+  "new_paste",
+  "templates",
+  "pastes",
+  "collections",
+  "search",
+  "secrets",
+  "more",
+  "customize",
+  "agent",
+  "account",
+] as const
+
 export interface TourStep {
-  id: "new_paste" | "templates" | "collections" | "search" | "agent"
+  id: (typeof TOUR_STEP_IDS)[number]
   targets: readonly TourTarget[]
 }
 
@@ -21,13 +36,12 @@ export const TOUR_STEPS: readonly TourStep[] = [
       { name: "new-paste-mobile", side: "bottom" },
     ],
   },
-
   { id: "templates", targets: [{ name: "templates", side: "top" }] },
   {
-    id: "search",
+    id: "pastes",
     targets: [
-      { name: "search", side: "right" },
-      { name: "search-tab", side: "top" },
+      { name: "pastes", side: "right" },
+      { name: "pastes-tab", side: "top", body: "bodyTab" },
     ],
   },
   {
@@ -37,7 +51,30 @@ export const TOUR_STEPS: readonly TourStep[] = [
       { name: "library-tab", side: "top", body: "bodyLibrary" },
     ],
   },
+  {
+    id: "search",
+    targets: [
+      { name: "search", side: "right" },
+      { name: "search-tab", side: "top" },
+    ],
+  },
+  { id: "secrets", targets: [{ name: "secrets", side: "right" }] },
+  { id: "more", targets: [{ name: "more", side: "right" }] },
+  {
+    id: "customize",
+    targets: [
+      { name: "customize", side: "bottom" },
+      { name: "customize-mobile", side: "bottom" },
+    ],
+  },
   { id: "agent", targets: [{ name: "agent", side: "bottom" }] },
+  {
+    id: "account",
+    targets: [
+      { name: "account", side: "right" },
+      { name: "account-mobile", side: "bottom", body: "bodyMobile" },
+    ],
+  },
 ]
 
 export interface ResolvedTourStep {

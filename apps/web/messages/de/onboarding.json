@@ -74,18 +74,40 @@
         "title": "Mit einer Vorlage beginnen",
         "body": "Öffne eine fertige Datei, etwa eine CLAUDE.md oder ein Docker-Compose-Setup, im Editor und speichere sie als deinen eigenen Paste."
       },
-      "search": {
-        "title": "Alles finden",
-        "body": "Die Suche umfasst deine Pastes, deine Sammlungen und jede Aktion in der App."
+      "pastes": {
+        "title": "Deine Pastes finden",
+        "body": "Hier steht jeder Paste, den du speicherst. Markiere einen als Favorit, damit er oben in der Seitenleiste unter Favoriten bleibt.",
+        "bodyTab": "Unter Pastes steht alles, was du gespeichert hast, und der Umschalter zeigt deine Favoriten und die mit dir geteilten Pastes."
       },
       "collections": {
         "title": "Pastes in Sammlungen ordnen",
         "body": "Eine Sammlung hält zusammengehörige Pastes beisammen, und dein Agent kann sie in einem Zug abrufen.",
         "bodyLibrary": "Sammlungen findest du in der Bibliothek. Eine Sammlung hält zusammengehörige Pastes beisammen, und dein Agent kann sie in einem Zug abrufen."
       },
+      "search": {
+        "title": "Alles finden",
+        "body": "Die Suche umfasst deine Pastes, deine Sammlungen und jede Aktion in der App."
+      },
+      "secrets": {
+        "title": "Geheimnisse verschlüsselt ablegen",
+        "body": "Unter Geheimnisse liegen die Umgebungsvariablen eines Projekts in verschlüsselten Gruppen, und die CLI kann sie in eine .env-Datei holen."
+      },
+      "more": {
+        "title": "Geteilte Pastes und Papierkorb",
+        "body": "Unter Mehr findest du die Pastes, die andere mit dir teilen, den Gist-Import und den Papierkorb, in dem gelöschte Pastes liegen, bevor sie endgültig entfernt werden."
+      },
+      "customize": {
+        "title": "Dashboard anpassen",
+        "body": "Wähle, welche Widgets das Dashboard zeigt und wie sie angeordnet sind."
+      },
       "agent": {
         "title": "Deinen Agenten verbinden",
         "body": "Führe diese Einrichtung einmal aus, dann speichert dein Agent Pastes und liest sie für dich wieder aus."
+      },
+      "account": {
+        "title": "Einstellungen und Hilfe",
+        "body": "Im Kontomenü findest du die Einstellungen, in denen du API-Tokens erstellst, dazu Tastenkürzel, die Dokumentation und Tour starten, um das hier noch einmal zu sehen.",
+        "bodyMobile": "Im Kontomenü findest du die Einstellungen, in denen du API-Tokens erstellst, dazu die Dokumentation und Tour starten, um das hier noch einmal zu sehen."
       }
     }
   }

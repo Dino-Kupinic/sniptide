@@ -166,9 +166,7 @@ export function TourProvider({
                 {t(`steps.${view.step.id}.title`)}
               </PopoverTitle>
               <p className="text-sm leading-5 text-muted-foreground">
-                {view.step.id === "collections" && view.step.target.body
-                  ? t(`steps.collections.${view.step.target.body}`)
-                  : t(`steps.${view.step.id}.body`)}
+                {t(`steps.${view.step.id}.${view.step.target.body ?? "body"}`)}
               </p>
             </div>
             <div className="flex items-center gap-2">
