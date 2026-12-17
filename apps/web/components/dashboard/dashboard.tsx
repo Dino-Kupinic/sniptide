@@ -153,12 +153,18 @@ function DashboardHeader({
             <button
               type="button"
               onClick={() => onEditing?.(true)}
+              data-tour="customize-mobile"
               className="-ms-2 flex h-10 items-center rounded-lg px-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
             >
               {t("customize")}
             </button>
           </MobileHeaderLeading>
-          <Button variant="outline" size="lg" onClick={() => onEditing?.(true)}>
+          <Button
+            variant="outline"
+            size="lg"
+            data-tour="customize"
+            onClick={() => onEditing?.(true)}
+          >
             <Settings2Icon />
             {t("customize")}
           </Button>

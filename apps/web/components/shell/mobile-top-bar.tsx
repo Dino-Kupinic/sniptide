@@ -51,6 +51,7 @@ export function MobileTopBar({ viewer }: { viewer: ViewerSummary }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={t("account")}
+          data-tour="account-mobile"
           className="ms-1 flex size-10 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <UserAvatar

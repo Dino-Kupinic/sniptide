@@ -156,7 +156,7 @@ export function Sidebar({
           <ChartColumnIcon />
           {t("analytics")}
         </NavLink>
-        <NavLink href="/secrets" pathname={pathname}>
+        <NavLink href="/secrets" pathname={pathname} tour="secrets">
           <KeyRoundIcon />
           {t("secrets")}
         </NavLink>
@@ -177,7 +177,10 @@ export function Sidebar({
 
       <div className="-mx-2 shrink-0 border-t border-border px-2 pt-2">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted">
+          <DropdownMenuTrigger
+            data-tour="account"
+            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted"
+          >
             <UserAvatar person={{ id: viewer.id, image: viewer.image }} className="size-6" />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{viewer.name}</span>
             <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -490,15 +493,18 @@ const rowWidths = [58, 72, 46, 80, 64]
 function NavLink({
   href,
   pathname,
+  tour,
   children,
 }: {
   href: string
   pathname: string
+  tour?: string
   children: React.ReactNode
 }) {
   return (
     <Link
       href={href}
+      data-tour={tour}
       data-active={isActivePath(pathname, href)}
       className={cn(
         rowClass,
@@ -527,6 +533,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
+          data-tour="more"
           data-active={active}
           className={cn(
             rowClass,
@@ -601,7 +608,7 @@ function Section({
     <section
       ref={ref}
       aria-label={title}
-      data-tour={id === "collections" ? id : undefined}
+      data-tour={id === "collections" || id === "pastes" ? id : undefined}
       className={cn(
         "flex shrink-0 flex-col gap-0.5",
         isDragSource && "rounded-md relative z-20 bg-sidebar shadow-sm",

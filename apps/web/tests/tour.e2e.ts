@@ -38,18 +38,27 @@ test("a new account gets the tour once and can walk through it", async ({
 
   const tour = screen.getByRole("dialog")
   await expect(tour.getByRole("heading", "Save a paste")).toBeVisible()
-  await expect(tour.getByText("1 of 4")).toBeVisible()
+  await expect(tour.getByText("1 of 9")).toBeVisible()
   await expect(tour.getByRole("button", "Next")).toBeFocused()
   await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "new-paste")
   await app.screenshot("tour-first-step")
 
-  await tour.getByRole("button", "Next").tap()
-  await expect(tour.getByRole("heading", "Find anything")).toBeVisible()
-  await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "search")
-  await tour.getByRole("button", "Next").tap()
-  await expect(tour.getByRole("heading", "Group pastes in collections")).toBeVisible()
-  await tour.getByRole("button", "Next").tap()
-  await expect(tour.getByRole("heading", "Connect your agent")).toBeVisible()
+  const stops = [
+    ["Find your pastes", "pastes"],
+    ["Group pastes in collections", "collections"],
+    ["Find anything", "search"],
+    ["Keep secrets encrypted", "secrets"],
+    ["Shared pastes and Trash", "more"],
+    ["Arrange your dashboard", "customize"],
+    ["Connect your agent", "agent"],
+    ["Settings and help", "account"],
+  ] as const
+  for (const [title, target] of stops) {
+    await tour.getByRole("button", "Next").tap()
+    await expect(tour.getByRole("heading", title)).toBeVisible()
+    await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", target)
+  }
+  await expect(tour.getByText("9 of 9")).toBeVisible()
   await expect(tour.getByRole("button", "Skip tour")).toHaveCount(0)
   await tour.getByRole("button", "Done").tap()
   await expect(screen.getByRole("dialog")).toHaveCount(0)
@@ -95,14 +104,14 @@ test("leaving the dashboard ends the tour, and a removed widget drops its step",
   await tourSeen(account.email, false)
   await app.open("/dashboard")
   const tour = screen.getByRole("dialog")
-  await expect(tour.getByText("1 of 3")).toBeVisible()
+  await expect(tour.getByText("1 of 8")).toBeVisible()
 
   await browser.setViewport({ width: 390, height: 844 })
   await expect(screen.getByRole("dialog")).toHaveCount(0)
   await browser.setViewport({ width: 1280, height: 900 })
   await screen.getByRole("button", new RegExp(account.email.split("@")[0] ?? "")).tap()
   await screen.getByRole("menuitem", "Take the tour").tap()
-  await expect(tour.getByText("1 of 3")).toBeVisible()
+  await expect(tour.getByText("1 of 8")).toBeVisible()
 
   await screen.getByRole("link", "Analytics", { visible: true }).first().tap()
   await expect(browser).toHaveURL(/\/analytics$/)
@@ -125,12 +134,30 @@ test("on a phone the tour points at the tab bar and the top bar", async ({
     "data-tour",
     "new-paste-mobile",
   )
+  await expect(tour.getByText("1 of 7")).toBeVisible()
   await tour.getByRole("button", "Next").tap()
-  await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "search-tab")
+  await expect(tour.getByText(/^Pastes lists everything you saved/)).toBeVisible()
+  await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "pastes-tab")
   await tour.getByRole("button", "Next").tap()
   await expect(tour.getByText(/^Collections are in Library\./)).toBeVisible()
   await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "library-tab")
   await app.screenshot("tour-phone-library")
+  await tour.getByRole("button", "Next").tap()
+  await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "search-tab")
+  await tour.getByRole("button", "Next").tap()
+  await expect(browser.locator("[data-tour-current]")).toHaveAttribute(
+    "data-tour",
+    "customize-mobile",
+  )
+  await tour.getByRole("button", "Next").tap()
+  await expect(browser.locator("[data-tour-current]")).toHaveAttribute("data-tour", "agent")
+  await tour.getByRole("button", "Next").tap()
+  await expect(tour.getByText(/^Your account menu has Settings/)).toBeVisible()
+  await expect(browser.locator("[data-tour-current]")).toHaveAttribute(
+    "data-tour",
+    "account-mobile",
+  )
+  await expect(tour.getByRole("button", "Done")).toBeVisible()
   expect(await browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     390,
   )

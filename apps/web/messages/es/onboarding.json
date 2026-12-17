@@ -74,18 +74,40 @@
         "title": "Empieza con una plantilla",
         "body": "Abre un archivo listo para usar, como un CLAUDE.md o una configuración de Docker Compose, en el editor y guárdalo como tu propio paste."
       },
-      "search": {
-        "title": "Encuentra lo que buscas",
-        "body": "La búsqueda abarca tus fragmentos, tus colecciones y todas las acciones de la aplicación."
+      "pastes": {
+        "title": "Encuentra tus fragmentos",
+        "body": "Aquí aparece cada fragmento que guardas. Marca uno como favorito para tenerlo en Favoritos, arriba en la barra lateral.",
+        "bodyTab": "Fragmentos muestra todo lo que guardaste, y su selector muestra tus favoritos y los que compartieron contigo."
       },
       "collections": {
         "title": "Agrupa fragmentos en colecciones",
         "body": "Una colección reúne los fragmentos relacionados, y tu agente puede obtenerla entera de una vez.",
         "bodyLibrary": "Las colecciones están en Biblioteca. Una colección reúne los fragmentos relacionados, y tu agente puede obtenerla entera de una vez."
       },
+      "search": {
+        "title": "Encuentra lo que buscas",
+        "body": "La búsqueda abarca tus fragmentos, tus colecciones y todas las acciones de la aplicación."
+      },
+      "secrets": {
+        "title": "Guarda secretos cifrados",
+        "body": "Secretos guarda las variables de entorno de un proyecto en grupos cifrados, y la CLI puede descargarlas a un archivo .env."
+      },
+      "more": {
+        "title": "Fragmentos compartidos y Papelera",
+        "body": "Más abre los fragmentos que otras personas comparten contigo, la importación de gists y la Papelera, donde esperan los fragmentos eliminados antes de borrarse para siempre."
+      },
+      "customize": {
+        "title": "Organiza tu panel",
+        "body": "Elige qué widgets muestra el panel y cómo se ordenan."
+      },
       "agent": {
         "title": "Conecta tu agente",
         "body": "Ejecuta esta configuración una vez, y tu agente guardará fragmentos y los leerá por ti."
+      },
+      "account": {
+        "title": "Configuración y ayuda",
+        "body": "El menú de tu cuenta tiene Configuración, donde creas tokens de API, además de los atajos de teclado, la documentación y Hacer el recorrido para volver a verlo.",
+        "bodyMobile": "El menú de tu cuenta tiene Configuración, donde creas tokens de API, además de la documentación y Hacer el recorrido para volver a verlo."
       }
     }
   }
