@@ -30,6 +30,24 @@
         "exploring": "Ich schaue mich nur um"
       }
     },
+    "defaults": {
+      "title": "Lege fest, wie neue Pastes starten",
+      "subtitle": "Du kannst das bei jedem Paste ändern und später in den Einstellungen.",
+      "visibilityLabel": "Wer sie öffnen kann"
+    },
+    "firstPaste": {
+      "title": "Speichere deinen ersten Paste",
+      "subtitle": "Bearbeite das Beispiel oder füge deinen eigenen Code ein, und du bekommst einen Link zum Teilen.",
+      "titleLabel": "Titel",
+      "fileNameLabel": "Dateiname",
+      "contentLabel": "Inhalt",
+      "sampleTitle": "Mein erster Paste",
+      "sampleContent": "# Mein erster Paste\n\nSniptide hält Code, Logs und Prompts an einem Ort.\n\n- Jeder Paste bekommt seinen eigenen Link.\n- Agents speichern und lesen Pastes für dich.\n",
+      "savesAs": "Wird als {visibility} gespeichert und {never, select, yes {läuft nie ab} other {läuft nach {expiry} ab}}.",
+      "save": "Paste speichern",
+      "saved": "„{title}“ gespeichert",
+      "savedHint": "Du findest ihn später unter Pastes, wo du ihn bearbeiten oder ändern kannst, wer ihn öffnen darf."
+    },
     "agent": {
       "title": "Agenten verbinden",
       "subtitle": "Dein Agent speichert Pastes und liest sie für dich wieder.",

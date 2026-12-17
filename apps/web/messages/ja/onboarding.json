@@ -30,6 +30,24 @@
         "exploring": "まずは見てみる"
       }
     },
+    "defaults": {
+      "title": "新しいペーストの初期設定を選ぶ",
+      "subtitle": "ペーストごとに変更でき、あとから設定でも変えられます。",
+      "visibilityLabel": "開ける人"
+    },
+    "firstPaste": {
+      "title": "最初のペーストを保存する",
+      "subtitle": "サンプルを編集するか自分のコードを貼り付けると、共有用のリンクが作られます。",
+      "titleLabel": "タイトル",
+      "fileNameLabel": "ファイル名",
+      "contentLabel": "内容",
+      "sampleTitle": "最初のペースト",
+      "sampleContent": "# 最初のペースト\n\nSniptide はコード、ログ、プロンプトを 1 か所にまとめます。\n\n- ペーストごとに専用のリンクがつきます。\n- エージェントがペーストを保存して読み返します。\n",
+      "savesAs": "{visibility}として保存され、{never, select, yes {期限はありません} other {{expiry}後に期限切れになります}}。",
+      "save": "ペーストを保存",
+      "saved": "「{title}」を保存しました",
+      "savedHint": "あとでペーストから開いて、編集したり開ける人を変えたりできます。"
+    },
     "agent": {
       "title": "エージェントを接続",
       "subtitle": "エージェントがペーストを保存し、読み返します。",

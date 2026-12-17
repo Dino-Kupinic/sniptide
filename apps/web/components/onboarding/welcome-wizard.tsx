@@ -4,7 +4,7 @@ import { Button } from "@sniptide/ui/components/button"
 import { Checkbox } from "@sniptide/ui/components/checkbox"
 import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
-import { ArrowLeftIcon, BotIcon, CompassIcon, ServerIcon, Share2Icon } from "lucide-react"
+import { BotIcon, CompassIcon, ServerIcon, Share2Icon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useRouter } from "next/navigation"
 import * as React from "react"
@@ -16,14 +16,24 @@ import {
   type AgentClient,
   ONBOARDING_STEPS,
   type OnboardingStep,
+  onboardingStepNumber,
+  type PasteDefaults,
   SIGNUP_SOURCES,
   type SignupSource,
   USE_CASES,
   type UseCase,
 } from "@/lib/onboarding"
-import { optInToProductEmails, saveSignupSource, saveUseCase } from "@/lib/onboarding-actions"
+import {
+  optInToProductEmails,
+  savePasteDefaults,
+  saveSignupSource,
+  saveUseCase,
+} from "@/lib/onboarding-actions"
 
 import { AgentStep } from "./agent-step"
+import { DefaultsStep } from "./defaults-step"
+import { type FirstPaste, FirstPasteStep } from "./first-paste-step"
+import { choiceCardClass, RadioMark, StepActions, StepHeading } from "./step-parts"
 
 const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }>> = {
   agents: BotIcon,
@@ -34,12 +44,16 @@ const USE_CASE_ICONS: Record<UseCase, React.ComponentType<{ className?: string }
 
 export function WelcomeWizard({
   origin,
+  shareOrigin,
+  initialDefaults,
   initialStep,
   initialSource,
   initialUseCase,
   offerProductEmails = null,
 }: {
   origin: string
+  shareOrigin: string
+  initialDefaults: PasteDefaults
   initialStep: OnboardingStep
   initialSource: SignupSource | null
   initialUseCase: UseCase | null
@@ -55,12 +69,13 @@ export function WelcomeWizard({
   const [pending, setPending] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [productEmails, setProductEmails] = React.useState(false)
+  const [defaults, setDefaults] = React.useState<PasteDefaults>(initialDefaults)
+  const [firstPaste, setFirstPaste] = React.useState<FirstPaste | null>(null)
   const optedIn = React.useRef(false)
 
   const sourceSaved = React.useRef(initialSource !== null || initialStep !== "source")
 
-  const index = ONBOARDING_STEPS.indexOf(step)
-  const stepNumber = index + 1
+  const stepNumber = onboardingStepNumber(step)
   const headingRef = React.useRef<HTMLHeadingElement>(null)
 
   React.useEffect(() => {
@@ -89,30 +104,40 @@ export function WelcomeWizard({
       agent_client: client,
       agent_setup_copied: copied,
       agent_connected: connected ?? "none",
+      first_paste_saved: firstPaste !== null,
     })
     router.replace("/dashboard")
     router.refresh()
   }
 
-  async function save(action: () => Promise<{ ok: boolean; error?: string }>) {
+  async function save<Outcome extends { ok: boolean; error?: string }>(
+    action: () => Promise<Outcome>,
+  ): Promise<Outcome | null> {
     setPending(true)
     setError(null)
-    const result = await action().catch(() => ({ ok: false, error: t("saveFailed") }))
+    const result = await action().catch(() => null)
     setPending(false)
-    if (!result.ok) setError(result.error ?? t("saveFailed"))
-    return result.ok
+    if (!result?.ok) {
+      setError(result?.error ?? t("saveFailed"))
+      return null
+    }
+    return result
+  }
+
+  function trackStep(done: OnboardingStep, value?: string) {
+    track(value ? "onboarding_step_completed" : "onboarding_step_skipped", {
+      step: done,
+      step_number: onboardingStepNumber(done),
+      ...(value ? { value } : {}),
+    })
   }
 
   async function answerSource(answer: SignupSource | "skipped") {
     if (sourceSaved.current) return go("use_case")
     if (!(await save(() => saveSignupSource(answer)))) return
     sourceSaved.current = true
-    if (answer === "skipped") {
-      setSource(null)
-      track("onboarding_step_skipped", { step: "source", step_number: 1 })
-    } else {
-      track("onboarding_step_completed", { step: "source", step_number: 1, value: answer })
-    }
+    if (answer === "skipped") setSource(null)
+    trackStep("source", answer === "skipped" ? undefined : answer)
     go("use_case")
   }
 
@@ -129,12 +154,30 @@ export function WelcomeWizard({
       if (!sourceSaved.current && !(await save(() => saveSignupSource("skipped")))) return
       sourceSaved.current = true
       setUseCase(null)
-      track("onboarding_step_skipped", { step: "use_case", step_number: 2 })
+      trackStep("use_case")
     } else {
-      if (!(await save(() => saveUseCase(answer)))) return
+      const saved = await save(() => saveUseCase(answer))
+      if (!saved) return
       sourceSaved.current = true
-      track("onboarding_step_completed", { step: "use_case", step_number: 2, value: answer })
+      if (saved.ok && saved.defaults) setDefaults(saved.defaults)
+      trackStep("use_case", answer)
     }
+    go("defaults")
+  }
+
+  async function answerDefaults(answer: PasteDefaults | "skipped") {
+    if (answer === "skipped") {
+      setDefaults(initialDefaults)
+      trackStep("defaults")
+      return go("first_paste")
+    }
+    if (!(await save(() => savePasteDefaults(answer.visibility, answer.expiry)))) return
+    trackStep("defaults", `${answer.visibility}:${answer.expiry}`)
+    go("first_paste")
+  }
+
+  function finishFirstPaste(saved: FirstPaste | null) {
+    trackStep("first_paste", saved ? "saved" : undefined)
     go("agent")
   }
 
@@ -151,11 +194,7 @@ export function WelcomeWizard({
   }
 
   function completeAgentStep(connected: AgentClient | null) {
-    track(connected ? "onboarding_step_completed" : "onboarding_step_skipped", {
-      step: "agent",
-      step_number: 3,
-      ...(connected ? { value: connected } : {}),
-    })
+    trackStep("agent", connected ?? undefined)
     finish("completed", connected)
   }
 
@@ -256,6 +295,36 @@ export function WelcomeWizard({
                 />
               ) : null}
 
+              {step === "defaults" ? (
+                <DefaultsStep
+                  headingRef={headingRef}
+                  value={defaults}
+                  pending={pending}
+                  onChange={setDefaults}
+                  onBack={() => go("use_case")}
+                  onSkip={() => answerDefaults("skipped")}
+                  onSubmit={() => answerDefaults(defaults)}
+                />
+              ) : null}
+
+              {step === "first_paste" ? (
+                <FirstPasteStep
+                  headingRef={headingRef}
+                  defaults={defaults}
+                  shareOrigin={shareOrigin}
+                  saved={firstPaste}
+                  onSaved={(paste) => {
+                    setFirstPaste(paste)
+                    track("onboarding_first_paste_saved", {
+                      visibility: defaults.visibility,
+                      expiry: defaults.expiry,
+                    })
+                  }}
+                  onBack={() => go("defaults")}
+                  onDone={finishFirstPaste}
+                />
+              ) : null}
+
               {step === "agent" ? (
                 <AgentStep
                   origin={origin}
@@ -272,7 +341,7 @@ export function WelcomeWizard({
                     track("onboarding_agent_client_selected", { client: next })
                   }}
                   onSetupUsed={onCopy}
-                  onBack={() => go("use_case")}
+                  onBack={() => go("first_paste")}
                   onFinish={completeAgentStep}
                 />
               ) : null}
@@ -315,30 +384,6 @@ function StepProgress({ current, total }: { current: number; total: number }) {
           />
         ))}
       </div>
-    </div>
-  )
-}
-
-function StepHeading({
-  headingRef,
-  title,
-  subtitle,
-}: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>
-  title: string
-  subtitle: string
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <h1
-        id="onboarding-title"
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-heading text-[30px] leading-9 font-bold tracking-[-0.02em] outline-none"
-      >
-        {title}
-      </h1>
-      <p className="text-base leading-[26px] text-muted-foreground">{subtitle}</p>
     </div>
   )
 }
@@ -386,15 +431,7 @@ function ChoiceStep<Value extends string>({
         {options.map((option) => {
           const Icon = option.icon
           return (
-            <label
-              key={option.value}
-              className={cn(
-                "rounded-lg flex min-h-12 min-w-0 cursor-pointer items-center gap-3 border border-border bg-background px-4 py-3 text-sm leading-5 font-medium transition-colors hover:bg-muted",
-                "has-checked:border-primary has-checked:bg-muted has-checked:ring-1 has-checked:ring-primary",
-                "has-focus-visible:ring-3 has-focus-visible:ring-ring/30",
-                "has-disabled:cursor-default has-disabled:hover:bg-background has-[:disabled:checked]:hover:bg-muted",
-              )}
-            >
+            <label key={option.value} className={choiceCardClass}>
               {Icon ? <Icon className="size-4 shrink-0 text-muted-foreground" /> : null}
               <span className="min-w-0 flex-1">{option.label}</span>
               <input
@@ -406,10 +443,7 @@ function ChoiceStep<Value extends string>({
                 onChange={() => onChange(option.value)}
                 className="peer sr-only"
               />
-              <span
-                aria-hidden
-                className="rounded-sm size-4 shrink-0 border border-input bg-background peer-checked:border-[5px] peer-checked:border-primary"
-              />
+              <RadioMark />
             </label>
           )
         })}
@@ -417,64 +451,5 @@ function ChoiceStep<Value extends string>({
       {extra}
       {footer}
     </form>
-  )
-}
-
-function StepActions({
-  pending,
-  canContinue,
-  onBack,
-  onSkip,
-  backLabel,
-  continueLabel,
-  skipLabel,
-}: {
-  pending: boolean
-  canContinue: boolean
-  onBack?: () => void
-  onSkip?: () => void
-  backLabel?: string
-  continueLabel: string
-  skipLabel: string
-}) {
-  return (
-    <div className="flex items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:min-h-14 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-4 max-lg:pt-2 max-lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-      {onBack ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="max-lg:h-10"
-          disabled={pending}
-          onClick={onBack}
-        >
-          <ArrowLeftIcon />
-          {backLabel}
-        </Button>
-      ) : null}
-      <div className="ms-auto flex items-center gap-2">
-        {onSkip ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="lg"
-            className="max-lg:h-10"
-            disabled={pending}
-            onClick={onSkip}
-          >
-            {skipLabel}
-          </Button>
-        ) : null}
-        <Button
-          type="submit"
-          size="lg"
-          className="max-lg:h-[38px]"
-          loading={pending}
-          disabled={!canContinue}
-        >
-          {continueLabel}
-        </Button>
-      </div>
-    </div>
   )
 }

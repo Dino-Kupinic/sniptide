@@ -30,6 +30,24 @@
         "exploring": "Solo estoy echando un vistazo"
       }
     },
+    "defaults": {
+      "title": "Elige cómo empiezan los pastes nuevos",
+      "subtitle": "Puedes cambiarlo en cualquier paste y más adelante en Ajustes.",
+      "visibilityLabel": "Quién puede abrirlos"
+    },
+    "firstPaste": {
+      "title": "Guarda tu primer paste",
+      "subtitle": "Edita el ejemplo o pega tu propio código y obtendrás un enlace para compartir.",
+      "titleLabel": "Título",
+      "fileNameLabel": "Nombre del archivo",
+      "contentLabel": "Contenido",
+      "sampleTitle": "Mi primer paste",
+      "sampleContent": "# Mi primer paste\n\nSniptide guarda código, logs y prompts en un solo lugar.\n\n- Cada paste tiene su propio enlace.\n- Los agentes guardan y leen pastes por ti.\n",
+      "savesAs": "Se guarda como {visibility} y {never, select, yes {nunca caduca} other {caduca tras {expiry}}}.",
+      "save": "Guardar paste",
+      "saved": "«{title}» guardado",
+      "savedHint": "Lo encontrarás en Pastes, donde puedes editarlo o cambiar quién puede abrirlo."
+    },
     "agent": {
       "title": "Conecta un agente",
       "subtitle": "Tu agente guarda pastes y te los vuelve a leer.",

@@ -30,6 +30,24 @@
         "exploring": "Just looking around"
       }
     },
+    "defaults": {
+      "title": "Choose how new pastes start",
+      "subtitle": "You can change this on any paste, and later in Settings.",
+      "visibilityLabel": "Who can open them"
+    },
+    "firstPaste": {
+      "title": "Save your first paste",
+      "subtitle": "Edit the sample or paste your own code, and you'll get a link to share.",
+      "titleLabel": "Title",
+      "fileNameLabel": "File name",
+      "contentLabel": "Content",
+      "sampleTitle": "My first paste",
+      "sampleContent": "# My first paste\n\nSniptide keeps code, logs and prompts in one place.\n\n- Every paste gets its own link.\n- Agents save and read pastes for you.\n",
+      "savesAs": "Saves as {visibility} and {never, select, yes {never expires} other {expires after {expiry}}}.",
+      "save": "Save paste",
+      "saved": "Saved “{title}”",
+      "savedHint": "Find it later under Pastes, where you can edit it or change who can open it."
+    },
     "agent": {
       "title": "Connect an agent",
       "subtitle": "Your agent saves pastes and reads them back for you.",

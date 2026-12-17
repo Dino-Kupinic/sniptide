@@ -30,6 +30,24 @@
         "exploring": "随便看看"
       }
     },
+    "defaults": {
+      "title": "选择新粘贴的默认设置",
+      "subtitle": "每个粘贴都可以单独更改，之后也可以在设置中修改。",
+      "visibilityLabel": "谁可以打开"
+    },
+    "firstPaste": {
+      "title": "保存你的第一个粘贴",
+      "subtitle": "编辑示例或粘贴你自己的代码，即可获得一个分享链接。",
+      "titleLabel": "标题",
+      "fileNameLabel": "文件名",
+      "contentLabel": "内容",
+      "sampleTitle": "我的第一个粘贴",
+      "sampleContent": "# 我的第一个粘贴\n\nSniptide 把代码、日志和提示词放在一个地方。\n\n- 每个粘贴都有自己的链接。\n- 智能体为你保存和读取粘贴。\n",
+      "savesAs": "保存为{visibility}，{never, select, yes {永不过期} other {{expiry}后过期}}。",
+      "save": "保存粘贴",
+      "saved": "已保存“{title}”",
+      "savedHint": "之后可以在“粘贴”中找到它，编辑它或更改谁可以打开。"
+    },
     "agent": {
       "title": "连接代理",
       "subtitle": "你的代理会保存粘贴并为你读回。",

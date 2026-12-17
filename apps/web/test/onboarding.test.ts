@@ -8,7 +8,9 @@ import {
   AGENT_CLIENTS,
   agentClientFromName,
   agentSetup,
+  ONBOARDING_STEPS,
   ONBOARDING_WINDOW_DAYS,
+  onboardingStepNumber,
   preferencesForUseCase,
   SIGNUP_SOURCES,
   USE_CASES,
@@ -16,6 +18,7 @@ import {
 import {
   getAgentConnection,
   markTourSeen,
+  savePasteDefaults,
   saveSignupSource,
   saveUseCase,
 } from "@/lib/onboarding-actions"
@@ -49,8 +52,14 @@ describeDb("onboarding answers", () => {
 
   test("a later use case replaces an earlier one and keeps the source", async () => {
     await saveSignupSource("x")
-    expect(await saveUseCase("sharing")).toEqual({ ok: true })
-    expect(await saveUseCase("agents")).toEqual({ ok: true })
+    expect(await saveUseCase("sharing")).toEqual({
+      ok: true,
+      defaults: { visibility: "unlisted", expiry: "1w" },
+    })
+    expect(await saveUseCase("agents")).toEqual({
+      ok: true,
+      defaults: { visibility: "unlisted", expiry: "never" },
+    })
     expect(await stored()).toEqual({ source: "x", useCase: "agents" })
   })
 
@@ -74,6 +83,25 @@ describeDb("onboarding answers", () => {
     expect((await readPreferences("ada")).defaultExpiry).toBe("1m")
     await saveUseCase("team")
     expect((await readPreferences("ada")).defaultExpiry).toBe("1m")
+  })
+
+  test("stores the paste defaults chosen in the wizard", async () => {
+    expect(await savePasteDefaults("private", "1m")).toEqual({ ok: true })
+    const preferences = await readPreferences("ada")
+    expect(preferences.defaultVisibility).toBe("private")
+    expect(preferences.defaultExpiry).toBe("1m")
+  })
+
+  test("rejects paste defaults outside the lists and signed-out requests", async () => {
+    expect((await savePasteDefaults("secret", "1w")).ok).toBe(false)
+    expect((await savePasteDefaults("private", "forever")).ok).toBe(false)
+    signInAs(null)
+    expect((await savePasteDefaults("public", "1d")).ok).toBe(false)
+    signInAs("ada")
+    expect(await readPreferences("ada")).toMatchObject({
+      defaultVisibility: defaultPreferences.defaultVisibility,
+      defaultExpiry: defaultPreferences.defaultExpiry,
+    })
   })
 
   test("answering or skipping the first step ends the redirect", async () => {
@@ -209,6 +237,12 @@ describe("onboarding", () => {
     })
   })
 
+  test("steps are numbered in the order the wizard shows them", () => {
+    expect(ONBOARDING_STEPS).toEqual(["source", "use_case", "defaults", "first_paste", "agent"])
+    expect(onboardingStepNumber("source")).toBe(1)
+    expect(onboardingStepNumber("agent")).toBe(ONBOARDING_STEPS.length)
+  })
+
   test("a connection's client name maps onto the fixed list", () => {
     expect(agentClientFromName("Claude Code (sniptide)")).toBe("claude_code")
     expect(agentClientFromName("Codex")).toBe("codex")
@@ -225,6 +259,8 @@ describe("onboarding", () => {
       for (const source of SIGNUP_SOURCES) expect(messages.source.options[source]).toBeTruthy()
       for (const useCase of USE_CASES) expect(messages.useCase.options[useCase]).toBeTruthy()
       for (const client of AGENT_CLIENTS) expect(messages.agent.clients[client]).toBeTruthy()
+      expect(messages.firstPaste.sampleTitle).toBeTruthy()
+      expect(messages.firstPaste.sampleContent.trim()).toBeTruthy()
     }
   })
 })

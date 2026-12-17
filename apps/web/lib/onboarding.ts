@@ -1,3 +1,4 @@
+import type { Expiry, Visibility } from "@/lib/pastes/types"
 import { defaultPreferences, type Preferences } from "@/lib/preferences"
 
 export const SIGNUP_SOURCES = [
@@ -14,7 +15,7 @@ export const USE_CASES = ["agents", "sharing", "team", "exploring"] as const
 
 export const AGENT_CLIENTS = ["claude_code", "codex", "cursor", "grok_bot", "other"] as const
 
-export const ONBOARDING_STEPS = ["source", "use_case", "agent"] as const
+export const ONBOARDING_STEPS = ["source", "use_case", "defaults", "first_paste", "agent"] as const
 
 export type SignupSource = (typeof SIGNUP_SOURCES)[number]
 export type SignupSourceAnswer = SignupSource | "skipped"
@@ -29,6 +30,21 @@ export function isSignupSourceAnswer(value: unknown): value is SignupSourceAnswe
 export function isUseCase(value: unknown): value is UseCase {
   return USE_CASES.some((useCase) => useCase === value)
 }
+
+export function onboardingStepNumber(step: OnboardingStep) {
+  return ONBOARDING_STEPS.indexOf(step) + 1
+}
+
+export interface PasteDefaults {
+  visibility: Visibility
+  expiry: Expiry
+}
+
+export function pasteDefaultsOf(preferences: Preferences): PasteDefaults {
+  return { visibility: preferences.defaultVisibility, expiry: preferences.defaultExpiry }
+}
+
+export const FIRST_PASTE_FILE = "README.md"
 
 export function preferencesForUseCase(
   current: Preferences,
