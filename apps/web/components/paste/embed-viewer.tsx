@@ -75,7 +75,7 @@ export function EmbedViewer({
 
   return (
     <div className="flex h-svh min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pr-1.5 pl-4">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border pe-1.5 ps-4">
         <LanguageIconImage
           icon={active.languageInfo?.icon ?? "plaintext"}
           iconLight={active.languageInfo?.iconLight}
@@ -148,7 +148,7 @@ export function EmbedViewer({
                 }
                 onClick={() => setActiveName(file.name)}
                 className={cn(
-                  "flex shrink-0 items-center border-r border-border px-4 font-mono text-[13px] outline-none focus-visible:underline",
+                  "flex shrink-0 items-center border-e border-border px-4 font-mono text-[13px] outline-none focus-visible:underline",
                   selected
                     ? "text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
                     : "text-muted-foreground",

@@ -85,7 +85,7 @@ export function FileTabs({
             <div
               key={file.id}
               className={cn(
-                "flex shrink-0 items-center gap-2 border-r border-border px-3.5",
+                "flex shrink-0 items-center gap-2 border-e border-border px-3.5",
                 selected && "bg-background shadow-[inset_0_-2px_0_var(--primary)]",
               )}
             >
@@ -242,7 +242,7 @@ export function FileTabs({
                   aria-hidden="true"
                   title={t("removeFile", { name: file.name })}
                   onClick={() => onRemove(file.id)}
-                  className="inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 max-lg:-mr-2 max-lg:size-8"
+                  className="inline-flex shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 max-lg:-me-2 max-lg:size-8"
                 >
                   <XIcon className="size-3" strokeWidth={2.5} />
                 </button>
@@ -266,7 +266,7 @@ export function FileTabs({
         </button>
       ) : null}
       {trailing ? (
-        <div className="sticky right-0 ml-auto flex shrink-0 items-center bg-sidebar pr-1.5">
+        <div className="sticky end-0 ms-auto flex shrink-0 items-center bg-sidebar pe-1.5">
           {trailing}
         </div>
       ) : null}

@@ -47,11 +47,11 @@ export function Overview({
               aria-checked={active}
               onClick={() => setSelected(kpi.id)}
               className={cn(
-                "relative flex flex-col items-start gap-1.5 px-4 pt-4 pb-4 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset lg:px-5",
+                "relative flex flex-col items-start gap-1.5 px-4 pt-4 pb-4 text-start outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset lg:px-5",
 
-                index % 2 === 0 && "border-r",
+                index % 2 === 0 && "border-e",
                 index < 2 && "border-b lg:border-b-0",
-                index === 1 && "lg:border-r",
+                index === 1 && "lg:border-e",
 
                 active &&
                   "bg-sidebar before:absolute before:inset-x-4 before:top-0 before:h-0.5 before:rounded-b-sm before:bg-link lg:before:inset-x-5",

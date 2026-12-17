@@ -51,7 +51,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
             disabled={pending}
             onChange={(event) => change(event.target.value)}
             className={cn(
-              "h-9 min-w-0 appearance-none rounded-lg border border-input bg-background py-1 pr-9 pl-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50",
+              "h-9 min-w-0 appearance-none rounded-lg border border-input bg-background py-1 pe-9 ps-3 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50",
               compact ? "w-26 sm:w-auto" : "min-w-32",
             )}
           >
@@ -63,7 +63,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
           </select>
           <ChevronDownIcon
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 end-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
         </span>
       </label>
@@ -138,7 +138,7 @@ export function LanguageMenu({
           id={menuId}
           role="menu"
           className={cn(
-            "absolute right-0 z-50 min-w-36 rounded-lg bg-popover p-1 text-popover-foreground shadow-(--float-shadow) ring-1 ring-border",
+            "absolute end-0 z-50 min-w-36 rounded-lg bg-popover p-1 text-popover-foreground shadow-(--float-shadow) ring-1 ring-border",
             side === "top" ? "bottom-full mb-1" : "top-full mt-1",
           )}
         >
@@ -155,11 +155,11 @@ export function LanguageMenu({
                   setOpen(false)
                   if (value !== locale) change(value, () => toast.error(t("languageError")))
                 }}
-                className="relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pr-8 pl-2 text-left text-sm outline-none select-none hover:bg-muted focus-visible:bg-muted"
+                className="relative flex w-full cursor-default items-center gap-2 rounded-md py-1.5 pe-8 ps-2 text-start text-sm outline-none select-none hover:bg-muted focus-visible:bg-muted"
               >
                 <span>{localeNames[value]}</span>
                 {checked ? (
-                  <span className="pointer-events-none absolute right-2 flex items-center justify-center">
+                  <span className="pointer-events-none absolute end-2 flex items-center justify-center">
                     <CheckIcon className="size-4" />
                   </span>
                 ) : null}

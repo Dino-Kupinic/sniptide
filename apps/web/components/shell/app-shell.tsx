@@ -188,7 +188,7 @@ export function AppShell({
                           <TourProvider autoStart={tour} onBeforeStart={showSidebar}>
                             <a
                               href="#main-content"
-                              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground focus:ring-2 focus:ring-ring"
+                              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:text-foreground focus:ring-2 focus:ring-ring"
                             >
                               {t("skipToMain")}
                             </a>
@@ -254,8 +254,8 @@ export function AppShell({
 
                               <div
                                 className={cn(
-                                  "flex min-w-0 flex-1 flex-col bg-background has-data-grouped:max-lg:bg-grouped lg:my-2 lg:mr-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border",
-                                  layout.collapsed && "lg:ml-2",
+                                  "flex min-w-0 flex-1 flex-col bg-background has-data-grouped:max-lg:bg-grouped lg:my-2 lg:me-2 lg:overflow-clip lg:rounded-lg lg:border lg:border-border",
+                                  layout.collapsed && "lg:ms-2",
                                 )}
                               >
                                 {hasPageTopBar(pathname) ? null : (
@@ -369,7 +369,7 @@ function ResizeHandle({
       onKeyDown={onKeyDown}
       onDoubleClick={() => onRelease(Math.min(maxWidth, SIDEBAR_DEFAULT_WIDTH))}
       data-dragging={dragging}
-      className="group absolute inset-y-0 -right-1.5 z-30 flex w-3 cursor-col-resize justify-center outline-none"
+      className="group absolute inset-y-0 -end-1.5 z-30 flex w-3 cursor-col-resize justify-center outline-none"
     >
       <span className="h-full w-0.5 bg-transparent transition-colors group-hover:bg-primary/60 group-focus-visible:bg-primary group-data-[dragging=true]:bg-primary" />
     </div>

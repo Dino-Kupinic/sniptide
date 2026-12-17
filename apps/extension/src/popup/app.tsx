@@ -38,8 +38,8 @@ export function App() {
 
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
-      <header className="flex h-12 items-center gap-1 border-b pr-2 pl-4">
-        <h1 className="mr-auto">
+      <header className="flex h-12 items-center gap-1 border-b pe-2 ps-4">
+        <h1 className="me-auto">
           <Logo className="[&>svg]:h-5 [&>svg]:w-auto [&_span_svg]:w-[104px]" />
         </h1>
         <IconButton label={messages.openApp} onClick={() => openTab(account.instance)}>
@@ -59,7 +59,10 @@ export function App() {
       <TabsPanel value="recent">
         <Recent />
       </TabsPanel>
-      <Toaster className="top-auto bottom-3 lg:right-0 lg:w-auto" dismissLabel={messages.dismiss} />
+      <Toaster
+        className="top-auto bottom-3 lg:inset-e-0 lg:w-auto"
+        dismissLabel={messages.dismiss}
+      />
     </Tabs>
   )
 }

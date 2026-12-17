@@ -116,7 +116,7 @@ export function CollectionsView({
     <TableHeader>
       <TableRow className="hover:bg-transparent">
         <SelectAllHead selection={selection} />
-        <TableSortHead {...headProps("name")} className="pl-0">
+        <TableSortHead {...headProps("name")} className="ps-0">
           {t("collection")}
         </TableSortHead>
         <TableSortHead {...headProps("pastes")} className="w-28" alignEnd>
@@ -218,7 +218,7 @@ export function CollectionsView({
                     up: index > 0 ? () => move(index, -1) : undefined,
                     down: index < ordered.length - 1 ? () => move(index, 1) : undefined,
                   }}
-                  className="rounded-lg relative z-10 col-start-3 row-span-2 row-start-1 -mr-2.5 flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted sm:col-start-4 sm:row-span-1 lg:mr-0 lg:size-8"
+                  className="rounded-lg relative z-10 col-start-3 row-span-2 row-start-1 -me-2.5 flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted sm:col-start-4 sm:row-span-1 lg:me-0 lg:size-8"
                 />
               </li>
             ))}
@@ -240,7 +240,7 @@ export function CollectionsView({
                         rowKey={collection.slug}
                         name={collection.name}
                       />
-                      <TableCell className="truncate pl-0">
+                      <TableCell className="truncate ps-0">
                         <div className="flex min-w-0 items-center gap-3">
                           <CollectionIcon icon={collection.icon} hue={collection.hue} />
                           <Link
@@ -252,7 +252,7 @@ export function CollectionsView({
                           </Link>
                         </div>
                       </TableCell>
-                      <TableCell className="text-right text-[13px] text-foreground/80 tabular-nums">
+                      <TableCell className="text-end text-[13px] text-foreground/80 tabular-nums">
                         {formatNumber(collection.pasteCount, locale)}
                       </TableCell>
                       <TableCell className="text-[13px] text-muted-foreground">

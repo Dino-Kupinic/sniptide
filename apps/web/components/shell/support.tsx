@@ -424,7 +424,7 @@ function ReportPanel({
             }}
           />
           {screenshot ? (
-            <div className="flex h-10 items-center gap-2 rounded-lg border border-border pr-1 pl-3 text-sm">
+            <div className="flex h-10 items-center gap-2 rounded-lg border border-border pe-1 ps-3 text-sm">
               <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{screenshot.name || t("screenshot")}</span>
               <Button

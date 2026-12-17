@@ -171,7 +171,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
           {formatNumber(paste.views, locale)}
         </span>
         <span className="text-xs text-muted-foreground">{t("views")}</span>
-        <span className="ml-auto text-xs text-muted-foreground">
+        <span className="ms-auto text-xs text-muted-foreground">
           {t("unique", { count: paste.uniqueViews })}
         </span>
       </p>
@@ -444,7 +444,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
               </SheetRow>
             </SharingPanel>
           ) : (
-            <div className={cn(groupedPanelClass, "pl-4")}>
+            <div className={cn(groupedPanelClass, "ps-4")}>
               {share && sharedNote ? (
                 <SheetRow
                   label={t("yourAccess")}

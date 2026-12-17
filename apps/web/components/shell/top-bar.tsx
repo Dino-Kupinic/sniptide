@@ -62,7 +62,7 @@ export function TopBar({
     <header className="group/header sticky top-0 z-30 hidden min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-border bg-background px-6 py-2 lg:flex">
       {sidebarOpen ? null : (
         <>
-          <SidebarToggle onToggle={onToggleSidebar} open={false} className="-ml-2" />
+          <SidebarToggle onToggle={onToggleSidebar} open={false} className="-ms-2" />
           <span aria-hidden="true" className="h-5 w-px bg-border" />
         </>
       )}
@@ -82,7 +82,7 @@ export function TopBar({
       <div
         ref={title === undefined ? setTitle : undefined}
         aria-current="page"
-        className={cn("group/title -ml-1.5 flex min-w-0 flex-1 items-center text-sm font-medium")}
+        className={cn("group/title -ms-1.5 flex min-w-0 flex-1 items-center text-sm font-medium")}
       >
         {title !== undefined ? (
           <div data-header-title="" className="flex min-w-0 items-center gap-2.5">
@@ -141,7 +141,7 @@ export function TopBar({
         aria-hidden="true"
         className="hidden h-5 w-px bg-border group-has-[[data-header-actions]:not(:empty)]/header:block"
       />
-      <NotificationsMenu className={`${iconButtonClass} border border-border`} />
+      <NotificationsMenu className={cn(iconButtonClass, "border border-border")} />
     </header>
   )
 }
@@ -172,11 +172,11 @@ function SearchField() {
     <button
       type="button"
       onClick={open}
-      className="rounded-lg flex h-9 w-72 shrink-0 items-center gap-2 border border-border bg-background pr-2 pl-2.5 text-[13px] text-muted-foreground outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/40"
+      className="rounded-lg flex h-9 w-72 shrink-0 items-center gap-2 border border-border bg-background pe-2 ps-2.5 text-[13px] text-muted-foreground outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/40"
     >
       <SearchIcon className="size-3.5" />
       {t("search_pastes_collections")}
-      <ShortcutKeys id="command-menu" className="ml-auto border border-border" />
+      <ShortcutKeys id="command-menu" className="ms-auto border border-border" />
     </button>
   )
 }
@@ -195,7 +195,7 @@ export function SidebarToggle({
   return (
     <Tooltip>
       <TooltipTrigger
-        className={`${iconButtonClass} text-foreground/75 hover:text-foreground ${className ?? ""}`}
+        className={cn(iconButtonClass, "text-foreground/75 hover:text-foreground", className)}
         onClick={onToggle}
         aria-label={open ? t("hide_sidebar") : t("show_sidebar")}
         aria-expanded={open}

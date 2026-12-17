@@ -43,7 +43,7 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-variant={variant}
       className={cn(
-        "flex h-8 max-lg:h-11 cursor-default items-center gap-2 rounded-md px-3 text-sm max-lg:text-base outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-muted data-[variant=destructive]:text-destructive [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        "flex h-8 max-lg:h-11 cursor-default items-center gap-2 rounded-md px-3 text-sm max-lg:text-base outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-muted data-[variant=destructive]:text-destructive [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 [&_svg:not([class*='text-'])]:text-muted-foreground",
         className,
       )}
       {...props}
@@ -60,7 +60,7 @@ function DropdownMenuCheckboxItem({
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
-        "flex h-8 max-lg:h-11 cursor-default items-center gap-2 rounded-md pr-3 pl-2 text-sm max-lg:text-base outline-none select-none data-highlighted:bg-muted [&_svg]:size-4 [&_svg]:shrink-0",
+        "flex h-8 max-lg:h-11 cursor-default items-center gap-2 rounded-md pe-3 ps-2 text-sm max-lg:text-base outline-none select-none data-highlighted:bg-muted [&_svg]:size-4 [&_svg]:shrink-0",
         className,
       )}
       {...props}
@@ -121,7 +121,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto" />
+      <ChevronRightIcon className="ms-auto" />
     </MenuPrimitive.SubmenuTrigger>
   )
 }

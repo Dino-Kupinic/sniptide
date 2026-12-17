@@ -177,7 +177,7 @@ export function MarkdownBlock({
               {...p}
               className={cn(
                 "my-3 space-y-1 text-sm leading-relaxed text-foreground",
-                isTaskList ? "list-none pl-0" : "list-disc pl-6",
+                isTaskList ? "list-none ps-0" : "list-disc ps-6",
                 c,
               )}
             />
@@ -187,7 +187,7 @@ export function MarkdownBlock({
           <ol
             {...p}
             className={cn(
-              "my-3 list-decimal space-y-1 pl-6 text-sm leading-relaxed text-foreground",
+              "my-3 list-decimal space-y-1 ps-6 text-sm leading-relaxed text-foreground",
               c,
             )}
           />
@@ -197,7 +197,7 @@ export function MarkdownBlock({
           <blockquote
             {...p}
             className={cn(
-              "my-4 border-l-2 border-border pl-4 text-sm text-muted-foreground [&>p]:text-muted-foreground",
+              "my-4 border-s-2 border-border ps-4 text-sm text-muted-foreground [&>p]:text-muted-foreground",
               c,
             )}
           />
@@ -207,7 +207,7 @@ export function MarkdownBlock({
         ),
         table: ({ className: c, ...p }) => (
           <div className="my-4 overflow-x-auto rounded-md border border-border">
-            <table {...p} className={cn("w-full border-collapse text-left text-sm", c)} />
+            <table {...p} className={cn("w-full border-collapse text-start text-sm", c)} />
           </div>
         ),
         thead: ({ className: c, ...p }) => (
@@ -220,7 +220,7 @@ export function MarkdownBlock({
           <th
             {...p}
             className={cn(
-              "border-r border-border px-3 py-2 font-semibold text-foreground last:border-r-0",
+              "border-e border-border px-3 py-2 font-semibold text-foreground last:border-e-0",
               c,
             )}
           />
@@ -228,7 +228,7 @@ export function MarkdownBlock({
         td: ({ className: c, ...p }) => (
           <td
             {...p}
-            className={cn("border-r border-border px-3 py-2 text-foreground last:border-r-0", c)}
+            className={cn("border-e border-border px-3 py-2 text-foreground last:border-e-0", c)}
           />
         ),
         pre: ({ children }) => {
@@ -269,7 +269,7 @@ export function MarkdownBlock({
               checked={Boolean(checked)}
               disabled
               readOnly
-              className={cn("mr-2 size-3.5 align-middle accent-primary", c)}
+              className={cn("me-2 size-3.5 align-middle accent-primary", c)}
             />
           )
         },

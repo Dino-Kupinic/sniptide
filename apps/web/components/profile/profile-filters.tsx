@@ -51,7 +51,7 @@ export function ProfileFilters({
       >
         <SearchIcon
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           type="search"
@@ -61,7 +61,7 @@ export function ProfileFilters({
           onChange={(event) => setText(event.target.value)}
           aria-label={t("search")}
           placeholder={t("search")}
-          className="pr-10 pl-9 focus-visible:pl-[35px] [&::-webkit-search-cancel-button]:hidden"
+          className="pe-10 ps-9 focus-visible:ps-[35px] [&::-webkit-search-cancel-button]:hidden"
         />
         {q ? (
           <Button
@@ -69,7 +69,7 @@ export function ProfileFilters({
             variant="ghost"
             size="icon-sm"
             aria-label={t("clearSearch")}
-            className="absolute top-1/2 right-1.5 -translate-y-1/2"
+            className="absolute top-1/2 end-1.5 -translate-y-1/2"
             onClick={() => go({ q: "", language })}
           >
             <XIcon />
@@ -84,7 +84,7 @@ export function ProfileFilters({
         >
           <SelectTrigger
             aria-label={t("language")}
-            className="h-10 min-w-0 gap-1.5 pr-2.5 pl-3 sm:w-48 [&>span]:truncate"
+            className="h-10 min-w-0 gap-1.5 pe-2.5 ps-3 sm:w-48 [&>span]:truncate"
           >
             <SelectValue />
           </SelectTrigger>

@@ -216,7 +216,7 @@ export function CommandMenuDialog({
           <div className="relative min-w-0 flex-1">
             <SearchIcon
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-[18px] -translate-y-1/2 text-muted-foreground lg:left-0 lg:size-4"
+              className="pointer-events-none absolute top-1/2 start-3 size-[18px] -translate-y-1/2 text-muted-foreground lg:start-0 lg:size-4"
             />
             <Input
               ref={inputRef}
@@ -240,7 +240,7 @@ export function CommandMenuDialog({
                 setActive(0)
               }}
               onKeyDown={onKeyDown}
-              className="pl-9 focus-visible:pl-[35px] max-lg:h-10 max-lg:border-0 max-lg:bg-foreground/[0.06] max-lg:pr-10 max-lg:pl-10 max-lg:text-[17px] max-lg:focus-visible:border-0 max-lg:focus-visible:pl-10 dark:max-lg:bg-muted lg:h-14 lg:border-0 lg:bg-transparent lg:pr-0 lg:pl-8 lg:text-[15px] lg:focus-visible:border-0 lg:focus-visible:pl-8"
+              className="ps-9 focus-visible:ps-[35px] max-lg:h-10 max-lg:border-0 max-lg:bg-foreground/[0.06] max-lg:pr-10 max-lg:pl-10 max-lg:text-[17px] max-lg:focus-visible:border-0 max-lg:focus-visible:ps-10 dark:max-lg:bg-muted lg:h-14 lg:border-0 lg:bg-transparent lg:pe-0 lg:ps-8 lg:text-[15px] lg:focus-visible:border-0 lg:focus-visible:ps-8"
             />
             {value ? (
               <button
@@ -251,7 +251,7 @@ export function CommandMenuDialog({
                   setActive(0)
                   inputRef.current?.focus()
                 }}
-                className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+                className="absolute top-1/2 end-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
               >
                 <CircleXIcon
                   aria-hidden
@@ -325,7 +325,7 @@ export function CommandMenuDialog({
             <Link
               href={`/pastes?q=${encodeURIComponent(text)}`}
               onClick={() => onOpenChange(false)}
-              className="ml-auto flex items-center gap-1 font-medium text-link outline-none hover:underline focus-visible:underline"
+              className="ms-auto flex items-center gap-1 font-medium text-link outline-none hover:underline focus-visible:underline"
             >
               {t("see_all_pastes", { count: search.total })}
               <ArrowRightIcon className="size-3.5" />
@@ -361,7 +361,7 @@ function Option({
         if (!active) onActivate()
       }}
       onClick={(event) => onChoose(event.metaKey || event.ctrlKey)}
-      className="relative flex cursor-default items-center gap-2.5 px-4 text-sm max-lg:min-h-[50px] max-lg:gap-3 max-lg:text-[17px] max-lg:leading-[22px] max-lg:active:bg-muted max-lg:not-last:after:absolute max-lg:not-last:after:right-0 max-lg:not-last:after:bottom-0 max-lg:not-last:after:left-[50px] max-lg:not-last:after:h-px max-lg:not-last:after:bg-border lg:h-9 lg:px-2.5 lg:data-[active=true]:bg-[#efefef] lg:data-[active=true]:before:absolute lg:data-[active=true]:before:inset-y-0 lg:data-[active=true]:before:left-0 lg:data-[active=true]:before:w-0.5 lg:data-[active=true]:before:bg-link dark:lg:data-[active=true]:bg-muted"
+      className="relative flex cursor-default items-center gap-2.5 px-4 text-sm max-lg:min-h-[50px] max-lg:gap-3 max-lg:text-[17px] max-lg:leading-[22px] max-lg:active:bg-muted max-lg:not-last:after:absolute max-lg:not-last:after:end-0 max-lg:not-last:after:bottom-0 max-lg:not-last:after:start-[50px] max-lg:not-last:after:h-px max-lg:not-last:after:bg-border lg:h-9 lg:px-2.5 lg:data-[active=true]:bg-[#efefef] lg:data-[active=true]:before:absolute lg:data-[active=true]:before:inset-y-0 lg:data-[active=true]:before:start-0 lg:data-[active=true]:before:w-0.5 lg:data-[active=true]:before:bg-link dark:lg:data-[active=true]:bg-muted"
     >
       {children}
     </div>
@@ -426,7 +426,7 @@ function EntryRow({
               <Highlight value={match.file} text={text} words />
               {match.line ? `:${match.line}` : null}
               {match.excerpt ? (
-                <span className="ml-2 text-foreground/80">
+                <span className="ms-2 text-foreground/80">
                   <Highlight value={match.excerpt} text={text} words />
                 </span>
               ) : null}
@@ -486,7 +486,7 @@ function EntryRow({
           <span aria-hidden>{collection.pasteCount}</span>
           <ChevronRightIcon
             aria-hidden
-            className="-mr-1 size-5 text-muted-foreground/60"
+            className="-me-1 size-5 text-muted-foreground/60"
             strokeWidth={2}
           />
         </span>

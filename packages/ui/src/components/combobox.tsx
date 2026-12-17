@@ -101,7 +101,7 @@ function ComboboxItem({
       {...props}
     >
       {children}
-      <ComboboxPrimitive.ItemIndicator className="ml-auto">
+      <ComboboxPrimitive.ItemIndicator className="ms-auto">
         <CheckIcon className="size-4 text-muted-foreground" />
       </ComboboxPrimitive.ItemIndicator>
     </ComboboxPrimitive.Item>

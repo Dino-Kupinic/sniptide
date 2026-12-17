@@ -38,7 +38,7 @@ function Usage({ value, share }: { value: string; share: number | null }) {
         {value}
         {share === null ? null : (
           <span
-            className={near ? "ml-2 font-medium text-foreground" : "ml-2 text-muted-foreground"}
+            className={near ? "ms-2 font-medium text-foreground" : "ms-2 text-muted-foreground"}
           >
             {percent(share)}
           </span>
@@ -99,7 +99,7 @@ export function AccountsTable({
         }
       />
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No one has signed up yet.</p>
+        <p className="text-sm text-pretty text-muted-foreground">No one has signed up yet.</p>
       ) : (
         <>
           <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border lg:hidden">

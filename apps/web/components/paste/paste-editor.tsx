@@ -222,7 +222,7 @@ function newFile(name: string, content = ""): EditorFile {
 }
 
 const phoneValueClass =
-  "-mr-2 flex h-10 min-w-0 items-center gap-1 rounded-lg px-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+  "-me-2 flex h-10 min-w-0 items-center gap-1 rounded-lg px-2 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
 
 export function PasteEditor({
   initial,
@@ -1340,7 +1340,7 @@ export function PasteEditor({
                       <div
                         aria-hidden="true"
                         style={{ minWidth: `${String(lineCount).length}ch` }}
-                        className="shrink-0 text-right text-muted-foreground tabular-nums select-none"
+                        className="shrink-0 text-end text-muted-foreground tabular-nums select-none"
                       >
                         {Array.from({ length: lineCount }, (_, index) => (
                           <div
@@ -1434,7 +1434,7 @@ export function PasteEditor({
                   open={languageOpen}
                   onOpenChange={setLanguageOpen}
                   aria-label={t("languageName", { name: language.name })}
-                  className="rounded-md -my-1.5 -ml-1.5 flex h-10 items-center gap-2 px-1.5 outline-none lg:my-0 lg:h-auto lg:py-0.5 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted"
+                  className="rounded-md -my-1.5 -ms-1.5 flex h-10 items-center gap-2 px-1.5 outline-none lg:my-0 lg:h-auto lg:py-0.5 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted"
                 >
                   <LanguageIcon language={language.id} />
                   <span className="font-medium text-foreground">{language.name}</span>
@@ -1460,7 +1460,7 @@ export function PasteEditor({
 
         {sharedEdit ? null : (
           <div className="mx-4 mt-7 flex flex-col gap-7 lg:hidden">
-            <div className={cn(groupedPanelClass, "pl-4")}>
+            <div className={cn(groupedPanelClass, "ps-4")}>
               <div className={groupedSettingRowClass}>
                 <span className="flex-1">{t("visibility")}</span>
                 <DropdownMenu>
@@ -1483,7 +1483,7 @@ export function PasteEditor({
                         >
                           {t("visibilityValue", { value: option.value })}
                           {option.value === visibility ? (
-                            <CheckIcon className="ml-auto text-foreground!" />
+                            <CheckIcon className="ms-auto text-foreground" />
                           ) : null}
                         </DropdownMenuItem>
                       ))}
@@ -1513,7 +1513,7 @@ export function PasteEditor({
                       >
                         {value === "keep" ? t("keep") : t("expiryLong", { value })}
                         {value === expiry ? (
-                          <CheckIcon className="ml-auto text-foreground!" />
+                          <CheckIcon className="ms-auto text-foreground" />
                         ) : null}
                       </DropdownMenuItem>
                     ))}
@@ -1542,7 +1542,7 @@ export function PasteEditor({
                             ? t("noCollection")
                             : collections.find((item) => item.slug === value)?.name}
                           {value === collection ? (
-                            <CheckIcon className="ml-auto text-foreground!" />
+                            <CheckIcon className="ms-auto text-foreground" />
                           ) : null}
                         </DropdownMenuItem>
                       ))}
@@ -1564,7 +1564,7 @@ export function PasteEditor({
                 />
               </div>
               {passwordOn ? (
-                <div className="flex flex-col gap-2 border-b border-border py-3 pr-4 last:border-b-0">
+                <div className="flex flex-col gap-2 border-b border-border py-3 pe-4 last:border-b-0">
                   <PasswordInput
                     value={password}
                     onChange={setPassword}
@@ -1575,12 +1575,12 @@ export function PasteEditor({
                 </div>
               ) : null}
             </div>
-            <div className={cn(groupedPanelClass, "pl-4")}>
+            <div className={cn(groupedPanelClass, "ps-4")}>
               <button
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setSettingsOpen(true)}
-                className={cn(groupedSettingRowClass, "w-full text-left active:opacity-60")}
+                className={cn(groupedSettingRowClass, "w-full text-start active:opacity-60")}
               >
                 <span className="flex-1">{t("moreOptions")}</span>
                 {burnAfterRead || encrypted ? (

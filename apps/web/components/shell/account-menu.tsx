@@ -129,7 +129,7 @@ export function AccountMenuItems({
           className="h-auto py-1.5"
         >
           {account}
-          <UserIcon className="ml-auto" />
+          <UserIcon className="ms-auto" />
         </DropdownMenuItem>
       ) : (
         <div className="flex min-w-0 px-3 pt-1.5 pb-2">{account}</div>
@@ -138,12 +138,12 @@ export function AccountMenuItems({
       <DropdownMenuItem render={<Link href="/settings" />}>
         <SettingsIcon />
         {t("settings")}
-        <ShortcutKeys id="settings" className="ml-auto bg-transparent text-muted-foreground" />
+        <ShortcutKeys id="settings" className="ms-auto bg-transparent text-muted-foreground" />
       </DropdownMenuItem>
       <DropdownMenuItem onClick={shortcuts.open} className="max-lg:hidden">
         <KeyboardIcon />
         {t("keyboard_shortcuts")}
-        <ShortcutKeys id="help" className="ml-auto bg-transparent text-muted-foreground" />
+        <ShortcutKeys id="help" className="ms-auto bg-transparent text-muted-foreground" />
       </DropdownMenuItem>
       <DropdownMenuItem onClick={tour.start}>
         <MapIcon />
@@ -161,7 +161,7 @@ export function AccountMenuItems({
         <DropdownMenuItem render={<Link href="/settings?tab=general" />}>
           <GlobeIcon />
           {t("language")}
-          <span className="ml-auto text-muted-foreground">{localeNames[locale as Locale]}</span>
+          <span className="ms-auto text-muted-foreground">{localeNames[locale as Locale]}</span>
           <ChevronRightIcon />
         </DropdownMenuItem>
       ) : (
@@ -219,7 +219,7 @@ function ExternalItem({
     <DropdownMenuItem render={<a href={href} target="_blank" rel="noreferrer" />}>
       {icon}
       {children}
-      {arrow ? <ArrowUpRightIcon className="ml-auto size-3.5!" /> : null}
+      {arrow ? <ArrowUpRightIcon className="ms-auto size-3.5" /> : null}
     </DropdownMenuItem>
   )
 }
@@ -238,7 +238,7 @@ function ThemeRow() {
   React.useEffect(() => setMounted(true), [])
 
   return (
-    <div className="flex h-9 items-center gap-2 pr-1 pl-3 text-sm">
+    <div className="flex h-9 items-center gap-2 pe-1 ps-3 text-sm">
       <MoonIcon className="size-4 shrink-0 text-muted-foreground" />
       <span id="account-theme-label">{t("theme")}</span>
       <SegmentedControl
@@ -246,7 +246,7 @@ function ThemeRow() {
         value={(mounted ? theme : "system") as "system" | "light" | "dark"}
         onValueChange={setTheme}
         options={[...themeOptions]}
-        className="ml-auto border border-border p-0.5"
+        className="ms-auto border border-border p-0.5"
         itemClassName="flex w-6.5 items-center justify-center py-1 [&_svg]:size-3.5"
       />
     </div>

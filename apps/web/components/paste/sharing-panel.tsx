@@ -84,7 +84,7 @@ function ShareLinkField({
   return (
     <div
       className={cn(
-        "rounded-lg flex h-9 items-center border border-border bg-sidebar pl-2.5",
+        "rounded-lg flex h-9 items-center border border-border bg-sidebar ps-2.5",
         className,
       )}
     >
@@ -93,7 +93,7 @@ function ShareLinkField({
         type="button"
         variant="inverted"
         size="sm"
-        className="mr-1 h-[26px] text-xs"
+        className="me-1 h-[26px] text-xs"
         {...props}
         disabled={expired}
         title={expired ? t("expiredSharingHelp") : undefined}
@@ -167,7 +167,7 @@ function useSharingControls(state: SharingState, list: boolean) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("visibility")}
-        className="-mr-2 flex h-10 items-center gap-1 rounded-lg px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="-me-2 flex h-10 items-center gap-1 rounded-lg px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       >
         <span className="text-muted-foreground">
           {visibilityOptions.find((option) => option.value === visibility)?.label}
@@ -187,9 +187,7 @@ function useSharingControls(state: SharingState, list: boolean) {
             }}
           >
             {option.label}
-            {option.value === visibility ? (
-              <CheckIcon className="ml-auto text-foreground!" />
-            ) : null}
+            {option.value === visibility ? <CheckIcon className="ms-auto text-foreground" /> : null}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -203,7 +201,7 @@ function useSharingControls(state: SharingState, list: boolean) {
         className={cn(
           "flex items-center gap-1.5 rounded-lg outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-ring/40",
           !list && "h-9 w-full justify-between border border-border px-2.5 hover:text-foreground",
-          list && "-mr-2 h-10 gap-1 px-2",
+          list && "-me-2 h-10 gap-1 px-2",
         )}
       >
         <span className={cn(list && "text-muted-foreground")}>
@@ -220,7 +218,7 @@ function useSharingControls(state: SharingState, list: boolean) {
           >
             {t(choice.label)}
             {choice.value === "never" && state.expiresAt === null ? (
-              <CheckIcon className="ml-auto text-foreground!" />
+              <CheckIcon className="ms-auto text-foreground" />
             ) : null}
           </DropdownMenuItem>
         ))}
@@ -244,7 +242,7 @@ function useSharingControls(state: SharingState, list: boolean) {
       </SettingRow>
       {settingPassword ? (
         <form
-          className={cn("flex gap-2", list && "border-b border-border py-3 pr-4")}
+          className={cn("flex gap-2", list && "border-b border-border py-3 pe-4")}
           onSubmit={(event) => {
             event.preventDefault()
             if (!password) return
@@ -275,7 +273,7 @@ function useSharingControls(state: SharingState, list: boolean) {
           onClick={() => setSettingPassword(true)}
           className={cn(
             "self-start text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground",
-            list ? "border-b border-border py-2.5 pr-4 text-left text-[13px]" : "-mt-1",
+            list ? "border-b border-border py-2.5 pe-4 text-start text-[13px]" : "-mt-1",
           )}
         >
           {t("changePassword")}
@@ -415,7 +413,7 @@ export function SharingPanel({
         <h2 id={id} className={groupedLabelClass}>
           {t("sharing")}
         </h2>
-        <div className={cn(groupedPanelClass, "pl-4")}>
+        <div className={cn(groupedPanelClass, "ps-4")}>
           <SettingRow label={t("visibility")} list>
             {controls.visibilityMenu}
           </SettingRow>
@@ -429,7 +427,7 @@ export function SharingPanel({
         </p>
         {controls.status}
       </section>
-      {children ? <div className={cn(groupedPanelClass, "pl-4")}>{children}</div> : null}
+      {children ? <div className={cn(groupedPanelClass, "ps-4")}>{children}</div> : null}
     </div>
   )
 }
@@ -470,7 +468,7 @@ export function SheetRow({
         onClick={() => setOpen(true)}
         className={cn(
           groupedSettingRowClass,
-          "w-full gap-2 text-left outline-none focus-visible:text-link active:opacity-60",
+          "w-full gap-2 text-start outline-none focus-visible:text-link active:opacity-60",
         )}
       >
         <span className="flex-1">{label}</span>

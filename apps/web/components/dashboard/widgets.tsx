@@ -164,7 +164,7 @@ function WidgetLoading({ id }: { id: WidgetId }) {
               <li key={width} className="flex h-12 items-center gap-3 px-4">
                 <Skeleton className="size-4 shrink-0" />
                 <Skeleton className="h-3.5" style={{ width: `${width}%` }} />
-                <Skeleton className="ml-auto h-3.5 w-12 shrink-0" />
+                <Skeleton className="ms-auto h-3.5 w-12 shrink-0" />
               </li>
             ))}
           </ul>

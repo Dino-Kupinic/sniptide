@@ -165,7 +165,7 @@ function UnreadBadge({ unread }: { unread: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute top-0.5 right-0.5 flex h-4 min-w-4 rounded-sm items-center justify-center bg-primary px-1 text-[10px] leading-none font-medium text-primary-foreground tabular-nums"
+      className="absolute top-0.5 end-0.5 flex h-4 min-w-4 rounded-sm items-center justify-center bg-primary px-1 text-[10px] leading-none font-medium text-primary-foreground tabular-nums"
     >
       {unread > 9 ? "9+" : unread}
     </span>
@@ -216,7 +216,7 @@ export function NotificationsMenu({ className }: { className?: string }) {
                     render={<Link href={item.href} />}
                     onClick={() => markOne(item.id)}
 
-                    className="h-auto items-start gap-2.5 rounded-none py-2.5 pr-10"
+                    className="h-auto items-start gap-2.5 rounded-none py-2.5 pe-10"
                   >
                     <Icon className="mt-0.5" />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -238,7 +238,7 @@ export function NotificationsMenu({ className }: { className?: string }) {
                     closeOnClick={false}
                     aria-label={t("remove_notification", { title: item.title })}
                     onClick={() => remove(item.id)}
-                    className="absolute top-2 right-2 size-6 justify-center rounded-md px-0 opacity-0 group-hover/notification:opacity-100 data-highlighted:opacity-100 [@media(hover:none)]:opacity-100 [&_svg]:size-3.5"
+                    className="absolute top-2 end-2 size-6 justify-center rounded-md px-0 opacity-0 group-hover/notification:opacity-100 data-highlighted:opacity-100 [@media(hover:none)]:opacity-100 [&_svg]:size-3.5"
                   >
                     <XIcon />
                   </DropdownMenuItem>
@@ -349,7 +349,7 @@ function Placeholder({ feed, retry }: { feed: Feed; retry: () => void }) {
         <button
           type="button"
           onClick={retry}
-          className="text-xs text-muted-foreground underline outline-none hover:text-foreground"
+          className="rounded-sm text-xs text-muted-foreground underline outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           {t("try_again")}
         </button>

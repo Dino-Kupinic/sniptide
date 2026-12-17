@@ -81,7 +81,7 @@ function useShiftRef() {
 export function SelectAllHead({ selection }: { selection: RowSelection }) {
   const t = useTranslations("Workspace")
   return (
-    <TableHead className="w-12 pr-0">
+    <TableHead className="w-12 pe-0">
       <Checkbox
         aria-label={t("select_all_on_page")}
         checked={selection.all}
@@ -105,7 +105,7 @@ export function SelectCell({
   const t = useTranslations("Workspace")
   const { shift, ...handlers } = useShiftRef()
   return (
-    <TableCell className="w-12 pr-0">
+    <TableCell className="w-12 pe-0">
       <Checkbox
         aria-label={t("select_named", { name })}
         checked={selection.has(rowKey)}
@@ -146,9 +146,9 @@ export function SelectionBar({
       <div
         role="toolbar"
         aria-label={t("selection_actions")}
-        className="pointer-events-auto flex items-center gap-1 rounded-lg border border-border bg-popover p-1.5 pl-4 text-popover-foreground shadow-(--float-shadow) animate-in fade-in slide-in-from-bottom-2 duration-150 motion-reduce:animate-none"
+        className="pointer-events-auto flex items-center gap-1 rounded-lg border border-border bg-popover p-1.5 ps-4 text-popover-foreground shadow-(--float-shadow) animate-in fade-in slide-in-from-bottom-2 duration-150 motion-reduce:animate-none"
       >
-        <span aria-live="polite" className="pr-2 text-[13px] font-medium tabular-nums">
+        <span aria-live="polite" className="pe-2 text-[13px] font-medium tabular-nums">
           {t("selected_count", { count })}
         </span>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />

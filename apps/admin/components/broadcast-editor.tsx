@@ -352,7 +352,7 @@ export function BroadcastEditor({
       </div>
 
       {sent ? (
-        <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm">
+        <p className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-pretty">
           {sent.recipients === null
             ? `Sent on ${sentDate}.`
             : `Sent on ${sentDate} to ${people(sent.recipients)}.`}

@@ -112,7 +112,7 @@ function MenuRow({ icon, title, hint, href, onClick }: MenuRowProps) {
       <span className="flex min-w-0 flex-col">
         <span className="flex items-center gap-1 font-medium text-foreground">
           {title}
-          {href && <ArrowUpRight aria-hidden className="size-3.5!" />}
+          {href && <ArrowUpRight aria-hidden className="size-3.5" />}
         </span>
         <span className="text-[0.8125rem] leading-[1.125rem] text-muted-foreground">{hint}</span>
       </span>

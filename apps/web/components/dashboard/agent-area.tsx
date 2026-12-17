@@ -157,7 +157,7 @@ function ConnectCard({
             variant="ghost"
             size="icon-sm"
             aria-label={tWorkspace("widget_remove_named", { name: tWorkspace("widget_agents") })}
-            className="-mt-1 -mr-1 shrink-0 max-lg:size-10"
+            className="-mt-1 -me-1 shrink-0 max-lg:size-10"
             onClick={onRemove}
           >
             <XIcon />
@@ -287,7 +287,7 @@ function AgentStatus({
         aria-expanded={adding}
         aria-controls="agents-connect"
         onClick={() => onAddingChange(!adding)}
-        className="flex min-h-12 items-center gap-3 border-t border-border px-4 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none lg:min-h-11"
+        className="flex min-h-12 items-center gap-3 border-t border-border px-4 text-start text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none lg:min-h-11"
       >
         <PlusIcon
           aria-hidden

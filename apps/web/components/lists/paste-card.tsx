@@ -49,7 +49,7 @@ export function PasteCard({
           </span>
         )}
         <ExpiredBadge expiresAt={row.expiresAt} />
-        <span className="-mr-1.5 ml-auto">
+        <span className="-me-1.5 ms-auto">
           <RowMenu row={row} origin={origin} shared={shared} />
         </span>
       </div>

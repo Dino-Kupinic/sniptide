@@ -108,7 +108,7 @@ export function CopyLinkButton({
       <Button
         type="button"
         size="lg"
-        className="rounded-r-none"
+        className="rounded-e-none"
         {...props}
         disabled={expired}
         title={expired ? t("expiredSharingHelp") : undefined}
@@ -125,7 +125,7 @@ export function CopyLinkButton({
               aria-label={t("openInNewTab")}
               className={buttonVariants({
                 size: "icon-lg",
-                className: "rounded-l-none border-l-primary-foreground/25",
+                className: "rounded-s-none border-s-primary-foreground/25",
               })}
             />
           }

@@ -53,7 +53,7 @@ export function AccessMenu({
         {(["view", "edit"] as const).map((access) => (
           <DropdownMenuItem key={access} disabled={preventChange} onClick={() => onChange(access)}>
             {t("accessLevel", { value: access })}
-            {access === value ? <CheckIcon className="ml-auto text-link" /> : null}
+            {access === value ? <CheckIcon className="ms-auto text-link" /> : null}
           </DropdownMenuItem>
         ))}
         {onRemove ? (

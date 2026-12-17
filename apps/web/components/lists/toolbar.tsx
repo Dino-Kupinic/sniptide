@@ -130,7 +130,7 @@ export function FilterMenu({
         />
         {label}
         {active ? (
-          <span className="absolute top-0.5 right-0.5 min-w-4 rounded-sm bg-primary px-1 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">
+          <span className="absolute top-0.5 end-0.5 min-w-4 rounded-sm bg-primary px-1 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">
             {selected.length}
           </span>
         ) : null}
@@ -480,7 +480,7 @@ export function ListHeader({
           </h1>
         </div>
         {mobileActions ? (
-          <div className="-mr-2 flex shrink-0 items-center gap-1 lg:hidden">{mobileActions}</div>
+          <div className="-me-2 flex shrink-0 items-center gap-1 lg:hidden">{mobileActions}</div>
         ) : null}
       </div>
       {description ? (

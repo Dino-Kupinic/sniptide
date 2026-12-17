@@ -150,7 +150,7 @@ function ProviderRow({
                         : t("pickADestination", { kind })}
                     </span>
                   )}
-                  <ChevronDownIcon className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+                  <ChevronDownIcon className="ms-auto size-3.5 shrink-0 text-muted-foreground" />
                 </ComboboxTrigger>
                 <ComboboxContent
                   aria-label={t("destination", { kind })}
@@ -209,7 +209,7 @@ function DestinationLabel({
           {destination.detail}
         </span>
       ) : null}
-      <span className="min-w-0 flex-1 truncate text-left">{destination.name}</span>
+      <span className="min-w-0 flex-1 truncate text-start">{destination.name}</span>
     </>
   )
 }

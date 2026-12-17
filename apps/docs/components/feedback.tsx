@@ -32,9 +32,9 @@ export function Feedback({ lang, path }: { lang: string; path: string }) {
 
   return (
     <div className="not-prose mt-12 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <fieldset className="m-0 inline-flex h-10 min-w-0 items-center gap-1 rounded-lg border bg-card py-0 pr-1 pl-4">
+      <fieldset className="m-0 inline-flex h-10 min-w-0 items-center gap-1 rounded-lg border bg-card py-0 pe-1 ps-4">
         <legend className="sr-only">{t.helpful}</legend>
-        <span aria-hidden className="mr-2 text-sm leading-5 font-medium text-foreground">
+        <span aria-hidden className="me-2 text-sm leading-5 font-medium text-foreground">
           {t.helpful}
         </span>
         {ratings.map((rating) => {

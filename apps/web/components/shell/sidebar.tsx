@@ -93,7 +93,7 @@ interface SidebarLayoutProps {
 }
 
 const rowClass =
-  "group/row relative flex h-8 shrink-0 rounded-md items-center gap-0.5 pr-1 pl-2 text-sm text-foreground/80 hover:bg-muted has-data-popup-open:bg-muted data-[active=true]:bg-muted data-[active=true]:font-medium data-[active=true]:text-foreground"
+  "group/row relative flex h-8 shrink-0 rounded-md items-center gap-0.5 pe-1 ps-2 text-sm text-foreground/80 hover:bg-muted has-data-popup-open:bg-muted data-[active=true]:bg-muted data-[active=true]:font-medium data-[active=true]:text-foreground"
 
 const revealClass =
   "opacity-0 [@media(hover:none)]:opacity-100 group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 group-has-data-popup-open/row:opacity-100"
@@ -127,23 +127,23 @@ export function Sidebar({
           type="button"
           onClick={openCommandMenu}
           data-tour="search"
-          className="flex h-8.5 shrink-0 items-center gap-2 rounded-lg border border-border bg-background pr-1.5 pl-2.5 text-[13px] text-muted-foreground outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="flex h-8.5 shrink-0 items-center gap-2 rounded-lg border border-border bg-background pe-1.5 ps-2.5 text-[13px] text-muted-foreground outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/40"
         >
           <SearchIcon className="size-3.5" />
           {t("search")}
-          <ShortcutKeys id="command-menu" className="ml-auto border border-border" />
+          <ShortcutKeys id="command-menu" className="ms-auto border border-border" />
         </button>
 
         <Button
           size="lg"
-          className="h-[34px] shrink-0 justify-start gap-2 pr-1.5 pl-3"
+          className="h-[34px] shrink-0 justify-start gap-2 pe-1.5 ps-3"
           render={<Link href="/new" />}
           nativeButton={false}
           data-tour="new-paste"
         >
           <PlusIcon />
           {t("new_paste")}
-          <ShortcutKeys id="new-paste" className="ml-auto border border-white/30" />
+          <ShortcutKeys id="new-paste" className="ms-auto border border-white/30" />
         </Button>
       </div>
 
@@ -177,7 +177,7 @@ export function Sidebar({
 
       <div className="-mx-2 shrink-0 border-t border-border px-2 pt-2">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted">
+          <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-start outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted">
             <UserAvatar person={{ id: viewer.id, image: viewer.image }} className="size-6" />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{viewer.name}</span>
             <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -457,7 +457,7 @@ function SidebarListsPlaceholder({
       {sectionOrder.map((id) =>
         id === "starred" && shape.starred === null ? null : (
           <section key={id} aria-busy="true" className="flex shrink-0 flex-col gap-0.5">
-            <div className="flex h-7 shrink-0 items-center gap-1 pr-1 pl-2 text-xs font-medium text-muted-foreground">
+            <div className="flex h-7 shrink-0 items-center gap-1 pe-1 ps-2 text-xs font-medium text-muted-foreground">
               {t(id)}
               <ChevronDownIcon
                 className={cn("size-3 shrink-0", closed.includes(id) && "-rotate-90")}
@@ -530,7 +530,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
           data-active={active}
           className={cn(
             rowClass,
-            "group gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted [&_svg]:size-4",
+            "group gap-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted [&_svg]:size-4",
           )}
         >
           <ChevronRightIcon className="transition-transform group-data-popup-open:rotate-90" />
@@ -544,7 +544,7 @@ function MoreMenu({ pathname }: { pathname: string }) {
             <UsersIcon />
             {t("shared_with_me")}
             {shared > 0 ? (
-              <span className="ml-auto text-xs text-muted-foreground tabular-nums">{shared}</span>
+              <span className="ms-auto text-xs text-muted-foreground tabular-nums">{shared}</span>
             ) : null}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setImporting(true)}>
@@ -607,13 +607,13 @@ function Section({
         isDragSource && "rounded-md relative z-20 bg-sidebar shadow-sm",
       )}
     >
-      <div className="group/row flex h-7 shrink-0 rounded-md items-center gap-0.5 pr-1 pl-2 text-muted-foreground hover:bg-muted hover:text-foreground has-data-popup-open:bg-muted">
+      <div className="group/row flex h-7 shrink-0 rounded-md items-center gap-0.5 pe-1 ps-2 text-muted-foreground hover:bg-muted hover:text-foreground has-data-popup-open:bg-muted">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={contentId}
           onClick={() => onToggle(id)}
-          className="flex min-w-0 flex-1 items-center gap-1 self-stretch text-left text-xs font-medium outline-none focus-visible:underline"
+          className="flex min-w-0 flex-1 items-center gap-1 self-stretch text-start text-xs font-medium outline-none focus-visible:underline"
         >
           {title}
           <ChevronDownIcon
@@ -676,7 +676,7 @@ function CollectionRow({
       data-active={isActivePath(pathname, href)}
       className={cn(
         rowClass,
-        "rounded-md gap-1.5 pl-1.5",
+        "rounded-md gap-1.5 ps-1.5",
         isDragSource && "z-20 bg-sidebar shadow-sm",
       )}
     >

@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@sniptide/ui/components/select"
+import { cn } from "@sniptide/ui/lib/utils"
 import { ChevronDownIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
@@ -66,7 +67,7 @@ function DiffSection({
         <span className="min-w-0 truncate font-medium">{name}</span>
         {status ? <span className="text-xs text-muted-foreground">{status}</span> : null}
         {file ? (
-          <span className="ml-auto flex shrink-0 gap-2 font-mono text-xs tabular-nums">
+          <span className="ms-auto flex shrink-0 gap-2 font-mono text-xs tabular-nums">
             <span
               className="text-green-700 dark:text-green-400"
               title={t("compareLinesAdded", { count: added })}
@@ -94,17 +95,24 @@ function DiffSection({
             return (
               <li
                 key={`${index}-${line.kind}`}
-                className={`flex gap-[18px] px-4 ${line.kind === "added" ? "bg-green-500/15" : line.kind === "removed" ? "bg-red-500/15" : ""}`}
+                className={cn(
+                  "flex gap-[18px] px-4",
+                  line.kind === "added"
+                    ? "bg-green-500/15"
+                    : line.kind === "removed"
+                      ? "bg-red-500/15"
+                      : undefined,
+                )}
               >
                 <span
                   aria-hidden="true"
-                  className="w-8 shrink-0 select-none text-right text-muted-foreground tabular-nums"
+                  className="w-8 shrink-0 select-none text-end text-muted-foreground tabular-nums"
                 >
                   {line.oldNumber}
                 </span>
                 <span
                   aria-hidden="true"
-                  className="w-8 shrink-0 select-none text-right text-muted-foreground tabular-nums"
+                  className="w-8 shrink-0 select-none text-end text-muted-foreground tabular-nums"
                 >
                   {line.newNumber}
                 </span>

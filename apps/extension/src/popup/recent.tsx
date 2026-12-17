@@ -79,7 +79,7 @@ export function Recent() {
                 aria-label={messages.copyLinkTo(paste.title)}
                 title={messages.copyLink}
                 onClick={() => void copy(paste)}
-                className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               >
                 <span className="block truncate text-sm leading-5">{paste.title}</span>
                 <span className="block truncate text-xs leading-4 text-muted-foreground">
@@ -93,7 +93,7 @@ export function Recent() {
               <IconButton
                 label={messages.openInNewTab(paste.title)}
                 onClick={() => openTab(paste.url)}
-                className="mr-1 text-muted-foreground"
+                className="me-1 text-muted-foreground"
               >
                 <ExternalLinkIcon />
               </IconButton>

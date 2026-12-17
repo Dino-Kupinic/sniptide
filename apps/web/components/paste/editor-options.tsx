@@ -152,7 +152,7 @@ export function SlugInput({
       >
         <span
           title={`${host}/@${handle}/`}
-          className="flex h-full min-w-0 max-w-[50%] items-center border-r border-input bg-sidebar pr-2 pl-2.5 font-mono text-xs text-muted-foreground"
+          className="flex h-full min-w-0 max-w-[50%] items-center border-e border-input bg-sidebar pe-2 ps-2.5 font-mono text-xs text-muted-foreground"
         >
           <span className="truncate">@{handle}/</span>
         </span>
@@ -175,14 +175,14 @@ export function SlugInput({
         {status === "ok" ? (
           <CheckIcon
             aria-label={t("available")}
-            className="mr-2.5 size-[15px] shrink-0 text-link"
+            className="me-2.5 size-[15px] shrink-0 text-link"
             strokeWidth={2.5}
           />
         ) : null}
         {status === "taken" ? (
           <XIcon
             aria-label={t("taken")}
-            className="mr-2.5 size-[15px] shrink-0 text-destructive"
+            className="me-2.5 size-[15px] shrink-0 text-destructive"
             strokeWidth={2.5}
           />
         ) : null}
@@ -354,13 +354,13 @@ export function PasswordInput({
         onBlur={onCommit}
         onKeyDown={commitOnEnter(onCommit)}
         placeholder={placeholder}
-        className={cn("h-[34px] pr-9 text-base lg:text-sm", large && "h-10")}
+        className={cn("h-[34px] pe-9 text-base lg:text-sm", large && "h-10")}
       />
       <button
         type="button"
         aria-label={visible ? t("hidePassword") : t("showPassword")}
         onClick={() => setVisible((current) => !current)}
-        className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="absolute top-1/2 end-2.5 -translate-y-1/2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
       >
         {visible ? <EyeOffIcon className="size-[15px]" /> : <EyeIcon className="size-[15px]" />}
       </button>

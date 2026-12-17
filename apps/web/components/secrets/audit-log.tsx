@@ -134,7 +134,7 @@ export function AuditLog({ entries, showGroup }: { entries: AuditEntry[]; showGr
           </span>
           <time
             dateTime={new Date(entry.createdAt).toISOString()}
-            className="text-right whitespace-nowrap text-muted-foreground tabular-nums"
+            className="text-end whitespace-nowrap text-muted-foreground tabular-nums"
           >
             {format.dateTime(new Date(entry.createdAt), {
               month: "short",

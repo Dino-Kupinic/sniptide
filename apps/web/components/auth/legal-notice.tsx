@@ -15,7 +15,7 @@ export async function LegalNotice({ action }: { action: "signUp" | "continue" })
       return (
         <a href={href} target="_blank" rel="noopener noreferrer" className={inlineLinkClass}>
           {children}
-          <ArrowUpRightIcon aria-hidden="true" className="ml-0.5 inline size-3 align-[-1px]" />
+          <ArrowUpRightIcon aria-hidden="true" className="ms-0.5 inline size-3 align-[-1px]" />
         </a>
       )
     }

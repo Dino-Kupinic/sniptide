@@ -45,10 +45,10 @@ export function GroupedList({
 }
 
 export const groupedRowClass =
-  "group/row flex min-h-[50px] w-full items-center gap-3 pl-4 text-left text-[17px] leading-[22px] outline-none hover:bg-muted focus-visible:bg-muted active:bg-muted"
+  "group/row flex min-h-[50px] w-full items-center gap-3 ps-4 text-start text-[17px] leading-[22px] outline-none hover:bg-muted focus-visible:bg-muted active:bg-muted"
 
 export const groupedRowBodyClass =
-  "flex min-h-[50px] min-w-0 flex-1 items-center gap-2 self-stretch pr-4 group-not-last/item:border-b group-not-last/item:border-border"
+  "flex min-h-[50px] min-w-0 flex-1 items-center gap-2 self-stretch pe-4 group-not-last/item:border-b group-not-last/item:border-border"
 
 export function GroupedRowBody({
   label,
@@ -76,7 +76,7 @@ export function GroupedChevron() {
   return (
     <ChevronRightIcon
       aria-hidden
-      className="-mr-1 size-5 shrink-0 text-muted-foreground/60"
+      className="-me-1 size-5 shrink-0 text-muted-foreground/60"
       strokeWidth={2}
     />
   )

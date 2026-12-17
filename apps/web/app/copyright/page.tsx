@@ -79,7 +79,7 @@ export default async function Page() {
             {t("noticeHeading")}
           </h2>
           <p className="text-sm leading-5">{t("noticeIntro")}</p>
-          <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-5">
+          <ol className="flex list-decimal flex-col gap-1.5 ps-5 text-sm leading-5">
             {notice.map((item) => (
               <li key={item}>{t(`notice${item}`)}</li>
             ))}

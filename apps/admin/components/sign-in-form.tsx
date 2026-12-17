@@ -17,7 +17,7 @@ export function SignInForm() {
       className="rounded-lg flex w-full max-w-sm flex-col gap-5 border border-border bg-background p-6 shadow-[var(--dialog-shadow)]"
     >
       <Logo className="h-6 w-auto self-start" />
-      <h1 className="font-heading text-xl leading-7 font-bold tracking-[-0.02em]">
+      <h1 className="font-heading text-xl leading-7 font-bold tracking-[-0.02em] text-balance">
         Sign in to send product updates
       </h1>
       <div className="flex flex-col gap-2">

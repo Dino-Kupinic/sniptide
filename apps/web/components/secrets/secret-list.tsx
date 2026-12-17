@@ -132,11 +132,11 @@ export function SecretList({
                 <h2 className="px-4 text-[13px] leading-4 text-muted-foreground lg:px-0 lg:text-sm lg:leading-5 lg:font-medium lg:text-foreground">
                   {title}
                 </h2>
-                <ul className="overflow-hidden rounded-lg bg-card max-lg:pl-4 lg:divide-y lg:divide-border lg:border lg:border-border lg:bg-transparent">
+                <ul className="overflow-hidden rounded-lg bg-card max-lg:ps-4 lg:divide-y lg:divide-border lg:border lg:border-border lg:bg-transparent">
                   {items.map((group) => (
                     <li
                       key={group.id}
-                      className="relative flex min-h-[50px] items-center gap-x-3 gap-y-1 pr-4 not-last:border-b not-last:border-border lg:grid lg:min-h-12 lg:grid-cols-[minmax(0,1fr)_auto_8rem_8rem] lg:border-b-0 lg:px-4 lg:py-3 lg:hover:bg-muted/50"
+                      className="relative flex min-h-[50px] items-center gap-x-3 gap-y-1 pe-4 not-last:border-b not-last:border-border lg:grid lg:min-h-12 lg:grid-cols-[minmax(0,1fr)_auto_8rem_8rem] lg:border-b-0 lg:px-4 lg:py-3 lg:hover:bg-muted/50"
                     >
                       <span className="flex min-w-0 flex-1 items-baseline gap-2">
                         <Link
@@ -159,10 +159,10 @@ export function SecretList({
                       >
                         {group.environment ? t(group.environment) : t("no_environment")}
                       </Badge>
-                      <span className="shrink-0 text-[15px] text-muted-foreground tabular-nums lg:text-right lg:text-[13px]">
+                      <span className="shrink-0 text-[15px] text-muted-foreground tabular-nums lg:text-end lg:text-[13px]">
                         {t("variable_count", { count: group.count })}
                       </span>
-                      <span className="hidden text-right text-[13px] text-muted-foreground lg:block">
+                      <span className="hidden text-end text-[13px] text-muted-foreground lg:block">
                         {group.updated}
                       </span>
                       <span className="lg:hidden">

@@ -25,7 +25,7 @@ export function UsageMeters({ metrics }: { metrics: UsageMetric[] }) {
           >
             <div className="flex items-baseline justify-between gap-4 text-sm">
               <span className="font-medium">{metric.label}</span>
-              <span className="text-right text-muted-foreground tabular-nums">
+              <span className="text-end text-muted-foreground tabular-nums">
                 {metric.limit === null
                   ? metric.format(metric.used)
                   : t("usageOfLimit", {

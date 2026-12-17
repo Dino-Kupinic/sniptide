@@ -19,11 +19,11 @@ export function MobileRow({
   detail: React.ReactNode
 }) {
   return (
-    <li className="group/item relative flex min-h-[68px] items-center gap-3.5 pl-4 active:bg-muted">
+    <li className="group/item relative flex min-h-[68px] items-center gap-3.5 ps-4 active:bg-muted">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
         <LanguageIcon language={language} className="size-5" />
       </span>
-      <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-border pr-4 group-last/item:border-b-0">
+      <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-border pe-4 group-last/item:border-b-0">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-3">
           <span className="flex min-w-0 items-center gap-2">
             <Link

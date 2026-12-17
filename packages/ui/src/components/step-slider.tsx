@@ -49,7 +49,7 @@ function StepSlider<Value extends string>({
       </span>
       <Slider.Control className="flex touch-none items-center select-none data-disabled:opacity-50">
         <Slider.Track className="relative h-6 w-full rounded-md bg-muted">
-          <Slider.Indicator className="rounded-l-md bg-primary transition-[width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] in-data-dragging:transition-none motion-reduce:transition-none" />
+          <Slider.Indicator className="rounded-s-md bg-primary transition-[width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] in-data-dragging:transition-none motion-reduce:transition-none" />
           {options.map((option, stop) => (
             <span
               key={option.value}

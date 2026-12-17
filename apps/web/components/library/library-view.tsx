@@ -101,7 +101,7 @@ export function LibraryView({
             <Button
               variant="link"
               size="sm"
-              className="-mr-3 h-6 text-[13px] font-normal"
+              className="-me-3 h-6 text-[13px] font-normal"
               onClick={() => setCreating(true)}
             >
               {t("new")}
@@ -113,7 +113,7 @@ export function LibraryView({
               <li
                 key={index}
                 aria-hidden
-                className="group/item flex min-h-[50px] items-center gap-3 pl-4"
+                className="group/item flex min-h-[50px] items-center gap-3 ps-4"
               >
                 <Skeleton className="size-4" />
                 <span className={groupedRowBodyClass}>
@@ -172,7 +172,7 @@ export function LibraryView({
                 {viewer.email}
               </span>
             </span>
-            <Button variant="ghost" size="lg" className="-mr-2 shrink-0" onClick={signOut}>
+            <Button variant="ghost" size="lg" className="-me-2 shrink-0" onClick={signOut}>
               {t("log_out")}
             </Button>
           </li>

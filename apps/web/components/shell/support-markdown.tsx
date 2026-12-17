@@ -40,7 +40,7 @@ export function SupportMarkdown({ text }: { text: string }) {
     const lines = block.split("\n")
     if (lines.every((line) => /^\s*([-*]|\d+\.)\s+/.test(line))) {
       return (
-        <ul key={key} className="list-disc space-y-1 pl-5">
+        <ul key={key} className="list-disc space-y-1 ps-5">
           {lines.map((line, lineIndex) => (
             <li key={lineIndex}>
               {inline(line.replace(/^\s*([-*]|\d+\.)\s+/, ""), `${key}-${lineIndex}`)}

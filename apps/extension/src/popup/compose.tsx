@@ -245,7 +245,7 @@ export function Compose({ settings }: { settings: Settings }) {
                 <button
                   type="button"
                   onClick={() => fill(block)}
-                  className="flex h-8 w-full items-center gap-3 rounded-md px-2 text-left outline-none hover:bg-muted focus-visible:bg-muted"
+                  className="flex h-8 w-full items-center gap-3 rounded-md px-2 text-start outline-none hover:bg-muted focus-visible:bg-muted"
                 >
                   <span className="min-w-0 flex-1 truncate font-mono text-[13px]">
                     {block.firstLine}

@@ -163,7 +163,7 @@ function Chart({
           {ticks.map((tick, index) => (
             <span
               key={tick}
-              className="absolute right-0 -translate-y-1/2 font-mono text-[11px] leading-[14px] text-muted-foreground"
+              className="absolute end-0 -translate-y-1/2 font-mono text-[11px] leading-[14px] text-muted-foreground"
               style={{ top: 6 + PLOT - (index * PLOT) / (ticks.length - 1) }}
             >
               {formatTick(tick, locale)}
