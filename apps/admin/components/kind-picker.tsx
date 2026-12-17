@@ -20,7 +20,7 @@ function Option({ kind }: { kind: EmailKind }) {
       value={kind}
       disabled={pending}
       aria-busy={pending || undefined}
-      className="flex w-full items-center gap-4 px-4 py-4 text-left outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-50"
+      className="flex w-full items-center gap-4 px-4 py-4 text-start outline-none hover:bg-muted focus-visible:bg-muted disabled:opacity-50"
     >
       <Icon aria-hidden className="size-5 shrink-0 text-link" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">

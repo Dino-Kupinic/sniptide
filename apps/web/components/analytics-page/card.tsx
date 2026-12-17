@@ -22,7 +22,7 @@ export function Card({
         className,
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border py-3 pr-3 pl-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border py-3 pe-3 ps-4">
         <h2 id={id} className="text-sm font-semibold">
           {title}
         </h2>

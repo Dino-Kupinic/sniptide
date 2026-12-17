@@ -262,7 +262,7 @@ export function ImportGistSheet({
               <Button
                 type="button"
                 variant="ghost"
-                className="mr-auto px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+                className="me-auto px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
               />
             }
           >
@@ -376,7 +376,7 @@ function OwnGists({ onPick }: { onPick: (id: string) => void }) {
               <button
                 type="button"
                 onClick={() => onPick(gist.id)}
-                className="flex min-h-11 w-full flex-col gap-0.5 px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:bg-muted"
+                className="flex min-h-11 w-full flex-col gap-0.5 px-3 py-2.5 text-start outline-none hover:bg-muted/40 focus-visible:bg-muted"
               >
                 <span className="w-full truncate text-[13px] leading-[18px] font-medium">
                   {gist.title}
@@ -519,9 +519,10 @@ function FilesStep({
               <li key={file.name} className="border-b last:border-b-0">
                 <label
                   htmlFor={`gist-file-${index}`}
-                  className={`flex min-h-11 items-center gap-3 px-3 py-2.5 ${
-                    file.skipped ? "bg-muted/40" : "cursor-pointer hover:bg-muted/40"
-                  }`}
+                  className={cn(
+                    "flex min-h-11 items-center gap-3 px-3 py-2.5",
+                    file.skipped ? "bg-muted/40" : "cursor-pointer hover:bg-muted/40",
+                  )}
                 >
                   <Checkbox
                     id={`gist-file-${index}`}
@@ -532,9 +533,10 @@ function FilesStep({
                   />
                   <span className="flex min-w-0 grow flex-col gap-0.5">
                     <span
-                      className={`truncate font-mono text-[13px] leading-[18px] ${
-                        file.skipped ? "text-muted-foreground/70" : ""
-                      }`}
+                      className={cn(
+                        "truncate font-mono text-[13px] leading-[18px]",
+                        file.skipped && "text-muted-foreground/70",
+                      )}
                     >
                       {file.name}
                     </span>
@@ -544,7 +546,7 @@ function FilesStep({
                       </span>
                     ) : null}
                   </span>
-                  <span className="w-14 shrink-0 text-right text-xs leading-4 text-muted-foreground">
+                  <span className="w-14 shrink-0 text-end text-xs leading-4 text-muted-foreground">
                     {formatBytes(file.size, locale)}
                   </span>
                 </label>
@@ -553,7 +555,10 @@ function FilesStep({
           })}
         </ul>
         <p
-          className={`text-xs leading-4 ${overLimit ? "text-destructive" : "text-muted-foreground"}`}
+          className={cn(
+            "text-xs leading-4",
+            overLimit ? "text-destructive" : "text-muted-foreground",
+          )}
           aria-live="polite"
         >
           {t("bytes_of_limit", { size: formatBytes(chosenBytes, locale), limit: gist.limitLabel })}
@@ -561,7 +566,7 @@ function FilesStep({
       </div>
 
       <FormError variant="inline" message={error} className="text-xs leading-4" />
-      <p className="text-xs text-muted-foreground" aria-live="polite">
+      <p className="text-xs text-pretty text-muted-foreground" aria-live="polite">
         {t("visibility")} · {t(visibility)}. {t("expires_after")} ·{" "}
         {expiryLabels[gist.defaults.expiry]}.
       </p>

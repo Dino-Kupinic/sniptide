@@ -59,7 +59,7 @@ export function AuthScreen({
                 <p
                   className={cn(
                     "text-[15px] leading-5 text-muted-foreground lg:text-sm",
-                    centered && "text-center lg:text-left",
+                    centered && "text-center lg:text-start",
                   )}
                 >
                   {subtitle}
@@ -76,11 +76,11 @@ export function AuthScreen({
 
         <footer className="flex items-center justify-between gap-4 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:p-0">
           <div className="min-w-0">{legal}</div>
-          <LanguageMenu className="ml-auto shrink-0" />
+          <LanguageMenu className="ms-auto shrink-0" />
         </footer>
       </div>
 
-      <aside className="dark relative hidden w-2/5 items-center justify-center overflow-hidden border-l border-border bg-sidebar text-foreground lg:flex">
+      <aside className="dark relative hidden w-2/5 items-center justify-center overflow-hidden border-s border-border bg-sidebar text-foreground lg:flex">
         <LifeField />
         <div className="rounded-lg relative mx-8 flex w-full max-w-[400px] flex-col gap-[18px] border border-border bg-background p-7">
           <p className="font-heading text-3xl leading-[34px] font-bold tracking-[-0.02em]">

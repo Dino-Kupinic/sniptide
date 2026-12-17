@@ -20,10 +20,10 @@ export function SkeletonTableRows({
 }) {
   return Array.from({ length: rows }, (_, row) => (
     <TableRow key={row} aria-hidden="true" className={cn("hover:bg-transparent", rowClassName)}>
-      <TableCell className="w-12 pr-0">
+      <TableCell className="w-12 pe-0">
         <Skeleton className="size-4 rounded-sm" />
       </TableCell>
-      <TableCell className="pl-0">
+      <TableCell className="ps-0">
         <div className="flex min-w-0 items-center gap-3">
           {icon ? <Skeleton className="size-4 shrink-0" /> : null}
           <Skeleton className={cn("h-3.5 max-w-full", titleWidths[row % titleWidths.length])} />
@@ -44,9 +44,9 @@ export function SkeletonMobileRows({ rows }: { rows: number }) {
   return (
     <ul aria-hidden="true" className="-mx-4 flex flex-col lg:hidden">
       {Array.from({ length: rows }, (_, row) => (
-        <li key={row} className="group/item flex min-h-[68px] items-center gap-3.5 pl-4">
+        <li key={row} className="group/item flex min-h-[68px] items-center gap-3.5 ps-4">
           <Skeleton className="size-9 shrink-0 rounded-lg" />
-          <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-border pr-4 group-last/item:border-b-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch border-b border-border pe-4 group-last/item:border-b-0">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-3">
               <span className="flex h-[22px] items-center">
                 <Skeleton className={cn("h-4 max-w-full", titleWidths[row % titleWidths.length])} />

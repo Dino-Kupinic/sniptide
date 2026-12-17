@@ -80,14 +80,14 @@ export function UnlockForm({ slug, ownerHref }: { slug: string; ownerHref?: stri
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
               onChange={() => setError(null)}
-              className="pr-10 text-base lg:text-sm"
+              className="pe-10 text-base lg:text-sm"
             />
             <button
               type="button"
               aria-label={visible ? t("hidePassword") : t("showPassword")}
               aria-pressed={visible}
               onClick={() => setVisible((current) => !current)}
-              className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="absolute top-1/2 end-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40"
             >
               {visible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </button>

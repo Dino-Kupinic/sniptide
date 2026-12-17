@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "@sniptide/ui/lib/utils"
 import { ChevronLeftIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -91,7 +92,10 @@ export function MobileBackLink({ fallback, className }: { fallback: Crumb; class
   return (
     <Link
       href={crumb.href}
-      className={`flex h-10 min-w-0 items-center gap-0.5 rounded-lg pr-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${className ?? ""}`}
+      className={cn(
+        "flex h-10 min-w-0 items-center gap-0.5 rounded-lg pe-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        className,
+      )}
     >
       <ChevronLeftIcon aria-hidden className="size-6 shrink-0" strokeWidth={2} />
       <span className="truncate">{crumb.label}</span>

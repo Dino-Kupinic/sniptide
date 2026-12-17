@@ -284,7 +284,7 @@ export function SharedList({
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <SelectAllHead selection={selection} />
-                  <TableSortHead {...headProps("title")} className="pl-0">
+                  <TableSortHead {...headProps("title")} className="ps-0">
                     {t("paste")}
                   </TableSortHead>
                   <TableSortHead {...headProps("language")} className="w-[140px]">
@@ -319,7 +319,7 @@ export function SharedList({
                     className="relative"
                   >
                     <SelectCell selection={selection} rowKey={row.slug} name={row.title} />
-                    <TableCell className="truncate pl-0">
+                    <TableCell className="truncate ps-0">
                       <span className="flex items-center gap-2">
                         <Link
                           href={`/pastes/${row.slug}`}

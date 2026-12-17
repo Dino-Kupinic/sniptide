@@ -143,7 +143,7 @@ export function SignUpForm({
                 (availability === "taken" || availability === "invalid") && "border-destructive",
               )}
             >
-              <span className="flex h-full items-center border-r border-input bg-sidebar pr-2 pl-3 font-mono text-xs text-muted-foreground">
+              <span className="flex h-full items-center border-e border-input bg-sidebar pe-2 ps-3 font-mono text-xs text-muted-foreground">
                 <span className="max-lg:hidden">{host}/</span>@
               </span>
               <input

@@ -289,7 +289,7 @@ export function WelcomeWizard({
 
       <aside
         aria-hidden
-        className="dark relative hidden w-2/5 overflow-hidden border-l border-border bg-sidebar lg:block"
+        className="dark relative hidden w-2/5 overflow-hidden border-s border-border bg-sidebar lg:block"
       >
         <LifeField />
       </aside>
@@ -452,7 +452,7 @@ function StepActions({
           {backLabel}
         </Button>
       ) : null}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         {onSkip ? (
           <Button
             type="button"

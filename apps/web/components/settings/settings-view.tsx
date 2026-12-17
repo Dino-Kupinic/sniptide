@@ -165,7 +165,7 @@ function SettingsFrame({
       </div>
 
       {opened ? (
-        <div className="-ml-2 flex items-center gap-1 lg:hidden">
+        <div className="-ms-2 flex items-center gap-1 lg:hidden">
           <Button
             variant="ghost"
             size="icon-lg"
@@ -234,7 +234,7 @@ function SignOutRow() {
       <li>
         <button
           type="button"
-          className={cn(groupedRowClass, "justify-center pl-0 text-link")}
+          className={cn(groupedRowClass, "justify-center ps-0 text-link")}
           onClick={async () => {
             await signOutAccount()
             router.replace("/sign-in")

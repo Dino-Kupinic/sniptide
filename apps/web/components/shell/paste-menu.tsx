@@ -162,7 +162,7 @@ export function PasteMenu({
                         className="size-3"
                       />
                       <span className="truncate">{collection.name}</span>
-                      {filed ? <CheckIcon className="ml-auto text-primary!" /> : null}
+                      {filed ? <CheckIcon className="ms-auto text-primary" /> : null}
                     </DropdownMenuItem>
                   )
                 })}
@@ -196,7 +196,7 @@ export function PasteMenu({
                   })
                 }
               >
-                <Trash2Icon className="text-destructive!" />
+                <Trash2Icon className="text-destructive" />
                 {t("delete")}
               </DropdownMenuItem>
             </>

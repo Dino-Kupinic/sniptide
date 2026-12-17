@@ -66,7 +66,7 @@ export function Overview({
             Newest accounts
           </h2>
           {recent.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No one has signed up yet.</p>
+            <p className="text-sm text-pretty text-muted-foreground">No one has signed up yet.</p>
           ) : (
             <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
               {recent.map((person) => (

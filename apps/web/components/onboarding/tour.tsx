@@ -175,7 +175,7 @@ export function TourProvider({
               <span className="text-[13px] leading-[18px] text-muted-foreground tabular-nums">
                 {t("progress", { current: view.number, total: view.total })}
               </span>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="ms-auto flex items-center gap-2">
                 {last ? null : (
                   <Button
                     variant="ghost"

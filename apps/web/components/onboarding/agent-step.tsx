@@ -143,7 +143,7 @@ export function AgentStep({
         <Button
           variant={connected ? "default" : "ghost"}
           size="lg"
-          className={cn("ml-auto", connected ? "max-lg:h-[38px]" : "max-lg:h-10")}
+          className={cn("ms-auto", connected ? "max-lg:h-[38px]" : "max-lg:h-10")}
           onClick={() => onFinish(connected)}
         >
           {connected ? t("finish") : t("skipForNow")}
@@ -252,7 +252,7 @@ function Step({
 
 function SetupCode({ code, onCopy }: { code: string; onCopy: () => void }) {
   return (
-    <div className="rounded-lg flex min-w-0 flex-col gap-3 border border-border bg-muted p-3 sm:flex-row sm:items-center sm:py-2 sm:pr-2">
+    <div className="rounded-lg flex min-w-0 flex-col gap-3 border border-border bg-muted p-3 sm:flex-row sm:items-center sm:py-2 sm:pe-2">
       <code className="min-w-0 flex-1 font-mono text-[13px] leading-5 [overflow-wrap:anywhere]">
         {code}
       </code>

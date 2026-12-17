@@ -40,7 +40,7 @@ function peakOf(rows: { views: number }[]) {
 
 const rowClass = "flex shrink-0 flex-col gap-[7px] py-2"
 const countClass = "font-mono text-[13px] leading-[18px] tabular-nums"
-const percentClass = "w-8 shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums"
+const percentClass = "w-8 shrink-0 text-end font-mono text-xs text-muted-foreground tabular-nums"
 
 function ScrollList({ children }: { children: React.ReactNode }) {
   return (
@@ -110,7 +110,7 @@ export function TopPastes({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 pl-6 text-[13px] leading-[18px] text-muted-foreground">
+                <div className="flex items-center gap-3 ps-6 text-[13px] leading-[18px] text-muted-foreground">
                   <span>
                     {t("views")}{" "}
                     <span className="font-mono text-foreground tabular-nums">
@@ -123,7 +123,7 @@ export function TopPastes({
                       {formatNumber(row.unique, locale)}
                     </span>
                   </span>
-                  <span className="ml-auto flex items-center gap-2">
+                  <span className="ms-auto flex items-center gap-2">
                     <Meter value={share(row.views, total) / peak} className="w-12" />
                     <span className="font-mono text-xs text-foreground/80 tabular-nums">
                       {percent.format(share(row.views, total))}
@@ -137,13 +137,13 @@ export function TopPastes({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="h-9 px-4 text-xs font-medium">{t("paste")}</TableHead>
-                <TableHead className="h-9 w-20 px-0 text-right text-xs font-medium">
+                <TableHead className="h-9 w-20 px-0 text-end text-xs font-medium">
                   {t("views")}
                 </TableHead>
-                <TableHead className="hidden h-9 w-20 px-0 text-right text-xs font-medium md:table-cell">
+                <TableHead className="hidden h-9 w-20 px-0 text-end text-xs font-medium md:table-cell">
                   {t("unique")}
                 </TableHead>
-                <TableHead className="h-9 w-24 pr-4 pl-4 text-xs font-medium sm:w-[150px] sm:pl-7">
+                <TableHead className="h-9 w-24 pr-4 pl-4 text-xs font-medium sm:w-[150px] sm:ps-7">
                   {t("share")}
                 </TableHead>
               </TableRow>
@@ -172,18 +172,18 @@ export function TopPastes({
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className={cn(countClass, "px-0 text-right")}>
+                    <TableCell className={cn(countClass, "px-0 text-end")}>
                       {formatNumber(row.views, locale)}
                     </TableCell>
                     <TableCell
                       className={cn(
                         countClass,
-                        "hidden px-0 text-right text-foreground/80 md:table-cell",
+                        "hidden px-0 text-end text-foreground/80 md:table-cell",
                       )}
                     >
                       {formatNumber(row.unique, locale)}
                     </TableCell>
-                    <TableCell className={"pr-4 pl-4 sm:pl-7"}>
+                    <TableCell className={"pr-4 pl-4 sm:ps-7"}>
                       <div className="flex items-center gap-2">
                         <Meter value={rowShare / peak} className="hidden w-14 sm:flex" />
                         <span className="font-mono text-xs text-foreground/80 tabular-nums">

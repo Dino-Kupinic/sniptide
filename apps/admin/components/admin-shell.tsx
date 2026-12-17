@@ -33,11 +33,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh">
+      <aside className="hidden w-56 shrink-0 flex-col border-e border-border bg-sidebar lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div className="flex h-16 items-center px-5">
           <Home />
         </div>

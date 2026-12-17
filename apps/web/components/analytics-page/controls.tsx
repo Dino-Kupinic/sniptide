@@ -69,7 +69,7 @@ export function AnalyticsControls({
       {pending && (
         <span
           role="status"
-          className="loading-feedback absolute -top-5 right-0 flex items-center gap-1 text-xs text-muted-foreground"
+          className="loading-feedback absolute -top-5 end-0 flex items-center gap-1 text-xs text-muted-foreground"
         >
           <Spinner className="size-3" />
           <span className="sr-only">{t("loading")}</span>
@@ -88,7 +88,7 @@ export function AnalyticsControls({
         >
           <SelectTrigger
             aria-label={t("pastes")}
-            className="h-10 min-w-0 flex-1 gap-1.5 pr-2.5 pl-3 font-medium lg:h-9 lg:max-w-48 lg:flex-none [&>span]:truncate"
+            className="h-10 min-w-0 flex-1 gap-1.5 pe-2.5 ps-3 font-medium lg:h-9 lg:max-w-48 lg:flex-none [&>span]:truncate"
           >
             <SelectValue />
           </SelectTrigger>

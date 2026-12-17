@@ -63,7 +63,7 @@ export default async function Layout({ children, params }: LayoutProps<"/[lang]"
         fontHeading.variable,
       )}
     >
-      <body className="flex min-h-screen flex-col">
+      <body className="flex min-h-dvh flex-col">
         <RootProvider i18n={i18nUI.provider(lang)}>
           <AppUrlProvider value={appUrl()}>{children}</AppUrlProvider>
         </RootProvider>

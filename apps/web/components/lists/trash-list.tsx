@@ -278,7 +278,7 @@ export function TrashList({
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <SelectAllHead selection={selection} />
-                  <TableSortHead {...headProps("title")} className="pl-0">
+                  <TableSortHead {...headProps("title")} className="ps-0">
                     {t("paste")}
                   </TableSortHead>
                   <TableSortHead {...headProps("language")} className="w-[140px]">
@@ -302,7 +302,7 @@ export function TrashList({
                 {rows.map((row) => (
                   <TableRow key={row.slug} data-selected={selection.has(row.slug)}>
                     <SelectCell selection={selection} rowKey={row.slug} name={row.title} />
-                    <TableCell className="truncate pl-0">
+                    <TableCell className="truncate ps-0">
                       <span className="block truncate text-sm text-foreground/70">{row.title}</span>
                       <span className="block truncate font-mono text-xs text-muted-foreground/80 line-through">
                         {host}/{row.slug}

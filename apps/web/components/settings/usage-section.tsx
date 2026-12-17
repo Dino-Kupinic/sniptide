@@ -123,17 +123,15 @@ export async function UsageSection({ ownerId }: { ownerId: string }) {
               <table className="mt-3 w-full">
                 <thead>
                   <tr className="text-[13px] text-muted-foreground">
-                    <th className="pb-2 text-left font-medium">{t("usageDateUtc")}</th>
-                    <th className="pb-2 text-right font-medium">{t("usageApiRequests")}</th>
+                    <th className="pb-2 text-start font-medium">{t("usageDateUtc")}</th>
+                    <th className="pb-2 text-end font-medium">{t("usageApiRequests")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {history.days.map((day) => (
                     <tr key={day.date} className="border-t border-border">
                       <td className="py-2">{fullDate.format(utc(day.date))}</td>
-                      <td className="py-2 text-right tabular-nums">
-                        {number.format(day.requests)}
-                      </td>
+                      <td className="py-2 text-end tabular-nums">{number.format(day.requests)}</td>
                     </tr>
                   ))}
                 </tbody>

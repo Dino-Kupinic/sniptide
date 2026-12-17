@@ -189,7 +189,7 @@ export function ProfileSection({ profile }: { profile: ProfileState }) {
                   "border-destructive",
               )}
             >
-              <span className="flex h-full items-center border-r border-input bg-sidebar pr-2 pl-3 font-mono text-xs text-muted-foreground">
+              <span className="flex h-full items-center border-e border-input bg-sidebar pe-2 ps-3 font-mono text-xs text-muted-foreground">
                 <span className="max-lg:hidden">{host}/</span>@
               </span>
               <input
@@ -212,7 +212,7 @@ export function ProfileSection({ profile }: { profile: ProfileState }) {
                 id="settings-username-status"
                 aria-live="polite"
                 className={cn(
-                  "shrink-0 pr-3 text-xs font-medium",
+                  "shrink-0 pe-3 text-xs font-medium",
                   usernameStatus === "available" ? "text-link" : "text-destructive",
                 )}
               >

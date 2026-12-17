@@ -54,12 +54,12 @@ export function AnalyticsPreferences() {
           Include this browser
         </button>
       </div>
-      <p className="text-sm leading-6 text-muted-foreground">
+      <p className="text-sm leading-6 text-pretty text-muted-foreground">
         This choice applies to this site in this browser, including when your network changes. It
         stays saved until you include this browser again or clear this site&apos;s data. Set it
         separately on the marketing site and app, and in each browser you use.
       </p>
-      <p className="text-sm leading-6 text-muted-foreground">
+      <p className="text-sm leading-6 text-pretty text-muted-foreground">
         Reload other open tabs after changing this choice. This does not remove past activity or
         change paste view counts.
       </p>

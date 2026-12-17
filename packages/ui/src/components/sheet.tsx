@@ -52,7 +52,7 @@ function SheetHeader({
       {children}
       <SheetPrimitive.Close
         aria-label={closeLabel}
-        className="-mr-1 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="-me-1 inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40"
       >
         <XIcon className="size-4" />
       </SheetPrimitive.Close>

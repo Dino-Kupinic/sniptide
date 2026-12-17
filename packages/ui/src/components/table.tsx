@@ -60,7 +60,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       className={cn(
-        "h-10 px-5 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground",
+        "h-10 px-5 text-start align-middle text-xs font-medium whitespace-nowrap text-muted-foreground",
         className,
       )}
       {...props}
@@ -112,7 +112,7 @@ function TableSortHead({
   return (
     <TableHead
       aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
-      className={cn(alignEnd && "text-right", className)}
+      className={cn(alignEnd && "text-end", className)}
       {...props}
     >
       <button

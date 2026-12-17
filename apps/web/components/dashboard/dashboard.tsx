@@ -153,7 +153,7 @@ function DashboardHeader({
             <button
               type="button"
               onClick={() => onEditing?.(true)}
-              className="-ml-2 flex h-10 items-center rounded-lg px-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
+              className="-ms-2 flex h-10 items-center rounded-lg px-2 text-[17px] leading-[22px] text-link outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:hidden"
             >
               {t("customize")}
             </button>

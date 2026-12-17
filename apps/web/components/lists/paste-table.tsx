@@ -174,7 +174,7 @@ export function PasteTable({
         {label}
       </TableSortHead>
     ) : (
-      <TableHead className={cn(alignEnd && "text-right", className)}>{label}</TableHead>
+      <TableHead className={cn(alignEnd && "text-end", className)}>{label}</TableHead>
     )
 
   return (
@@ -234,7 +234,7 @@ export function PasteTable({
             <TableCell>
               <RowBadge row={row} />
             </TableCell>
-            <TableCell className="text-right font-mono text-[13px] tabular-nums">
+            <TableCell className="text-end font-mono text-[13px] tabular-nums">
               {formatNumber(row.views, locale)}
             </TableCell>
             <TableCell className={cn("text-[13px] text-foreground/80", expiryClass(row))}>
@@ -336,7 +336,7 @@ function PasteMobileRow({ row, origin }: { row: PasteRow; origin: string }) {
       title={row.title}
       detail={
         <>
-          <CreatorMark createdBy={row.createdBy} className="mr-0.5 size-3.5 shrink-0" />
+          <CreatorMark createdBy={row.createdBy} className="me-0.5 size-3.5 shrink-0" />
           {detail}
         </>
       }

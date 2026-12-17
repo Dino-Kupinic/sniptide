@@ -100,7 +100,7 @@ function Code({ lines }: { lines: (string | [string, Token])[][] }) {
     <div className="font-mono text-xs leading-5 whitespace-pre text-(--syntax-foreground)">
       {lines.map((parts, row) => (
         <div key={row} className="flex gap-3">
-          <span className="w-3 shrink-0 text-right text-muted-foreground/70 tabular-nums">
+          <span className="w-3 shrink-0 text-end text-muted-foreground/70 tabular-nums">
             {row + 1}
           </span>
           <span className="overflow-hidden text-ellipsis whitespace-pre">
@@ -126,7 +126,7 @@ function CollectionIcon({ className }: { className?: string }) {
 
 function LinkField() {
   return (
-    <div className="flex h-8 items-center gap-2 rounded-lg border border-input bg-background pr-1 pl-2.5">
+    <div className="flex h-8 items-center gap-2 rounded-lg border border-input bg-background pe-1 ps-2.5">
       <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
         app.sniptide.com/k3j9xq
       </span>
@@ -184,7 +184,7 @@ export function FirstPasteVisual() {
               <CollectionIcon />
               api-snippets
             </span>
-            <span className="flex h-8 items-center gap-2 rounded-md pr-2 pl-[30px] text-[13px] text-foreground">
+            <span className="flex h-8 items-center gap-2 rounded-md pe-2 ps-[30px] text-[13px] text-foreground">
               useDebounce hook
             </span>
             <span className="flex h-8 items-center gap-2.5 rounded-md px-2 font-mono text-[13px] text-muted-foreground">
@@ -403,7 +403,7 @@ function TermLine({
     <div
       className={cn(
         "flex gap-2 font-mono text-xs leading-5",
-        kind === "result" && "pl-4 text-muted-foreground",
+        kind === "result" && "ps-4 text-muted-foreground",
         kind === "prompt" && "text-muted-foreground",
         kind !== "result" && kind !== "prompt" && "text-foreground",
       )}

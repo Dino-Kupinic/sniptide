@@ -61,7 +61,7 @@ suite, the required `Tests` check passes only when both matrix jobs pass.
 
 ## Raycast tooling
 
-The main workspace uses Oxlint (`@cloudflare/oxlint-config`) and `bun fmt`. The standalone Raycast extension uses ESLint 10 and Raycast's
+The main workspace uses Oxlint (`@cloudflare/oxlint-config` and `outtrue`) and `bun fmt`. The standalone Raycast extension uses ESLint 10 and Raycast's
 configuration for its extension rules and publishing checks. Type checking uses TypeScript 7
 through the `@typescript/native` alias; ESLint loads the TypeScript 6 API through the
 `typescript` alias. Keep both aliases: TypeScript 7 does not provide the compiler API required

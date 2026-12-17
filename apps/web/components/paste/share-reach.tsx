@@ -41,15 +41,15 @@ export function ShareReach({
           <FileCodeIcon aria-hidden="true" className="size-3.5 text-link" />
           {slug}
         </span>
-        <ul className="ml-[13px] flex flex-col">
+        <ul className="ms-[13px] flex flex-col">
           {branches.map((branch) => (
             <li
               key={branch.text}
               className={cn(
-                "relative flex items-center gap-2 py-1.5 pl-5 text-[13px]",
+                "relative flex items-center gap-2 py-1.5 ps-5 text-[13px]",
 
-                "before:absolute before:top-0 before:left-0 before:h-full before:border-l before:border-border last:before:h-1/2",
-                "after:absolute after:top-1/2 after:left-0 after:w-3.5 after:border-t after:border-border",
+                "before:absolute before:top-0 before:start-0 before:h-full before:border-s before:border-border last:before:h-1/2",
+                "after:absolute after:top-1/2 after:start-0 after:w-3.5 after:border-t after:border-border",
                 !branch.on && "text-muted-foreground",
               )}
             >

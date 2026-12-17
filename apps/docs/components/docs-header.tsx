@@ -45,7 +45,7 @@ export function DocsHeader(props: ComponentProps<"header">) {
           className={cn("flex shrink-0 items-center gap-3 rounded-md", focusRing)}
         >
           <Logo />
-          <span aria-hidden className="h-5 border-l" />
+          <span aria-hidden className="h-5 border-s" />
           <span className="font-heading text-[17px] leading-5 font-bold tracking-[-0.02em] text-foreground">
             {t.docs}
           </span>
@@ -87,11 +87,11 @@ export function DocsHeader(props: ComponentProps<"header">) {
               {t.github} {t.newTab}
             </span>
           </a>
-          <a href={appUrl} className={cn(buttonVariants(), "ml-1.5 hidden gap-1.5 sm:inline-flex")}>
+          <a href={appUrl} className={cn(buttonVariants(), "ms-1.5 hidden gap-1.5 sm:inline-flex")}>
             {t.openApp}
             <ArrowUpRightIcon className="size-3.5" />
           </a>
-          <div className="-mr-2 flex items-center md:hidden">
+          <div className="-me-2 flex items-center md:hidden">
             {slots.searchTrigger && (
               <slots.searchTrigger.sm hideIfDisabled className="size-10 p-0" />
             )}

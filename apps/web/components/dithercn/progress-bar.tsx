@@ -52,7 +52,7 @@ export const ProgressBar = ({
             }}
           />
           <div
-            className="absolute inset-y-0 left-0 transition-[width] motion-reduce:transition-none starting:w-0"
+            className="absolute inset-y-0 start-0 transition-[width] motion-reduce:transition-none starting:w-0"
             style={{
               width: `${ratio * 100}%`,
               transitionDuration: `${MOTION.slow}ms`,
@@ -62,7 +62,7 @@ export const ProgressBar = ({
             <div className="absolute inset-0" style={hatchedFillStyle({ cell: length, color })} />
             {ratio > 0 ? (
               <div
-                className="absolute inset-y-0 right-0"
+                className="absolute inset-y-0 end-0"
                 style={{ backgroundColor: cssColor(color), width: length }}
               />
             ) : null}

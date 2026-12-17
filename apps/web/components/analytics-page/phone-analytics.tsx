@@ -120,9 +120,9 @@ export function PhoneAnalytics({
         {others.map((kpi) => (
           <li
             key={kpi.id}
-            className="group/item flex min-h-[50px] items-center pl-4 text-[17px] leading-[22px]"
+            className="group/item flex min-h-[50px] items-center ps-4 text-[17px] leading-[22px]"
           >
-            <span className="flex min-h-[50px] flex-1 items-center gap-3 self-stretch pr-4 group-not-last/item:border-b group-not-last/item:border-border">
+            <span className="flex min-h-[50px] flex-1 items-center gap-3 self-stretch pe-4 group-not-last/item:border-b group-not-last/item:border-border">
               <span className="flex-1">{kpi.label}</span>
               <span className="text-muted-foreground tabular-nums">
                 {formatNumber(kpi.value, locale)}
@@ -138,9 +138,9 @@ export function PhoneAnalytics({
             <li key={row.slug} className="group/item">
               <Link
                 href={`/analytics?${new URLSearchParams({ range: report.range, paste: row.slug })}`}
-                className="flex min-h-[50px] items-center pl-4 text-[17px] leading-[22px] outline-none active:bg-muted focus-visible:bg-muted"
+                className="flex min-h-[50px] items-center ps-4 text-[17px] leading-[22px] outline-none active:bg-muted focus-visible:bg-muted"
               >
-                <span className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2 self-stretch pr-4 group-not-last/item:border-b group-not-last/item:border-border">
+                <span className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2 self-stretch pe-4 group-not-last/item:border-b group-not-last/item:border-border">
                   <span className="min-w-0 flex-1 truncate">{row.title}</span>
                   <span className="shrink-0 text-muted-foreground tabular-nums">
                     {formatNumber(row.views, locale)}

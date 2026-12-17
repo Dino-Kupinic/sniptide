@@ -146,7 +146,7 @@ export function FileViewer({
     >
       <div
         className={cn(
-          "flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-border bg-sidebar pr-1.5",
+          "flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-border bg-sidebar pe-1.5",
           phoneCard && files.length === 1 && "max-lg:hidden",
           headerClassName,
         )}
@@ -179,7 +179,7 @@ export function FileViewer({
                 }
                 onClick={() => setActiveName(file.name)}
                 className={cn(
-                  "flex shrink-0 items-center gap-2 border-r border-border px-3.5 font-mono text-[13px] outline-none focus-visible:underline",
+                  "flex shrink-0 items-center gap-2 border-e border-border px-3.5 font-mono text-[13px] outline-none focus-visible:underline",
                   selected
                     ? "bg-background text-foreground shadow-[inset_0_-2px_0_var(--primary)]"
                     : "text-muted-foreground",
@@ -201,7 +201,7 @@ export function FileViewer({
             )
           })}
         </div>
-        <div className="ml-auto flex h-11 shrink-0 items-center gap-0.5">
+        <div className="ms-auto flex h-11 shrink-0 items-center gap-0.5">
           {isMarkdown ? (
             <Tool label={showRendered ? t("viewSource") : t("viewRendered")}>
               <button
@@ -360,7 +360,7 @@ function Tool({ label, children }: { label: string; children: React.ReactElement
       <span
         role="tooltip"
         aria-hidden="true"
-        className="pointer-events-none absolute top-full right-0 z-50 mt-1.5 rounded-md bg-foreground px-2 py-1 font-mono text-xs whitespace-nowrap text-background opacity-0 transition-opacity group-hover/tool:opacity-100 group-focus-within/tool:opacity-100"
+        className="pointer-events-none absolute top-full end-0 z-50 mt-1.5 rounded-md bg-foreground px-2 py-1 font-mono text-xs whitespace-nowrap text-background opacity-0 transition-opacity group-hover/tool:opacity-100 group-focus-within/tool:opacity-100"
       >
         {label}
       </span>

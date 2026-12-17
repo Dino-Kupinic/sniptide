@@ -203,7 +203,7 @@ export function ShareDialog({
             </div>
             <DialogClose
               aria-label={t("close")}
-              className="rounded-lg -mt-1 -mr-1 flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:size-8"
+              className="rounded-lg -mt-1 -me-1 flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 lg:size-8"
             >
               <XIcon className="size-5 lg:size-4" />
             </DialogClose>
@@ -255,7 +255,7 @@ export function ShareDialog({
             </div>
           </div>
 
-          <div className="flex min-w-0 flex-col border-border max-lg:border-t lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:border-l">
+          <div className="flex min-w-0 flex-col border-border max-lg:border-t lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:border-s">
             <div className="p-4 lg:p-6">
               <InviteField
                 disabled={expired}
@@ -349,7 +349,7 @@ function ShareLinkRow({
   React.useEffect(() => setCanShare(typeof navigator.share === "function"), [])
   return (
     <div className="flex flex-col gap-2">
-      <div className="rounded-lg flex h-10 items-center gap-2 border border-border bg-sidebar pr-1 pl-3">
+      <div className="rounded-lg flex h-10 items-center gap-2 border border-border bg-sidebar pe-1 ps-3">
         <span className="min-w-0 flex-1 truncate font-mono text-xs">{url}</span>
         <Button type="button" variant="inverted" size="sm" {...props} disabled={expired}>
           <LinkCopyContent state={state} label={t("copy")} icon={<LinkIcon />} />

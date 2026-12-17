@@ -122,7 +122,7 @@ export function SocialButtons({
                 <Badge
                   variant="primary"
                   aria-hidden="true"
-                  className="pointer-events-none absolute -top-2.5 right-2 h-5 px-1.5 text-[11px]"
+                  className="pointer-events-none absolute -top-2.5 end-2 h-5 px-1.5 text-[11px]"
                 >
                   {t("lastUsed")}
                 </Badge>

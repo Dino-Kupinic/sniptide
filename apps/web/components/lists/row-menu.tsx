@@ -198,7 +198,7 @@ export function ActionSheet({
       <SheetTrigger
         aria-label={label}
         className={cn(
-          "rounded-lg relative z-10 -mr-2.5 flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted",
+          "rounded-lg relative z-10 -me-2.5 flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 data-popup-open:bg-muted",
           className,
         )}
       >

@@ -113,7 +113,7 @@ export function SidePanel({
               >
                 <section.icon />
                 {section.marked ? (
-                  <span aria-hidden="true" className="absolute top-1 right-1 size-1.5 bg-link" />
+                  <span aria-hidden="true" className="absolute top-1 end-1 size-1.5 bg-link" />
                 ) : null}
               </TooltipTrigger>
               <TooltipContent side="left">{section.disabled ?? section.label}</TooltipContent>
@@ -144,7 +144,7 @@ export function SidePanel({
                 aria-expanded={expanded}
                 aria-controls={contentId}
                 onClick={() => toggle(section.id)}
-                className="flex h-11 w-full items-center gap-2.5 px-3.5 text-left text-[13px] font-medium outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+                className="flex h-11 w-full items-center gap-2.5 px-3.5 text-start text-[13px] font-medium outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
               >
                 <section.icon
                   className={cn("size-3.5 shrink-0", !expanded && "text-muted-foreground")}
@@ -152,7 +152,7 @@ export function SidePanel({
                 {section.label}
                 <ChevronDownIcon
                   className={cn(
-                    "ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
+                    "ms-auto size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none",
                     expanded && "rotate-180",
                   )}
                 />
@@ -180,7 +180,7 @@ function DisabledSection({ section }: { section: PanelSection }) {
           type="button"
           aria-disabled
           aria-description={section.disabled}
-          className="flex h-11 w-full cursor-default items-center gap-2.5 px-3.5 text-left text-[13px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+          className="flex h-11 w-full cursor-default items-center gap-2.5 px-3.5 text-start text-[13px] font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
         >
           <section.icon className="size-3.5 shrink-0" />
           {section.label}

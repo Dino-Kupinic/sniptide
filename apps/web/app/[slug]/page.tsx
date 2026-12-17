@@ -101,7 +101,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const signUp = (
     <div className="flex flex-col items-center gap-3 lg:flex-row lg:justify-between">
       {signedIn ? null : <SignUpPrompt />}
-      <LanguageMenu className="lg:-mr-3 lg:ml-auto" />
+      <LanguageMenu className="lg:-me-3 lg:ms-auto" />
     </div>
   )
 
@@ -271,7 +271,7 @@ function Shell({
 function SignUpPrompt() {
   const t = useTranslations("Core")
   return (
-    <p className="text-center text-[13px] text-muted-foreground lg:text-left">
+    <p className="text-center text-[13px] text-muted-foreground lg:text-start">
       {t("sharedWithSniptide")}{" "}
       <a
         href={`${getAppOrigin()}/sign-up`}

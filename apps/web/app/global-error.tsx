@@ -24,7 +24,7 @@ export default function GlobalError({
           <h1 className="text-center text-[30px] leading-[34px] font-bold tracking-[-0.01em]">
             Something went wrong.
           </h1>
-          <p className="mt-2.5 max-w-[440px] text-center text-[15px] leading-[22px] text-muted-foreground">
+          <p className="mt-2.5 max-w-[440px] text-center text-[15px] leading-[22px] text-pretty text-muted-foreground">
             We couldn't load this page. Try again, and if it keeps happening, come back in a few
             minutes.
           </p>

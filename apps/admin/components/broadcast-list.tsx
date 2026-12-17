@@ -47,7 +47,9 @@ export function BroadcastList({
         actions={newEmail}
       />
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">You haven't written an email yet.</p>
+        <p className="text-sm text-pretty text-muted-foreground">
+          You haven't written an email yet.
+        </p>
       ) : (
         <ul className="rounded-lg divide-y divide-border overflow-hidden border border-border">
           {rows.map((row) => {

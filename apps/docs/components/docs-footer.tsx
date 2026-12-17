@@ -31,11 +31,11 @@ export function DocsFooter({ lang }: { lang: string }) {
         unoptimized
         className="pointer-events-none absolute top-[-440px] left-[-60px] h-205 w-360 max-w-none invert hue-rotate-180 max-md:[mask-image:linear-gradient(to_bottom,transparent_440px,black_600px)] md:top-[-231px] md:left-1/2 md:h-auto md:w-360 md:-translate-x-1/2 min-[90rem]:[mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)] dark:mix-blend-lighten dark:invert-0 dark:hue-rotate-0"
       />
-      <div className="pointer-events-none absolute bottom-[-60px] left-[calc(50%-600px)] hidden h-80 w-300 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgb(42_38_236/0.35),transparent)] dark:block" />
+      <div className="pointer-events-none absolute bottom-[-60px] start-[calc(50%-600px)] hidden h-80 w-300 bg-[radial-gradient(ellipse_50%_50%_at_50%_50%,rgb(42_38_236/0.35),transparent)] dark:block" />
 
       <div className="relative mx-auto flex max-w-[1440px] flex-col px-5 pt-76 md:px-6 md:pt-136">
         <div className="grid gap-x-6 gap-y-12 md:grid-cols-6">
-          <div className="flex flex-col gap-2 md:col-span-2 md:pr-6 xl:pr-12">
+          <div className="flex flex-col gap-2 md:col-span-2 md:pe-6 xl:pe-12">
             <h2 className="font-heading text-2xl leading-8 font-bold tracking-[-0.02em] text-balance">
               {t.footerTitle}
             </h2>
