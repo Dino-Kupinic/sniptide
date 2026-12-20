@@ -25,6 +25,7 @@ import {
   ACCESSES,
   EXPIRIES,
   type Expiry,
+  MARKDOWN_VIEWS,
   type SharePerson,
   VISIBILITIES,
   type Visibility,
@@ -56,6 +57,7 @@ export const sharingSchema = z.object({
   password: z.string().min(1).max(200).nullable().optional(),
   burnAfterRead: z.boolean().optional(),
   allowRaw: z.boolean().optional(),
+  markdownView: z.enum(MARKDOWN_VIEWS).optional(),
 })
 
 export const importSchema = z.object({

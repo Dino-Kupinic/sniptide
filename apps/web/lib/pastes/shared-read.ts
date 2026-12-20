@@ -60,6 +60,7 @@ const loadSharedSnapshot = cache(async (slug: string, viewer: string | null) => 
       passwordHash: pasteTable.passwordHash,
       burnAfterRead: pasteTable.burnAfterRead,
       allowRaw: pasteTable.allowRaw,
+      markdownView: pasteTable.markdownView,
       encryptionKeyId: pasteTable.encryptionKeyId,
       updatedAt: pasteTable.updatedAt,
       expiresAt: pasteTable.expiresAt,

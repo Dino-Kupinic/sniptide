@@ -29,6 +29,8 @@ export const moderationState = pgEnum("moderation_state", [
 
 export const visibility = pgEnum("visibility", ["public", "unlisted", "private"])
 
+export const markdownView = pgEnum("markdown_view", ["rendered", "source"])
+
 export const pasteCreatedVia = pgEnum("paste_created_via", ["web", "api", "mcp", "cli"])
 
 const time = (name: string) => timestamp(name, { withTimezone: true })
@@ -76,6 +78,7 @@ export const paste = pgTable(
 
     encryptionKeyId: text("encryption_key_id"),
     allowRaw: boolean("allow_raw").notNull().default(true),
+    markdownView: markdownView("markdown_view").notNull().default("rendered"),
     collection: text("collection"),
 
     tags: text("tags").array().notNull().default([]),

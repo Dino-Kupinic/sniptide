@@ -4,6 +4,9 @@ export const VISIBILITIES = ["public", "unlisted", "private"] as const
 export const EXPIRIES = ["1h", "1d", "1w", "1m", "1y", "never"] as const
 
 export type Visibility = (typeof VISIBILITIES)[number]
+
+export const MARKDOWN_VIEWS = ["rendered", "source"] as const
+export type MarkdownView = (typeof MARKDOWN_VIEWS)[number]
 export type Expiry = (typeof EXPIRIES)[number]
 export const ACCESSES = ["view", "edit"] as const
 export type Access = (typeof ACCESSES)[number]
@@ -50,6 +53,7 @@ export interface PasteSummary {
   password: string | null
   burnAfterRead: boolean
   allowRaw: boolean
+  markdownView: MarkdownView
 
   encryptionKeyId: string | null
   collection: string | null
@@ -93,6 +97,7 @@ export type SharedPaste = Pick<
   | "views"
   | "burnAfterRead"
   | "allowRaw"
+  | "markdownView"
   | "encryptionKeyId"
 >
 
@@ -190,4 +195,5 @@ export interface SharingInput {
   password?: string | null
   burnAfterRead?: boolean
   allowRaw?: boolean
+  markdownView?: MarkdownView
 }

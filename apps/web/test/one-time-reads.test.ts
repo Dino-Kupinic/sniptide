@@ -117,6 +117,7 @@ describeDb("one-time reads", () => {
       "encryptionKeyId",
       "expiresAt",
       "files",
+      "markdownView",
       "slug",
       "title",
       "updatedAt",

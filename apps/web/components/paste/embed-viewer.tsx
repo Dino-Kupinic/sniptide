@@ -11,6 +11,7 @@ import * as React from "react"
 import { navigateTabs } from "@/components/tab-navigation"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { isMarkdownLanguage } from "@/lib/markdown/language"
+import type { MarkdownView } from "@/lib/pastes/types"
 
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
@@ -42,21 +43,23 @@ export function EmbedViewer({
   url,
   title,
   files,
+  markdownView = "rendered",
 }: {
   slug: string
   url: string
   title: string
   files: EmbedFile[]
+  markdownView?: MarkdownView
 }) {
   const t = useTranslations("Paste")
   const panelId = React.useId()
   const [activeName, setActiveName] = React.useState(files[0]?.name ?? "")
-  const [sourceFiles, setSourceFiles] = React.useState<Set<string>>(() => new Set())
+  const [toggledFiles, setToggledFiles] = React.useState<Set<string>>(() => new Set())
   const { copied, copy } = useCopy()
   const active = files.find((file) => file.name === activeName) ?? files[0]
   if (!active) return null
   const isMarkdown = isMarkdownLanguage(active.language)
-  const showRendered = isMarkdown && !sourceFiles.has(active.name)
+  const showRendered = isMarkdown && (markdownView === "rendered") !== toggledFiles.has(active.name)
   const activeTabId =
     files.length > 1
       ? `${panelId}-tab-${files.findIndex((file) => file.name === active.name)}`
@@ -65,7 +68,7 @@ export function EmbedViewer({
   function toggleSource() {
     if (!active) return
     const name = active.name
-    setSourceFiles((current) => {
+    setToggledFiles((current) => {
       const next = new Set(current)
       if (next.has(name)) next.delete(name)
       else next.add(name)

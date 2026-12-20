@@ -224,6 +224,7 @@ export function EncryptedSharedPaste({
             }
           })}
           rawAllowed={false}
+          markdownView={paste.markdownView}
           {...sharedViewerProps(false)}
         />
       }

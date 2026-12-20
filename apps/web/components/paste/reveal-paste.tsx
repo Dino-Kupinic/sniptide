@@ -134,6 +134,7 @@ export function RevealPaste({
                     views: body.views,
                     burnAfterRead: true,
                     allowRaw: !body.burned,
+                    markdownView: body.markdownView === "source" ? "source" : "rendered",
                   },
                 })
               })

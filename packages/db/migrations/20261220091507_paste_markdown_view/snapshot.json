@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "af8f15cf-e811-4573-88db-3e644917dfad",
+  "prevIds": [
+    "b814592c-5943-421b-a71d-41665824a898"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "markdown_view"
+      ],
+      "writes": [
+        "s|enum|public.markdown_view",
+        "n|enum|public.markdown_view",
+        "e|enum|public.markdown_view",
+        "n|type|public.markdown_view"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "paste",
+        "markdown_view"
+      ],
+      "writes": [
+        "s|col|public.paste.markdown_view",
+        "n|col|public.paste.markdown_view",
+        "e|col|public.paste.markdown_view"
+      ],
+      "reads": [
+        "n|tbl|public.paste",
+        "n|sch|public",
+        "n|enum|public.markdown_view"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "markdown_view",
+        "values": [
+          "rendered",
+          "source"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "paste",
+        "name": "markdown_view",
+        "type": "markdown_view",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'rendered'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

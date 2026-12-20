@@ -43,6 +43,7 @@ export async function POST(request: Request, { params }: RouteContext<"/[slug]/r
       updatedAt: paste.updatedAt,
       expiresAt: paste.expiresAt,
       views: paste.views,
+      markdownView: paste.markdownView,
 
       burned: paste.burnAfterRead,
       encryptionKeyId: paste.encryptionKeyId,

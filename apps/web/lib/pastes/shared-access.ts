@@ -130,6 +130,7 @@ export function toSharedPaste(
     | "views"
     | "burnAfterRead"
     | "allowRaw"
+    | "markdownView"
     | "encryptionKeyId"
   >,
   files: PasteFile[],
@@ -145,6 +146,7 @@ export function toSharedPaste(
     views: row.views,
     burnAfterRead: row.burnAfterRead,
     allowRaw: row.allowRaw,
+    markdownView: row.markdownView,
     encryptionKeyId: row.encryptionKeyId,
   }
 }

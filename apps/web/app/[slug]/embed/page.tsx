@@ -57,7 +57,13 @@ export default async function Page({ params }: PageProps<"/[slug]/embed">) {
     <NextIntlClientProvider locale={locale} messages={pickKeys(messages, EMBED_CLIENT_KEYS)}>
       <main>
         <h1 className="sr-only">{paste.title}</h1>
-        <EmbedViewer slug={slug} url={`${origin}/${slug}`} title={paste.title} files={embedFiles} />
+        <EmbedViewer
+          slug={slug}
+          url={`${origin}/${slug}`}
+          title={paste.title}
+          files={embedFiles}
+          markdownView={paste.markdownView}
+        />
       </main>
     </NextIntlClientProvider>
   )

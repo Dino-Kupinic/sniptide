@@ -3,7 +3,7 @@ import "server-only"
 import { isProductionCacheEnabled } from "@/lib/http-fast-path-shared"
 
 import { clearHtmlCache, type EncodedPayload, encodePayload, removeHtmlSlug } from "./html-cache"
-import type { PasteFile, Visibility } from "./types"
+import type { MarkdownView, PasteFile, Visibility } from "./types"
 
 export {
   type CachedHtmlEntry,
@@ -43,6 +43,7 @@ export interface CachedSharedSnapshot {
   passwordHash: null
   burnAfterRead: false
   allowRaw: boolean
+  markdownView: MarkdownView
   encryptionKeyId: string | null
   updatedAt: Date
   expiresAt: Date | null
