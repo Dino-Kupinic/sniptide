@@ -33,7 +33,7 @@ import {
   toSharedPaste,
   utcDay,
 } from "./shared-access"
-import type { PasteFile, SharedPaste } from "./types"
+import type { MarkdownView, PasteFile, SharedPaste } from "./types"
 
 export type RawRead =
   | { status: "ok"; file: PasteFile; cacheable: boolean; expiresAt: number | null }
@@ -212,6 +212,7 @@ function cacheEmbedSnapshot(
       expiresAt: Date | null
       views: number
       allowRaw: boolean
+      markdownView: MarkdownView
     }
     author: {
       id: string
@@ -260,6 +261,7 @@ export const readEmbedPaste = cache(async (slug: string): Promise<SharedPaste | 
         expiresAt: pasteTable.expiresAt,
         views: pasteTable.views,
         allowRaw: pasteTable.allowRaw,
+        markdownView: pasteTable.markdownView,
       },
       file: { name: pasteFile.name, language: pasteFile.language, content: pasteFile.content },
       author: {

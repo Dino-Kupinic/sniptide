@@ -45,6 +45,7 @@ import { formatNumber, lineCount, timeAgo } from "@/lib/format"
 import { highlightFilesRuns } from "@/lib/highlight/highlight"
 import { exportTarget } from "@/lib/integrations/exports"
 import { listIntegrations } from "@/lib/integrations/store"
+import { isMarkdownLanguage } from "@/lib/markdown/language"
 import { embedCode } from "@/lib/pastes/embed"
 import { getLanguage } from "@/lib/pastes/languages"
 import { slugFromRoute } from "@/lib/pastes/links"
@@ -161,6 +162,9 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
     hasPassword: Boolean(paste.password),
     burnAfterRead: paste.burnAfterRead,
     allowRaw: paste.allowRaw,
+    markdownView: paste.markdownView,
+    hasMarkdown:
+      Boolean(encryptionKeyId) || files.some((file) => isMarkdownLanguage(file.language)),
     encryptionKeyId,
   }
 
@@ -390,6 +394,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
             {encryptionKeyId ? (
               <DecryptedFileViewer
                 slug={slug}
+                markdownView={paste.markdownView}
                 lineNumbers={preferences.lineNumbers}
                 collapseAt={6}
                 panelToggle
@@ -413,6 +418,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pastes/
                   }
                 })}
                 rawAllowed={paste.allowRaw}
+                markdownView={paste.markdownView}
                 lineNumbers={preferences.lineNumbers}
                 collapseAt={6}
                 panelToggle

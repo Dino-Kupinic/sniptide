@@ -35,7 +35,7 @@ import { track } from "@/lib/analytics"
 import { runAction } from "@/lib/feedback"
 import { updateSharing } from "@/lib/pastes/actions"
 import { useKeyedUrl } from "@/lib/pastes/keyring"
-import type { Expiry, Visibility } from "@/lib/pastes/types"
+import type { Expiry, MarkdownView, Visibility } from "@/lib/pastes/types"
 
 import { LinkCopyContent, useCopyLink } from "./copy-button"
 import { EncryptionNote } from "./encryption-note"
@@ -50,6 +50,9 @@ export interface SharingState {
   hasPassword: boolean
   burnAfterRead: boolean
   allowRaw: boolean
+  markdownView: MarkdownView
+
+  hasMarkdown: boolean
 
   encryptionKeyId?: string | null
 }
@@ -112,6 +115,7 @@ function useSharingControls(state: SharingState, list: boolean) {
   const [password, setPassword] = React.useState("")
   const [burnAfterRead, setBurnAfterRead] = React.useState(state.burnAfterRead)
   const [allowRaw, setAllowRaw] = React.useState(state.allowRaw)
+  const [markdownView, setMarkdownView] = React.useState(state.markdownView)
   const [pending, startTransition] = React.useTransition()
 
   const latestSave = React.useRef<Record<string, number>>({})
@@ -122,13 +126,15 @@ function useSharingControls(state: SharingState, list: boolean) {
     stored.visibility !== state.visibility ||
     stored.hasPassword !== state.hasPassword ||
     stored.burnAfterRead !== state.burnAfterRead ||
-    stored.allowRaw !== state.allowRaw
+    stored.allowRaw !== state.allowRaw ||
+    stored.markdownView !== state.markdownView
   ) {
     setStored(state)
     setVisibility(state.visibility)
     setHasPassword(state.hasPassword)
     setBurnAfterRead(state.burnAfterRead)
     setAllowRaw(state.allowRaw)
+    setMarkdownView(state.markdownView)
   }
 
   function save(input: Parameters<typeof updateSharing>[1], restore?: () => void) {
@@ -193,6 +199,57 @@ function useSharingControls(state: SharingState, list: boolean) {
       </DropdownMenuContent>
     </DropdownMenu>
   )
+
+  const markdownViewOptions = [
+    { value: "rendered" as const, label: t("rendered") },
+    { value: "source" as const, label: t("source") },
+  ]
+  function changeMarkdownView(next: MarkdownView) {
+    if (next === markdownView) return
+    const previous = markdownView
+    setMarkdownView(next)
+    save({ markdownView: next }, () => setMarkdownView(previous))
+  }
+  const markdownViewControl = state.hasMarkdown ? (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-muted-foreground">{t("markdownOpensAs")}</span>
+      <SegmentedControl
+        aria-label={t("markdownOpensAs")}
+        value={markdownView}
+        onValueChange={changeMarkdownView}
+        options={markdownViewOptions}
+      />
+    </div>
+  ) : null
+  const markdownViewMenu = state.hasMarkdown ? (
+    <SettingRow label={t("markdownOpensAs")} list>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          aria-label={t("markdownOpensAs")}
+          className="-me-2 flex h-10 items-center gap-1 rounded-lg px-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        >
+          <span className="text-muted-foreground">
+            {markdownViewOptions.find((option) => option.value === markdownView)?.label}
+          </span>
+          <GroupedChevron />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {markdownViewOptions.map((option) => (
+            <DropdownMenuItem
+              key={option.value}
+              className="h-10"
+              onClick={() => changeMarkdownView(option.value)}
+            >
+              {option.label}
+              {option.value === markdownView ? (
+                <CheckIcon className="ms-auto text-foreground" />
+              ) : null}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </SettingRow>
+  ) : null
 
   const expiry = (
     <DropdownMenu>
@@ -314,6 +371,8 @@ function useSharingControls(state: SharingState, list: boolean) {
     visibility,
     visibilityControl,
     visibilityMenu,
+    markdownViewControl,
+    markdownViewMenu,
     expiry,
     protection,
     status,
@@ -371,6 +430,7 @@ function OwnerPanel({ state, rest }: { state: SharingState; rest: PanelSection[]
           <p className="text-xs text-muted-foreground">
             {t("visibilityHelp", { value: controls.visibility })}
           </p>
+          {controls.markdownViewControl}
           {controls.status}
         </>
       ),
@@ -420,6 +480,7 @@ export function SharingPanel({
           <SettingRow label={t("expires")} list>
             {controls.expiry}
           </SettingRow>
+          {controls.markdownViewMenu}
           {controls.protection}
         </div>
         <p className="px-4 pt-0.5 text-[13px] leading-[18px] text-muted-foreground">

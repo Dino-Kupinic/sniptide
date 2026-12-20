@@ -6,6 +6,7 @@ import { UserAvatar } from "@/components/people/user-avatar"
 import { byteLength, formatBytes, lineCount, timeAgo, timeUntil } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { getLanguage } from "@/lib/pastes/languages"
+import type { MarkdownView } from "@/lib/pastes/types"
 import { profilePath } from "@/lib/profile-path"
 
 import { ActiveFileProvider, FileViewer } from "./file-viewer"
@@ -28,6 +29,7 @@ export interface SharedPasteViewData {
   views: number
   burnAfterRead: boolean
   allowRaw: boolean
+  markdownView?: MarkdownView
 
   encrypted?: boolean
 }
@@ -133,6 +135,7 @@ export function SharedPasteView({
           })}
           {...sharedViewerProps(!gone)}
           rawAllowed={rawAllowed}
+          markdownView={paste.markdownView}
         />
       )}
       {after}

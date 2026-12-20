@@ -70,6 +70,7 @@ function summariesOf(options: {
         password: record.passwordHash,
         burnAfterRead: record.burnAfterRead,
         allowRaw: record.allowRaw,
+        markdownView: record.markdownView,
         encryptionKeyId: record.encryptionKeyId,
         collection: record.collection,
         owner: record.ownerId === options.viewer ? null : author,

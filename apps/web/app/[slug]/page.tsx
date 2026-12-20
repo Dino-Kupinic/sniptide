@@ -154,6 +154,7 @@ export default async function Page({ params }: PageProps<"/[slug]">) {
   const viewerProps = {
     slug,
     rawAllowed: paste.allowRaw,
+    markdownView: paste.markdownView,
     ...sharedViewerProps(true),
   }
   const cachedFiles = highlightFilesRunsCached(paste.files)

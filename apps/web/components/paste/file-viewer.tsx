@@ -19,6 +19,7 @@ import { navigateTabs } from "@/components/tab-navigation"
 import { byteLength, formatBytes, lineCount } from "@/lib/format"
 import type { HighlightedLines } from "@/lib/highlight/types"
 import { isMarkdownLanguage } from "@/lib/markdown/language"
+import type { MarkdownView } from "@/lib/pastes/types"
 
 import { CodeBlock } from "./code-block"
 import { reportCopy, useCopy } from "./copy-button"
@@ -73,6 +74,7 @@ export function FileViewer({
   footer,
   collapseAt,
   rawAllowed = true,
+  markdownView = "rendered",
   lineNumbers = true,
   panelToggle = false,
   printable = false,
@@ -87,6 +89,8 @@ export function FileViewer({
   footer?: React.ReactNode
   collapseAt?: number
   rawAllowed?: boolean
+
+  markdownView?: MarkdownView
   lineNumbers?: boolean
 
   panelToggle?: boolean
@@ -103,7 +107,12 @@ export function FileViewer({
   const locale = useLocale()
   const panelId = React.useId()
   const [activeName, setActiveName] = React.useState(files[0]?.name ?? "")
-  const [sourceFiles, setSourceFiles] = React.useState<Set<string>>(() => new Set())
+  const [toggledFiles, setToggledFiles] = React.useState<Set<string>>(() => new Set())
+  const [shownDefault, setShownDefault] = React.useState(markdownView)
+  if (shownDefault !== markdownView) {
+    setShownDefault(markdownView)
+    setToggledFiles(new Set())
+  }
   const [wrap, setWrap] = React.useState(false)
   const [expanded, setExpanded] = React.useState(false)
   const { copied, copy } = useCopy()
@@ -114,7 +123,7 @@ export function FileViewer({
   }, [active, report])
   if (!active) return null
   const isMarkdown = isMarkdownLanguage(active.language)
-  const showRendered = isMarkdown && !sourceFiles.has(active.name)
+  const showRendered = isMarkdown && (markdownView === "rendered") !== toggledFiles.has(active.name)
   const activeIndex = Math.max(
     0,
     files.findIndex((file) => file.name === active.name),
@@ -124,7 +133,7 @@ export function FileViewer({
   function toggleSource() {
     if (!active) return
     const name = active.name
-    setSourceFiles((current) => {
+    setToggledFiles((current) => {
       const next = new Set(current)
       if (next.has(name)) next.delete(name)
       else next.add(name)
