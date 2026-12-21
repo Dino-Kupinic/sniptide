@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "react": "catalog:runtime",
-    "react-email": "6.11.20"
+    "react-email": "6.11.21"
   },
   "devDependencies": {
     "@types/node": "catalog:tooling",
