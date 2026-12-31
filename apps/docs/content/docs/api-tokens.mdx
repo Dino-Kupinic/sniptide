@@ -55,7 +55,9 @@ or revoked. The endpoints under `/api/v1` don't accept session cookies.
 | **Write** | Everything above, plus create and update pastes, change their sharing settings, move them to the trash, create collections, and replace or delete env groups. |
 
 A token reaches only **your own** live pastes. It can't read other people's pastes, pastes shared
-with you, the trash or expired pastes, and it never deletes a paste for good.
+with you or the trash, and it never deletes a paste for good. Expired pastes appear only when
+`GET /pastes` requests them with `expired=include` or `expired=only`, as summaries you can move to
+the trash with `DELETE /pastes/{id}` but can't read or edit.
 [Encrypted pastes](/core-concepts/encrypted-pastes) are left out as well, because the key that
 reads them never leaves the browser.
 
@@ -67,7 +69,7 @@ Paths are relative to `/api/v1`. `{id}` accepts a paste's id or its link.
 | --- | --- | --- |
 | Check the token | `GET /me` | read |
 | Read account usage | `GET /usage` | read |
-| List or search pastes | `GET /pastes?q&tag&language&collection&limit&cursor` | read |
+| List or search pastes | `GET /pastes?q&tag&language&collection&expired&limit&cursor` | read |
 | Read a paste with its files | `GET /pastes/{id}` | read |
 | Create a paste | `POST /pastes` | write |
 | Replace a paste's title and files | `PUT /pastes/{id}` | write |

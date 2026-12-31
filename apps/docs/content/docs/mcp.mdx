@@ -180,7 +180,7 @@ then run `node` with the absolute path to `packages/mcp/dist/sniptide-mcp.js`.
 | `search_snippets` | Optional `query` (matches when every word appears in title, description, tags, file paths or code), `tags` (up to 20), `language`, `collection`, `limit` (`1` to `100`, default `20`), `cursor`, `expired` (`exclude` by default, `include` or `only`). Returns a page of summaries and `nextCursor`. | read |
 | `read_snippet` | `id` (paste id or link). Returns one snippet with its file paths, code and source metadata. | read |
 | `list_collections` | No inputs. Lists your collections with their slugs, names and how many live snippets each holds. | read |
-| `fetch_collection` | `collection` (slug), optional `cursor` and `startStep`. Returns a page of up to 50 full snippets as numbered steps, oldest capture first. | read |
+| `fetch_collection` | `slug` (collection slug), optional `cursor` and `startStep`. Returns a page of up to 50 full snippets as numbered steps, oldest capture first. | read |
 | `create_snippet` | `title` (1 to 120 chars), `files` (1 to 10 files), optional `description` (up to 280 chars), `visibility` (`private`, `unlisted`, `public`; defaults to `private`), `collection`, `tags` (up to 20), `source`. | write |
 | `update_snippet` | `id`, `title`, `files` (replaces **all** files), optional `description`, `visibility`, `collection`, `tags`, `source`. Marked destructive. | write |
 | `update_snippet_settings` | `id`, optional `visibility`, `expiry` (`1h`, `1d`, `1w`, `1m`, `1y`, `never`), `password` (string or `null`), `burnAfterRead`. Marked destructive. The password is never returned. | write |
