@@ -8,7 +8,7 @@ import { instrumentDatabase } from "./telemetry"
 
 const globalDb = globalThis as typeof globalThis & { __sniptideDb?: Database }
 
-export function getDb() {
+export function getDb(): Database {
   if (!globalDb.__sniptideDb) {
     const url = getConfig().databaseUrl
     if (!url) throw new Error("DATABASE_URL is not set (see apps/web/.env.example).")
