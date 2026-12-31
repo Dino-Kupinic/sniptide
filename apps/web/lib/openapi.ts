@@ -1583,11 +1583,13 @@ export const internalRoutes = [
   "/api/instance-telemetry",
 
   "/api/abuse",
+  "/.well-known/glama.json",
   "/.well-known/openai-apps-challenge",
   "/.well-known/api-catalog",
 
   "/.well-known/oauth-authorization-server",
   "/.well-known/oauth-protected-resource/[[...path]]",
+  "/api/mcp/.well-known/glama.json",
   "/api/oauth/authorize",
   "/api/oauth/register",
   "/api/oauth/revoke",

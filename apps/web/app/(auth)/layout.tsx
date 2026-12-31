@@ -5,10 +5,12 @@ import { redirect } from "next/navigation"
 import { SiteHostProvider } from "@/components/site-host"
 import { getSession } from "@/lib/auth"
 import { pickKeys, pickMessages } from "@/lib/i18n/messages"
+import { shouldOnboard } from "@/lib/onboarding-server"
 import { getSiteOrigin } from "@/lib/site"
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  if (await getSession()) redirect("/dashboard")
+  const session = await getSession()
+  if (session) redirect((await shouldOnboard(session.user)) ? "/welcome" : "/dashboard")
 
   const [{ host }, locale, messages] = await Promise.all([
     getSiteOrigin(),

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 
-import { resolveTourSteps, TOUR_STEPS } from "@/lib/tour"
+import { resolveTourSteps, TOUR_STEPS, tourScrollTop } from "@/lib/tour"
 import de from "@/messages/de/onboarding.json"
 import en from "@/messages/en/onboarding.json"
 import es from "@/messages/es/onboarding.json"
@@ -82,5 +82,42 @@ describe("tour steps", () => {
         }
       }
     }
+  })
+
+  test("scrolling a tall top-anchored widget leaves room for the popover below the top bar", () => {
+    const nextScrollY = tourScrollTop({
+      scrollY: 0,
+      viewportHeight: 900,
+      targetTop: 477,
+      targetHeight: 874,
+      side: "top",
+    })
+    expect(nextScrollY).toBe(213)
+    const resultingTop = 477 - (nextScrollY ?? 0)
+    expect(resultingTop).toBeGreaterThanOrEqual(240)
+  })
+
+  test("scrolling a bottom-anchored widget skips scrolling when both target and popover fit", () => {
+    expect(
+      tourScrollTop({
+        scrollY: 0,
+        viewportHeight: 900,
+        targetTop: 157,
+        targetHeight: 296,
+        side: "bottom",
+      }),
+    ).toBeNull()
+  })
+
+  test("scrolling a bottom-anchored header button above the viewport brings it back into view", () => {
+    expect(
+      tourScrollTop({
+        scrollY: 213,
+        viewportHeight: 900,
+        targetTop: -114,
+        targetHeight: 34,
+        side: "bottom",
+      }),
+    ).toBe(0)
   })
 })
