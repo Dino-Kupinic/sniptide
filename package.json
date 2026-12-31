@@ -43,9 +43,9 @@
   "catalogs": {
     "docs": {
       "@types/mdx": "^2.0.14",
-      "fumadocs-core": "16.20.4",
-      "fumadocs-mdx": "16.1.6",
-      "fumadocs-ui": "npm:@fumadocs/base-ui@16.18.2",
+      "fumadocs-core": "17.0.1",
+      "fumadocs-mdx": "16.1.7",
+      "fumadocs-ui": "npm:@fumadocs/base-ui@17.0.1",
       "lucide-react": "^1.96.0"
     },
     "runtime": {

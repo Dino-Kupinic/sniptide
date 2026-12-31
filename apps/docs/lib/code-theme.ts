@@ -25,76 +25,49 @@ const variable: Record<Role, string> = {
   invalid: "--syntax-invalid",
 }
 
-const scopes: Record<Role, string[]> = {
-  keyword: [
-    "keyword",
-    "storage",
-    "variable.language",
-    "keyword.operator.new",
-    "keyword.operator.expression",
-    "keyword.operator.word",
-    "keyword.operator.logical.python",
-    "punctuation.definition.template-expression",
-    "punctuation.section.embedded",
-    "entity.name.tag",
-  ],
+const syntaxScopes: Record<Role, string[]> = {
+  keyword: ["keyword", "preproc", "operator"],
   string: [
     "string",
-    "punctuation.definition.string",
-    "markup.inline.raw",
-    "markup.raw",
-    "markup.fenced_code",
+    "string.escape",
+    "string.regex",
+    "string.special",
+    "string.special.symbol",
+    "text.literal",
   ],
-  constant: ["constant", "support.constant"],
-  function: ["entity.name.function", "support.function", "variable.function"],
-  type: [
-    "entity.name.type",
-    "entity.name.class",
-    "entity.other.inherited-class",
-    "entity.other.attribute-name",
-    "support.type",
-    "support.class",
+  constant: ["constant", "constant.builtin", "boolean", "number"],
+  function: ["function"],
+  type: ["type", "constructor", "enum", "namespace", "attribute"],
+  property: ["property", "property.json_key", "tag"],
+  comment: ["comment", "comment.doc"],
+  punctuation: [
+    "punctuation",
+    "punctuation.bracket",
+    "punctuation.delimiter",
+    "punctuation.list_marker",
+    "punctuation.special",
   ],
-  property: [
-    "variable.other.property",
-    "variable.other.object.property",
-    "meta.object-literal.key",
-    "support.type.property-name",
-    "entity.name.tag.yaml",
-    "variable.other.normal.shell",
-    "variable.other.readwrite.hcl",
-  ],
-  comment: ["comment", "punctuation.definition.comment"],
-  punctuation: ["punctuation", "keyword.operator", "meta.brace"],
-  heading: ["markup.heading", "entity.name.section", "punctuation.definition.heading"],
-  link: ["markup.underline.link", "string.other.link"],
-  invalid: ["invalid"],
+  heading: ["title"],
+  link: ["link_text", "link_uri"],
+  invalid: ["error"],
 }
 
-const order: Role[] = [
-  "punctuation",
-  "keyword",
-  "constant",
-  "function",
-  "type",
-  "property",
-  "string",
-  "comment",
-  "heading",
-  "link",
-  "invalid",
-]
+const syntax = Object.fromEntries(
+  (Object.keys(syntaxScopes) as Role[]).flatMap((role) =>
+    syntaxScopes[role].map((scope) => [scope, { color: `var(${variable[role]})` }]),
+  ),
+)
 
 export const codeTheme = {
+  id: "sniptide",
   name: "sniptide",
-  type: "light" as const,
-  fg: "var(--syntax-foreground)",
-  bg: "transparent",
-  settings: [
-    { settings: { foreground: "var(--syntax-foreground)" } },
-    ...order.map((role) => ({
-      scope: scopes[role],
-      settings: { foreground: `var(${variable[role]})` },
-    })),
-  ],
+  appearance: "light" as const,
+  style: {
+    background: "transparent",
+    foreground: "var(--syntax-foreground)",
+    text: "var(--syntax-foreground)",
+    "editor.background": "transparent",
+    "editor.foreground": "var(--syntax-foreground)",
+    syntax,
+  },
 }
