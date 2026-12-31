@@ -8,14 +8,20 @@ import { authClient } from "@/lib/auth-client"
 
 import { FormError } from "./fields"
 
-export function VerificationNotice({ email }: { email: string }) {
+export function VerificationNotice({
+  email,
+  callbackURL = "/dashboard",
+}: {
+  email: string
+  callbackURL?: string
+}) {
   const t = useTranslations("Auth")
   const [status, setStatus] = React.useState<"idle" | "sending" | "sent" | "error">("idle")
 
   async function resend() {
     setStatus("sending")
     const { error } = await authClient
-      .sendVerificationEmail({ email, callbackURL: "/dashboard" })
+      .sendVerificationEmail({ email, callbackURL })
       .catch(() => ({ error: true }))
     setStatus(error ? "error" : "sent")
   }

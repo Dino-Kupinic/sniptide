@@ -8,7 +8,6 @@ import { cn } from "@sniptide/ui/lib/utils"
 import { isValidUsername, USERNAME_PATTERN } from "@workspace/auth/username"
 import { useTranslations } from "next-intl"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { useSiteHost } from "@/components/site-host"
@@ -59,7 +58,6 @@ export function SignUpForm({
 }) {
   const t = useTranslations("Auth")
   const host = useSiteHost()
-  const router = useRouter()
   const [username, setUsername] = React.useState("")
   const [password, setPassword] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
@@ -67,6 +65,8 @@ export function SignUpForm({
   const [productEmails, setProductEmails] = React.useState(false)
   const [verificationEmail, setVerificationEmail] = React.useState<string | null>(null)
   const availability = useUsernameAvailability(username)
+
+  const afterSignUp = redirectTo === "/dashboard" ? "/welcome" : redirectTo
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -86,7 +86,7 @@ export function SignUpForm({
         username,
         email,
         password,
-        callbackURL: redirectTo,
+        callbackURL: afterSignUp,
         ...(offerProductEmails && productEmails ? { productEmails: true } : {}),
       })
       .catch(() => ({ error: { status: 0, code: "NETWORK_ERROR" } }))
@@ -113,11 +113,11 @@ export function SignUpForm({
 
     track("signed_up", { method: "email" })
     rememberSignInMethod("email")
-    router.replace(redirectTo)
-    router.refresh()
+    window.location.assign(afterSignUp)
   }
 
-  if (verificationEmail) return <VerificationNotice email={verificationEmail} />
+  if (verificationEmail)
+    return <VerificationNotice email={verificationEmail} callbackURL={afterSignUp} />
 
   return (
     <>

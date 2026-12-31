@@ -15,11 +15,12 @@ function PopoverContent({
   sideOffset = 6,
   anchor,
   collisionPadding,
+  sticky,
   ...props
 }: PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
-    "align" | "side" | "sideOffset" | "anchor" | "collisionPadding"
+    "align" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "sticky"
   >) {
   return (
     <PopoverPrimitive.Portal>
@@ -30,6 +31,7 @@ function PopoverContent({
         sideOffset={sideOffset}
         anchor={anchor}
         collisionPadding={collisionPadding}
+        sticky={sticky}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
