@@ -110,7 +110,7 @@ export async function dailySeries(rows: SQL, first: number): Promise<Series> {
   return series
 }
 
-export async function hourlyRows(from: number, to: number, ids: SQL) {
+export async function hourlyRows(from: number, to: number, ids: SQL): Promise<SeriesRow[]> {
   return getDb().execute<SeriesRow>(sql`
     SELECT floor(extract(epoch FROM e.at) / 3600)::int AS slot,
       (count(*) FILTER (WHERE e.kind = 'view'))::int AS views,
@@ -190,7 +190,7 @@ export async function languages(rows: SQL) {
   return found.map((row) => ({ language: row.language, views: row.views }))
 }
 
-export async function breakdown(rows: SQL) {
+export async function breakdown(rows: SQL): Promise<BreakdownRow[]> {
   return getDb().execute<BreakdownRow>(sql`
     SELECT dimension::text AS dimension, key, hits, keys, total FROM (
       SELECT dimension, key, hits,
