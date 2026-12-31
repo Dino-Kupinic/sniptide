@@ -56,9 +56,11 @@ export class Autosaver<T> {
   private attempt = 0
   private inflight: Promise<void> | null = null
 
-  private debounceTimer: unknown = null
-  private maxWaitTimer: unknown = null
-  private retryTimer: unknown = null
+  private pendingTimers: Record<"debounce" | "maxWait" | "retry", unknown> = {
+    debounce: null,
+    maxWait: null,
+    retry: null,
+  }
 
   constructor(options: AutosaverOptions<T>) {
     this.options = options
@@ -102,7 +104,7 @@ export class Autosaver<T> {
       return
     }
 
-    this.clear("retryTimer")
+    this.clear("retry")
     this.attempt = 0
     const reason = this.options.validate?.(value) ?? null
     if (reason) {
@@ -177,27 +179,27 @@ export class Autosaver<T> {
     if (!this.disposed) this.options.onState(state)
   }
 
-  private clear(name: "debounceTimer" | "maxWaitTimer" | "retryTimer") {
-    if (this[name] !== null) this.timers.clear(this[name])
-    this[name] = null
+  private clear(name: "debounce" | "maxWait" | "retry") {
+    if (this.pendingTimers[name] !== null) this.timers.clear(this.pendingTimers[name])
+    this.pendingTimers[name] = null
   }
 
   private cancelTimers() {
-    this.clear("debounceTimer")
-    this.clear("maxWaitTimer")
-    this.clear("retryTimer")
+    this.clear("debounce")
+    this.clear("maxWait")
+    this.clear("retry")
   }
 
   private schedule() {
-    this.clear("debounceTimer")
-    this.debounceTimer = this.timers.set(() => {
-      this.debounceTimer = null
+    this.clear("debounce")
+    this.pendingTimers.debounce = this.timers.set(() => {
+      this.pendingTimers.debounce = null
       void this.run()
     }, this.delayMs)
 
-    if (this.maxWaitTimer === null) {
-      this.maxWaitTimer = this.timers.set(() => {
-        this.maxWaitTimer = null
+    if (this.pendingTimers.maxWait === null) {
+      this.pendingTimers.maxWait = this.timers.set(() => {
+        this.pendingTimers.maxWait = null
         void this.run()
       }, this.maxWaitMs)
     }
@@ -231,8 +233,8 @@ export class Autosaver<T> {
         })
         const wait =
           this.retryDelaysMs[Math.min(this.attempt, this.retryDelaysMs.length) - 1] ?? 30_000
-        this.retryTimer = this.timers.set(() => {
-          this.retryTimer = null
+        this.pendingTimers.retry = this.timers.set(() => {
+          this.pendingTimers.retry = null
           void this.run()
         }, wait)
         return
