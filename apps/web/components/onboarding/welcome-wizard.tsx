@@ -6,7 +6,6 @@ import { Logo } from "@sniptide/ui/components/logo"
 import { cn } from "@sniptide/ui/lib/utils"
 import { ArrowLeftIcon, BotIcon, CompassIcon, ServerIcon, Share2Icon } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useRouter } from "next/navigation"
 import * as React from "react"
 
 import { LifeField } from "@/components/auth/life-field"
@@ -46,7 +45,6 @@ export function WelcomeWizard({
   offerProductEmails?: ProductEmailOffer | null
 }) {
   const t = useTranslations("Onboarding")
-  const router = useRouter()
   const [step, setStep] = React.useState<OnboardingStep>(initialStep)
   const [source, setSource] = React.useState<SignupSource | null>(initialSource)
   const [useCase, setUseCase] = React.useState<UseCase | null>(initialUseCase)
@@ -90,8 +88,7 @@ export function WelcomeWizard({
       agent_setup_copied: copied,
       agent_connected: connected ?? "none",
     })
-    router.replace("/dashboard")
-    router.refresh()
+    window.location.assign("/dashboard")
   }
 
   async function save(action: () => Promise<{ ok: boolean; error?: string }>) {
