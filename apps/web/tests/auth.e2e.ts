@@ -60,6 +60,20 @@ test("sign-in rejects the wrong password and opens the dashboard with the right 
 })
 
 anonymousTest(
+  "signing up directly lands on the welcome onboarding questions",
+  async ({ app, browser, screen }) => {
+    await app.open("/sign-up")
+    const name = `welcome${Date.now() % 1_000_000}`
+    await screen.getByLabel("Username").fill(name)
+    await screen.getByLabel("Email").fill(`${name}@example.test`)
+    await screen.getByLabel("Password", { exact: true }).fill(credentials.user("tester").password)
+    await screen.getByRole("button", "Create account").tap()
+    await expect(browser).toHaveURL("/welcome")
+    await expect(screen.getByRole("heading", "How did you hear about Sniptide?")).toBeVisible()
+  },
+)
+
+anonymousTest(
   "a pending signup offers email verification and a resend instead of opening the dashboard",
   async ({ app, browser, screen }) => {
     await browser.route("**/api/auth/sign-up/email", async (route) => {

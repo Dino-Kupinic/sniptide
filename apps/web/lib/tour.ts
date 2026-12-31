@@ -1,4 +1,4 @@
-type TourSide = "top" | "right" | "bottom"
+export type TourSide = "top" | "right" | "bottom"
 
 export type TourBody = "bodyLibrary" | "bodyTab" | "bodyMobile"
 
@@ -95,3 +95,64 @@ export function resolveTourSteps(
 export const TOUR_PATH = "/dashboard"
 
 export type TourTrigger = "auto" | "menu"
+
+export interface TourScrollInput {
+  scrollY: number
+  viewportHeight: number
+  targetTop: number
+  targetHeight: number
+  side: TourSide
+}
+
+const TOP_BAR_CLEARANCE = 64
+const BOTTOM_CLEARANCE = 24
+const POPOVER_CLEARANCE = 200
+
+export function tourScrollTop({
+  scrollY,
+  viewportHeight,
+  targetTop,
+  targetHeight,
+  side,
+}: TourScrollInput): number | null {
+  const absTop = scrollY + targetTop
+  const targetBottom = targetTop + targetHeight
+
+  if (side === "top") {
+    const desiredTop = Math.min(
+      TOP_BAR_CLEARANCE + POPOVER_CLEARANCE,
+      Math.round(viewportHeight * 0.36),
+    )
+    const minVisibleTarget = Math.min(
+      targetHeight,
+      Math.max(120, viewportHeight - desiredTop - BOTTOM_CLEARANCE),
+    )
+    if (
+      targetTop >= desiredTop &&
+      targetTop + minVisibleTarget <= viewportHeight - BOTTOM_CLEARANCE
+    ) {
+      return null
+    }
+    return Math.max(0, Math.round(absTop - desiredTop))
+  }
+
+  if (side === "bottom") {
+    if (
+      targetTop >= TOP_BAR_CLEARANCE &&
+      targetBottom + POPOVER_CLEARANCE <= viewportHeight - BOTTOM_CLEARANCE
+    ) {
+      return null
+    }
+    const available = viewportHeight - TOP_BAR_CLEARANCE - BOTTOM_CLEARANCE
+    if (targetHeight + POPOVER_CLEARANCE <= available) {
+      const extra = Math.round((available - targetHeight - POPOVER_CLEARANCE) / 3)
+      return Math.max(0, Math.round(absTop - TOP_BAR_CLEARANCE - extra))
+    }
+    return Math.max(0, Math.round(absTop - TOP_BAR_CLEARANCE - 12))
+  }
+
+  if (targetTop >= TOP_BAR_CLEARANCE && targetBottom <= viewportHeight - BOTTOM_CLEARANCE) {
+    return null
+  }
+  return Math.max(0, Math.round(absTop - Math.round(viewportHeight * 0.25)))
+}
