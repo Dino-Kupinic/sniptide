@@ -34,7 +34,7 @@ import {
   SelfHostVisual,
 } from "@/components/visuals"
 
-export function getMDXComponents(components?: MDXComponents) {
+export function getMDXComponents(components?: MDXComponents): MDXComponents {
   return {
     ...defaultMdxComponents,
     Callout,
