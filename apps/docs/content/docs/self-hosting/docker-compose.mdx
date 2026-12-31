@@ -58,8 +58,8 @@ Compose reads the app's settings from the `.env` file next to `docker-compose.ym
 you pick another file with `--env-file`. Variables exported in your shell don't reach the app;
 put them in `.env`, or in `docker-compose.override.yml` under `services.app.environment`.
 `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CLIENT_IP_SOURCE`, `TRUSTED_PROXIES`,
-`SNIPTIDE_EDITION` (default `selfhost`) and `TELEMETRY` (default `on`) are set by
-`docker-compose.yml` itself.
+`SNIPTIDE_EDITION` (default `selfhost`), `TELEMETRY` (default `on`) and `UPDATE_CHECK` (default
+`on`) are set by `docker-compose.yml` itself.
 
 ## Add HTTPS with the bundled proxy
 

@@ -37,8 +37,9 @@ account at `https://<your-domain>`.
 - `CLIENT_IP_SOURCE=x-forwarded-for` and `TRUSTED_PROXIES=private`, because Coolify's proxy appends
   the visitor's address to `X-Forwarded-For`. See
   [Reverse proxy and client IP](/self-hosting/reverse-proxy).
-- `SNIPTIDE_EDITION=selfhost`, `TELEMETRY=on` and `TELEMETRY_DEPLOYMENT=coolify` (set
-  `TELEMETRY=off` to opt out of daily instance reports).
+- `SNIPTIDE_EDITION=selfhost`, `TELEMETRY=on`, `TELEMETRY_DEPLOYMENT=coolify` and
+  `UPDATE_CHECK=on` (set `TELEMETRY=off` to opt out of daily instance reports, or
+  `UPDATE_CHECK=off` to stop release checks).
 - Every other setting keeps the app's default, which suits a small instance.
 - Memory ceilings through `SNIPTIDE_MEMORY` and `POSTGRES_MEMORY`, unset by default. See
   [Memory](/self-hosting/memory).

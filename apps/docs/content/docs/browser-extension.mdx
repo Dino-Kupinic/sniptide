@@ -13,10 +13,17 @@ Sign in to your instance through the browser using [OAuth](/oauth).
 
 - Chrome 127 or newer, or another Chromium browser of the same age.
 - A Sniptide account and your instance address.
-- The extension isn't in the Chrome Web Store yet. Until it is, you build it from the
-  [repository](https://github.com/Dino-Kupinic/sniptide) with [Bun](https://bun.sh).
 
 ## Install the extension
+
+1. Open [Sniptide on the Chrome Web Store](https://chromewebstore.google.com/detail/sniptide-%E2%80%93-code-snippets/oamoffbgncajgmeafljmjmjdpeeliecl)
+   and select **Add to Chrome**.
+2. Pin **Sniptide** to the toolbar from the extensions menu.
+
+### Build from source
+
+To run an unreleased build from the [repository](https://github.com/Dino-Kupinic/sniptide) with
+[Bun](https://bun.sh):
 
 1. From the repository root, build the extension:
 
@@ -28,9 +35,9 @@ Sign in to your instance through the browser using [OAuth](/oauth).
    The build writes the unpacked extension to `apps/extension/dist`.
 
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Select **Load unpacked** and choose `apps/extension/dist`. Confirm **Sniptide – Code Snippets & Pastebin**
-   appears in the extension list with no errors.
-4. Pin **Sniptide – Code Snippets & Pastebin** to the toolbar from the extensions menu.
+3. Select **Load unpacked** and choose `apps/extension/dist`. Confirm the extension appears in the
+   list with no errors.
+4. Pin it to the toolbar from the extensions menu.
 
 ## Sign in
 

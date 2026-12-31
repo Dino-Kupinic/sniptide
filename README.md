@@ -33,7 +33,7 @@ curl -fsSL https://sniptide.com/install.sh | sh
 
 The script asks for your domain, generates the secrets, starts Sniptide and Postgres with Docker
 Compose, serves your domain over HTTPS through the bundled Caddy proxy, and closes sign-up once
-your account exists. Run it again in the same folder to upgrade.
+your account exists. Run it again from the same parent folder (or pass `--dir <path>`) to upgrade.
 To install Docker first, run `curl -fsSL https://get.docker.com | sh`.
 
 To skip the questions, pass the domain:
