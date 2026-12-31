@@ -84,7 +84,11 @@ export function SocialButtons({
       .social({
         provider,
         callbackURL: withAuthMarker(callbackURL, "signed_in", provider),
-        newUserCallbackURL: withAuthMarker(callbackURL, "signed_up", provider),
+        newUserCallbackURL: withAuthMarker(
+          callbackURL === "/dashboard" ? "/welcome" : callbackURL,
+          "signed_up",
+          provider,
+        ),
       })
       .catch(() => ({ error: { message: undefined } }))
     if (error) {

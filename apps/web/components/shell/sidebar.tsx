@@ -195,7 +195,7 @@ export function Sidebar({
 }
 
 const listsClass =
-  "-mx-2 flex min-h-0 flex-1 scroll-fade scrollbar-subtle flex-col gap-3 overflow-y-auto px-2"
+  "-mx-2 -my-1 flex min-h-0 flex-1 scroll-fade scrollbar-subtle flex-col gap-3 overflow-y-auto px-2 py-1"
 
 function SidebarLists({
   pathname,

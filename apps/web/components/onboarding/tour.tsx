@@ -8,9 +8,17 @@ import * as React from "react"
 
 import { track } from "@/lib/analytics"
 import { markTourSeen } from "@/lib/onboarding-actions"
-import { type ResolvedTourStep, resolveTourSteps, TOUR_PATH, type TourTrigger } from "@/lib/tour"
+import {
+  type ResolvedTourStep,
+  resolveTourSteps,
+  TOUR_PATH,
+  tourScrollTop,
+  type TourSide,
+  type TourTrigger,
+} from "@/lib/tour"
 
 const START_DELAY_MS = 500
+const TOUR_COLLISION_PADDING = { top: 64, right: 12, bottom: 16, left: 12 } as const
 
 const TourContext = React.createContext<{ start: () => void } | null>(null)
 
@@ -27,10 +35,68 @@ function findTarget(name: string) {
   return null
 }
 
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+}
+
+function scrollTargetIntoView(element: HTMLElement, side: TourSide) {
+  const behavior = scrollBehavior()
+  let node: HTMLElement | null = element.parentElement
+  let inPinnedChrome = false
+  let scrollContainer: HTMLElement | null = null
+
+  while (node && node !== document.documentElement) {
+    const style = window.getComputedStyle(node)
+    if (
+      !scrollContainer &&
+      (style.overflowY === "auto" || style.overflowY === "scroll") &&
+      node.scrollHeight > node.clientHeight
+    ) {
+      scrollContainer = node
+    }
+    if (style.position === "fixed" || style.position === "sticky") {
+      inPinnedChrome = true
+    }
+    node = node.parentElement
+  }
+
+  if (scrollContainer) {
+    const containerRect = scrollContainer.getBoundingClientRect()
+    const targetRect = element.getBoundingClientRect()
+    const pad = 8
+    if (targetRect.top < containerRect.top + pad) {
+      scrollContainer.scrollBy({ top: targetRect.top - containerRect.top - pad, behavior })
+    } else if (targetRect.bottom > containerRect.bottom - pad) {
+      scrollContainer.scrollBy({ top: targetRect.bottom - containerRect.bottom + pad, behavior })
+    }
+  }
+
+  if (inPinnedChrome) return
+
+  const rect = element.getBoundingClientRect()
+  const nextScrollY = tourScrollTop({
+    scrollY: window.scrollY,
+    viewportHeight: window.innerHeight,
+    targetTop: rect.top,
+    targetHeight: rect.height,
+    side,
+  })
+  if (nextScrollY !== null && Math.abs(nextScrollY - window.scrollY) > 2) {
+    window.scrollTo({ top: nextScrollY, behavior })
+  }
+}
+
 interface Run {
   trigger: TourTrigger
   steps: ResolvedTourStep[]
   index: number
+}
+
+interface ActiveView {
+  step: ResolvedTourStep
+  number: number
+  total: number
+  anchor: HTMLElement
 }
 
 export function TourProvider({
@@ -46,6 +112,7 @@ export function TourProvider({
   const t = useTranslations("Tour")
   const pathname = usePathname()
   const router = useRouter()
+  const autoStarted = React.useRef(autoStart)
   const [pending, setPending] = React.useState<TourTrigger | null>(autoStart ? "auto" : null)
   const [run, setRunState] = React.useState<Run | null>(null)
 
@@ -54,7 +121,7 @@ export function TourProvider({
     runRef.current = next
     setRunState(next)
   }, [])
-  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null)
+  const [active, setActive] = React.useState<ActiveView | null>(null)
   const nextRef = React.useRef<HTMLButtonElement>(null)
   const beforeStart = React.useRef(onBeforeStart)
   beforeStart.current = onBeforeStart
@@ -62,8 +129,14 @@ export function TourProvider({
   const onDashboard = pathname === TOUR_PATH
   const step = run ? (run.steps[run.index] ?? null) : null
 
-  const shown = React.useRef<{ step: ResolvedTourStep; number: number; total: number } | null>(null)
-  if (run && step) shown.current = { step, number: run.index + 1, total: run.steps.length }
+  const lastView = React.useRef<ActiveView | null>(null)
+  if (active) lastView.current = active
+
+  React.useEffect(() => {
+    if (!autoStart || autoStarted.current) return
+    autoStarted.current = true
+    setPending("auto")
+  }, [autoStart])
 
   React.useEffect(() => {
     if (!pending || !onDashboard) return
@@ -104,7 +177,7 @@ export function TourProvider({
   React.useEffect(() => {
     const current = runRef.current
     if (!step || !current) {
-      setAnchor(null)
+      setActive(null)
       return
     }
     const element = findTarget(step.target.name)
@@ -113,8 +186,13 @@ export function TourProvider({
       return
     }
     element.setAttribute("data-tour-current", "")
-    element.scrollIntoView({ block: "nearest" })
-    setAnchor(element)
+    scrollTargetIntoView(element, step.target.side)
+    setActive({
+      step,
+      number: current.index + 1,
+      total: current.steps.length,
+      anchor: element,
+    })
     track("tour_step_viewed", {
       trigger: current.trigger,
       step: step.id,
@@ -138,25 +216,26 @@ export function TourProvider({
   }, [onDashboard, router, finish])
 
   const context = React.useMemo(() => ({ start }), [start])
-  const view = shown.current
+  const view = active ?? lastView.current
   const last = view ? view.number === view.total : false
 
   return (
     <TourContext.Provider value={context}>
       {children}
       <Popover
-        open={step !== null && anchor !== null}
+        open={active !== null}
         onOpenChange={(open, details) => {
           if (!open && details.reason === "escape-key") finish("skipped", "dismissed")
         }}
       >
         {view ? (
           <PopoverContent
-            anchor={anchor}
+            anchor={view.anchor}
             side={view.step.target.side}
             align="start"
             sideOffset={10}
-            collisionPadding={12}
+            collisionPadding={TOUR_COLLISION_PADDING}
+            sticky
             initialFocus={nextRef}
             data-tour-step={view.step.id}
             className="flex w-80 max-w-[calc(100vw-1.5rem)] flex-col gap-3 p-4"
