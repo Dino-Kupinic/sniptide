@@ -96,6 +96,19 @@ describe("incoming webhook delivery", () => {
     expect(JSON.parse(String(calls[1]?.init.body)).embeds[0]).not.toHaveProperty("image")
   })
 
+  test("preserves custom-link @handle/name slugs without percent-encoding the slash", async () => {
+    serve()
+    await sendWebhook(
+      "slack",
+      SLACK,
+      { slug: "@dino/notes", title: "Notes", visibility: "public" },
+      "https://sniptide.com",
+    )
+    expect(JSON.parse(String(calls[0]?.init.body))).toMatchObject({
+      text: "Notes\nhttps://sniptide.com/@dino/notes",
+    })
+  })
+
   test("errors and timeouts stay generic and never retry", async () => {
     serve(429)
     expect(

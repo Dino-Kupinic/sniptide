@@ -15,6 +15,8 @@ describe(".env files", () => {
           'D="double\\nline \\"quoted\\" \\\\ back"',
           'E="real',
           'newline"',
+          'H="keep trailing   ',
+          'next"',
           "F=",
           "G=a#b",
           "A=2",
@@ -26,6 +28,7 @@ describe(".env files", () => {
       { name: "C", value: "single $HOME # not a comment" },
       { name: "D", value: 'double\nline "quoted" \\ back' },
       { name: "E", value: "real\nnewline" },
+      { name: "H", value: "keep trailing   \nnext" },
       { name: "F", value: "" },
       { name: "G", value: "a#b" },
     ])

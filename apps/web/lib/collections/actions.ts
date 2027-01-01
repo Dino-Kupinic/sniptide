@@ -86,7 +86,7 @@ const snapshotSchema = z.object({
   icon: z.enum(ICONS),
   hue: z.enum(HUES),
   createdAt: z.number().int().positive(),
-  pastes: z.array(z.string().min(1).max(40)).max(10_000),
+  pastes: z.array(z.string().min(1).max(72)).max(10_000),
 })
 
 const restoreFailures = {

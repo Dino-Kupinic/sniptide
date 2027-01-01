@@ -27,7 +27,7 @@ export function previewLines(content: string) {
 }
 
 export function previewMetadata(preview: PastePreview, origin: string): Metadata {
-  const url = `${origin}/${encodeURIComponent(preview.slug)}`
+  const url = `${origin}/${preview.slug}`
   const title = `${preview.title} · Sniptide`
   const description = `${getLanguage(preview.language).name} · ${preview.name} · Shared with Sniptide`
   const image = {

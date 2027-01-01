@@ -15,13 +15,17 @@ export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin")
   if (!origin) return false
   const { appUrl } = getConfig()
-  if (appUrl && origin === new URL(appUrl).origin) return true
+  if (appUrl) return origin === new URL(appUrl).origin
   const host =
     request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ??
     request.headers.get("host") ??
     new URL(request.url).host
+  const proto =
+    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ??
+    new URL(request.url).protocol.replace(/:$/, "")
   try {
-    return new URL(origin).host === host
+    const parsed = new URL(origin)
+    return parsed.host === host && parsed.protocol === `${proto}:`
   } catch {
     return false
   }

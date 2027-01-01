@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm"
 import { PEER_ADDRESS_HEADER } from "@/lib/client-ip"
 import { getConfig } from "@/lib/config"
 import { getDb } from "@/lib/db"
-import { CDN_CACHE_HEADER, cdnCacheHeaders, edgeCacheTtl } from "@/lib/edge-cache"
+import { CDN_CACHE_HEADER, cdnCacheHeaders, EDGE_MARK_HEADER, edgeCacheTtl } from "@/lib/edge-cache"
 import { hasFeature } from "@/lib/edition"
 import { handleApiFastPath } from "@/lib/http-fast-path-api"
 import {
@@ -327,11 +327,10 @@ function writeRawResponse(
   }
 
   if (requestedFile === null) {
-    let ttl = config.edgeCache.ttl
-    if (ttl > 0 && cached.pasteExpiresAt !== null) {
-      ttl = Math.min(ttl, Math.max(0, Math.floor((cached.pasteExpiresAt - Date.now()) / 1000)))
-    }
-    if (ttl > 0) Object.assign(headers, cdnCacheHeaders(ttl))
+    Object.assign(
+      headers,
+      cdnCacheHeaders(config.edgeCache.ttl, { expiresAt: cached.pasteExpiresAt }),
+    )
   }
 
   void recordPasteEvent(cached.id, "raw", webHeaders)
@@ -393,6 +392,41 @@ function captureResponseHeaders(response: ServerResponse): Record<string, string
   return out
 }
 
+function applyExpiryCdnHeaders(
+  headers: Record<string, string>,
+  expiresAt: number | null,
+): Record<string, string> {
+  if (expiresAt === null) return headers
+  const cdnKey = Object.keys(headers).find(
+    (key) => key.toLowerCase() === CDN_CACHE_HEADER.toLowerCase(),
+  )
+  if (!cdnKey) return headers
+  const next = { ...headers }
+  const clamped = cdnCacheHeaders(edgeCacheTtl(), { expiresAt })
+  if (clamped[CDN_CACHE_HEADER]) {
+    next[cdnKey] = clamped[CDN_CACHE_HEADER]
+  } else {
+    delete next[cdnKey]
+  }
+  const markKey = Object.keys(next).find(
+    (key) => key.toLowerCase() === EDGE_MARK_HEADER.toLowerCase(),
+  )
+  if (!clamped[EDGE_MARK_HEADER] && markKey) delete next[markKey]
+  return next
+}
+
+function clampResponseEdgeCache(response: ServerResponse, expiresAt: number | null | undefined) {
+  if (expiresAt === null || expiresAt === undefined || response.headersSent) return
+  if (response.getHeader(CDN_CACHE_HEADER) === undefined) return
+  const clamped = cdnCacheHeaders(edgeCacheTtl(), { expiresAt })
+  if (clamped[CDN_CACHE_HEADER]) {
+    response.setHeader(CDN_CACHE_HEADER, clamped[CDN_CACHE_HEADER])
+  } else {
+    response.removeHeader(CDN_CACHE_HEADER)
+  }
+  if (!clamped[EDGE_MARK_HEADER]) response.removeHeader(EDGE_MARK_HEADER)
+}
+
 function writeCachedHtmlResponse(
   request: IncomingMessage,
   response: ServerResponse,
@@ -410,7 +444,7 @@ function writeCachedHtmlResponse(
   }
 
   if (etagMatches(headerString(request.headers["if-none-match"]), cached.etag)) {
-    response.writeHead(304, cached.notModifiedHeaders)
+    response.writeHead(304, applyExpiryCdnHeaders(cached.notModifiedHeaders, cached.pasteExpiresAt))
     response.end()
     return true
   }
@@ -428,7 +462,7 @@ function writeCachedHtmlResponse(
     body = cached.rawBuf
     headers = cached.rawHeaders
   }
-  response.writeHead(200, headers)
+  response.writeHead(200, applyExpiryCdnHeaders(headers, cached.pasteExpiresAt))
   response.end(request.method === "HEAD" ? undefined : body)
   return true
 }
@@ -516,6 +550,7 @@ function handleShareRequest(
   let capturedBytes = 0
   let overflow = false
 
+  const origWriteHead = response.writeHead
   const origWrite = response.write
   const origEnd = response.end
 
@@ -538,7 +573,16 @@ function handleShareRequest(
     chunks.push(buf)
   }
 
+  response.writeHead = function (
+    this: ServerResponse,
+    ...args: Parameters<ServerResponse["writeHead"]>
+  ) {
+    clampResponseEdgeCache(this, slot.meta?.pasteExpiresAt)
+    return Reflect.apply(origWriteHead, this, args)
+  } as ServerResponse["writeHead"]
+
   response.write = function (this: ServerResponse, ...args: Parameters<ServerResponse["write"]>) {
+    clampResponseEdgeCache(this, slot.meta?.pasteExpiresAt)
     if (this.statusCode === 200) {
       recordChunk(args[0], typeof args[1] === "string" ? (args[1] as BufferEncoding) : undefined)
     }
@@ -546,6 +590,7 @@ function handleShareRequest(
   } as ServerResponse["write"]
 
   response.end = function (this: ServerResponse, ...args: Parameters<ServerResponse["end"]>) {
+    clampResponseEdgeCache(this, slot.meta?.pasteExpiresAt)
     let stored: CachedHtmlEntry | null = null
     if (slot.meta && this.statusCode === 200 && !overflow) {
       if (typeof args[0] !== "function") {

@@ -8,6 +8,7 @@ import {
   OAuthError,
   readCallback,
 } from "../src/index"
+import { createSessions, type Session, SignedOutError } from "../src/sessions"
 import { fakeInstance, INSTANCE, REDIRECT } from "../src/testing"
 
 describe("instanceOrigin", () => {
@@ -110,5 +111,128 @@ describe("readCallback", () => {
     expect(() =>
       readCallback(`${REDIRECT}?error=invalid_scope&error_description=Nope.&state=s1`, expected),
     ).toThrow("Nope.")
+  })
+})
+
+describe("createSessions renew", () => {
+  const baseSession = async (): Promise<Session> => {
+    const instance = fakeInstance()
+    const endpoints = await discover(instance.fetch, INSTANCE)
+    return {
+      kind: "oauth",
+      instance: INSTANCE,
+      clientId: "sntc_1",
+      endpoints,
+      accessToken: "old-access",
+      refreshToken: "old-refresh",
+      expiresAt: 1_000,
+      scopes: ["read", "write"],
+      account: {
+        instance: INSTANCE,
+        name: "Ada",
+        username: "ada",
+        canWrite: true,
+        method: "oauth",
+      },
+    }
+  }
+
+  test("preserves the stored session on transient 429 and 5xx refresh failures", async () => {
+    for (const [status, body] of [
+      [429, JSON.stringify({ error: "slow_down", error_description: "Slow down." })],
+      [500, JSON.stringify({ error: "server_error", error_description: "Boom." })],
+      [502, "<html>Bad Gateway</html>"],
+    ] as const) {
+      let stored: Session | null = await baseSession()
+      const sessions = createSessions({
+        clientName: "Test",
+        redirectUri: REDIRECT,
+        authorize: async () => "",
+        now: () => 10_000,
+        storage: {
+          get: async () => stored,
+          set: async (next) => {
+            stored = next
+          },
+        },
+        fetch: (async () =>
+          new Response(body, {
+            status,
+            headers: { "content-type": status === 502 ? "text/html" : "application/json" },
+          })) as unknown as typeof fetch,
+      })
+
+      await expect(sessions.run(async () => "ok")).rejects.toBeInstanceOf(OAuthError)
+      expect(stored).not.toBeNull()
+    }
+  })
+
+  test("clears storage on permanent invalid_grant refresh failure", async () => {
+    let stored: Session | null = await baseSession()
+    const sessions = createSessions({
+      clientName: "Test",
+      redirectUri: REDIRECT,
+      authorize: async () => "",
+      now: () => 10_000,
+      storage: {
+        get: async () => stored,
+        set: async (next) => {
+          stored = next
+        },
+      },
+      fetch: (async () =>
+        Response.json(
+          { error: "invalid_grant", error_description: "Expired." },
+          { status: 400 },
+        )) as unknown as typeof fetch,
+    })
+
+    await expect(sessions.run(async () => "ok")).rejects.toBeInstanceOf(SignedOutError)
+    expect(stored).toBeNull()
+  })
+
+  test("does not resurrect a session signed out while refresh is in flight", async () => {
+    let stored: Session | null = await baseSession()
+    let releaseRefresh!: () => void
+    const refreshStarted = new Promise<void>((resolve) => {
+      releaseRefresh = resolve
+    })
+    let finishRefresh!: () => void
+    const waitForRelease = new Promise<void>((resolve) => {
+      finishRefresh = resolve
+    })
+
+    const sessions = createSessions({
+      clientName: "Test",
+      redirectUri: REDIRECT,
+      authorize: async () => "",
+      now: () => 10_000,
+      storage: {
+        get: async () => stored,
+        set: async (next) => {
+          stored = next
+        },
+      },
+      fetch: (async (url: string | URL | Request) => {
+        if (String(url).endsWith("/api/oauth/token")) {
+          releaseRefresh()
+          await waitForRelease
+          return Response.json({
+            access_token: "new-access",
+            refresh_token: "new-refresh",
+            expires_in: 3600,
+          })
+        }
+        return new Response(null, { status: 200 })
+      }) as unknown as typeof fetch,
+    })
+
+    const pending = sessions.run(async () => "ok")
+    await refreshStarted
+    await sessions.signOut()
+    finishRefresh()
+
+    await expect(pending).rejects.toBeInstanceOf(SignedOutError)
+    expect(stored).toBeNull()
   })
 })

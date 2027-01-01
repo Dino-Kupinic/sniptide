@@ -170,6 +170,21 @@ describe("built Node CLI", () => {
     expect(JSON.parse(result.stdout).data.id).toBe("paste-1")
   })
 
+  test("pushes ./ and paths with repeated trailing slashes", async () => {
+    await fixture()
+    const dotSlash = await cli(["push", "./", "--dry-run", "--json"])
+    expect(dotSlash.code).toBe(0)
+    expect(JSON.parse(dotSlash.stdout).data.files.map((f: { name: string }) => f.name)).toEqual([
+      "src/components/Button.tsx",
+    ])
+
+    const trailingSlashes = await cli(["push", "src//", "--dry-run", "--json"])
+    expect(trailingSlashes.code).toBe(0)
+    expect(
+      JSON.parse(trailingSlashes.stdout).data.files.map((f: { name: string }) => f.name),
+    ).toEqual(["src/components/Button.tsx"])
+  })
+
   test("captures inclusive line selections without changing line endings", async () => {
     await fixture("src/query.sql", "first\r\nsecond\r\nthird")
     const result = await cli(["push", "src/query.sql", "--lines", "2:3", "--dry-run", "--json"])
@@ -425,6 +440,27 @@ syncBuiltinESMExports()
     handler = () => Response.json({ pastes: [], nextCursor: null })
     const empty = await cli(["skill", "ui", "--json"], target)
     expect(JSON.parse(empty.stderr).error.message).toContain("no pastes")
+  })
+
+  test("skill exports valid pastes whose prefixed snippet path exceeds 120 characters", async () => {
+    const longFile = `${"a".repeat(50)}/${"b".repeat(50)}/index.ts`
+    const longSlug = `@${"user".repeat(6)}/${"snippet".repeat(5)}`
+    handler = (req) =>
+      new URL(req.url).pathname.endsWith("/collections")
+        ? Response.json({ collections: [{ slug: "ui", name: "UI" }] })
+        : Response.json({
+            pastes: [
+              {
+                ...saved,
+                slug: longSlug,
+                files: [{ name: longFile, language: "typescript", content: "export {}" }],
+              },
+            ],
+            nextCursor: null,
+          })
+    const result = await cli(["skill", "ui", "--dry-run", "--json"], target)
+    expect(result.code).toBe(0)
+    expect(JSON.parse(result.stdout).data.files).toContain(`snippets/${longSlug}/${longFile}`)
   })
 
   test("preflights conflicts before writing and only overwrites with --force", async () => {

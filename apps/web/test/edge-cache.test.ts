@@ -4,6 +4,7 @@ import { NextRequest } from "next/server"
 
 import {
   CDN_CACHE_HEADER,
+  cdnCacheHeaders,
   EDGE_CACHE_HEADER,
   EDGE_MARK_HEADER,
   edgeCachedUrls,
@@ -143,4 +144,19 @@ test("anonymous English GET/HEAD /new is edge-cacheable without setting the shar
   const demo = proxy(request("/new"))
   expect(demo.headers.get(CDN_CACHE_HEADER)).toBeNull()
   expect(demo.headers.get(EDGE_MARK_HEADER)).toBeNull()
+})
+
+test("cdnCacheHeaders clamps expiring pastes and drops stale-while-revalidate", () => {
+  const now = 1_700_000_000_000
+  expect(cdnCacheHeaders(300, { expiresAt: now + 45_000, now })).toEqual({
+    [CDN_CACHE_HEADER]: "max-age=45",
+    [EDGE_MARK_HEADER]: "1",
+  })
+  expect(cdnCacheHeaders(300, { expiresAt: now + 600_000, now })).toEqual({
+    [CDN_CACHE_HEADER]: "max-age=300",
+    [EDGE_MARK_HEADER]: "1",
+  })
+  expect(cdnCacheHeaders(300, { expiresAt: now - 1_000, now })).toEqual({
+    [CDN_CACHE_HEADER]: "no-store",
+  })
 })

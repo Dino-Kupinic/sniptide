@@ -31,7 +31,10 @@ export function App() {
       <SettingsView
         account={account}
         settings={settings}
-        onState={setState}
+        onState={(next) => {
+          if (!next.account) setView("main")
+          setState(next)
+        }}
         onBack={() => setView("main")}
       />
     )

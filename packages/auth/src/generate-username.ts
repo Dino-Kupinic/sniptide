@@ -45,7 +45,7 @@ export async function generateUsername(db: Database, candidates: (string | null 
   const plain = await claimFirstFree(db, usable)
   if (plain) return plain
 
-  const base = (usable[0] ?? FALLBACK).slice(0, 24).replace(/[-_]+$/, "")
+  const base = (usable[0] ?? FALLBACK).slice(0, 24).replace(/[-_]+$/, "") || FALLBACK
   const prefix = `${base}-`
   const rows = await db
     .select({ username: user.username })
@@ -53,7 +53,7 @@ export async function generateUsername(db: Database, candidates: (string | null 
     .where(or(eq(user.username, base), sql`starts_with(${user.username}, ${prefix})`))
   const taken = new Set(rows.map((row) => row.username))
   const numbered: string[] = []
-  if (!taken.has(base)) numbered.push(base)
+  if (base.length >= 3 && !taken.has(base)) numbered.push(base)
   for (let suffix = 2; numbered.length < MAX_NUMBERED; suffix++)
     if (!taken.has(`${prefix}${suffix}`)) numbered.push(`${prefix}${suffix}`)
   const next = await claimFirstFree(db, numbered)

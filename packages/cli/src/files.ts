@@ -11,11 +11,11 @@ const exec = promisify(execFile)
 const maxBytes = 1024 * 1024
 const forbiddenDirectories = new Set([".git", "node_modules", ".next", ".turbo"])
 
-function safeName(name: string): string {
+function safeName(name: string, maxLength = 120): string {
   const parts = name.split("/")
   if (
     !name ||
-    name.length > 120 ||
+    name.length > maxLength ||
     /[\\:]/.test(name) ||
     [...name].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
     parts.some(
@@ -189,7 +189,8 @@ export async function collectFiles(
       }
       pending = []
     }
-    const literal = pattern.replace(/^\.\//, "").replace(/\/$/, "")
+    const normalized = pattern.replace(/^\.\//, "").replace(/\/+$/, "")
+    const literal = /^\.(?:\/+)?$/.test(pattern) ? "." : normalized
     let directory = false
     if (!/[*?[\]{}]/.test(literal)) {
       if (literal === ".") directory = true
@@ -299,11 +300,12 @@ export async function writeFiles(
   files: { name: string; content: string }[],
   force: boolean,
   dryRun: boolean,
+  maxLength = 120,
 ): Promise<string[]> {
   const names = new Set<string>()
   let bytes = 0
   for (const file of files) {
-    safeName(file.name)
+    safeName(file.name, maxLength)
     const key = file.name.toLowerCase()
     if (names.has(key)) throw new CliError(`Duplicate output path: ${file.name}.`, "PATH_CONFLICT")
     names.add(key)

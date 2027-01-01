@@ -16,9 +16,12 @@ export async function hashPassword(password: string) {
 }
 
 export async function verifyPassword(password: string, stored: string) {
-  const [salt, hash] = stored.split(":")
-  if (!salt || !hash) return false
+  const parts = stored.split(":")
+  if (parts.length !== 2) return false
+  const [salt, hash] = parts
+  if (!salt || !hash || hash.length !== 64) return false
   const expected = Buffer.from(hash, "hex")
-  const actual = await scrypt(password, salt, expected.length)
+  if (expected.length !== 32) return false
+  const actual = await scrypt(password, salt, 32)
   return timingSafeEqual(actual, expected)
 }

@@ -48,6 +48,7 @@ async function candidates(now: Date, after: string) {
         ) as last_active
       from "user" u
       where u.email_verified
+        and u.suspended_at is null
         and u.id > ${after}
         and u.created_at < ${new Date(now.getTime() - 2 * 86_400_000).toISOString()}::timestamptz at time zone 'UTC'
         and not exists (select 1 from winback_email w where w.user_id = u.id and w.step = 'dormant')

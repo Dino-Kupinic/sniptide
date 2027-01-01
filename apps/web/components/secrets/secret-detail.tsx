@@ -97,6 +97,14 @@ export function SecretDetail({ group, activity }: { group: Detail; activity: Aud
           deleted: change.deleted ?? [],
         },
       })
+      setValues((previous) => {
+        const next = { ...previous }
+        for (const name of change.deleted ?? []) delete next[name]
+        for (const entry of change.entries ?? []) {
+          if (Object.hasOwn(next, entry.name)) next[entry.name] = entry.value
+        }
+        return next
+      })
       toast.success(success)
       router.refresh()
       return true

@@ -13,7 +13,7 @@ export async function sendWebhook(
 ): Promise<WebhookShareResult> {
   if (!isWebhookUrl(endpoint, target))
     return { ok: false, error: "That webhook isn't configured correctly." }
-  const url = `${origin}/${encodeURIComponent(paste.slug)}`
+  const url = `${origin}/${paste.slug}`
 
   const slackTitle = paste.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
   const body =

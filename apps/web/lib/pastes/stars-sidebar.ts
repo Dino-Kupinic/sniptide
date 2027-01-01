@@ -15,6 +15,7 @@ import {
 import { getDb } from "@/lib/db"
 
 import { unexpiredWhere } from "./lifecycle"
+import { slugFromRoute } from "./links"
 import { viewerId } from "./records"
 import { findMatches, matchesOwnQuery } from "./search"
 import type { PasteRecord } from "./shared-access"
@@ -26,7 +27,7 @@ import {
   type PasteSearchResult,
   type SidebarData,
 } from "./types"
-import { unlockCookieName, unlockToken } from "./unlock"
+import { unlockCookieName, unlockToken, verifyUnlockToken } from "./unlock"
 
 async function unlockedStarIds(viewer: string, db: Pick<Database, "select">) {
   const jar = await cookies()
@@ -34,8 +35,8 @@ async function unlockedStarIds(viewer: string, db: Pick<Database, "select">) {
   const slugs = jar
     .getAll()
     .filter(({ name }) => name.startsWith(prefix))
-    .map(({ name }) => name.slice(prefix.length))
-    .filter((slug) => slug.length > 0 && slug.length <= 40)
+    .map(({ name }) => slugFromRoute(name.slice(prefix.length)))
+    .filter((slug) => slug.length > 0 && slug.length <= 72)
   if (slugs.length === 0) return []
   const candidates = await db
     .select({ id: pasteTable.id, slug: pasteTable.slug, hash: pasteTable.passwordHash })
@@ -51,8 +52,10 @@ async function unlockedStarIds(viewer: string, db: Pick<Database, "select">) {
   const verified = await Promise.all(
     candidates.map(async (record) =>
       record.hash &&
-      jar.get(unlockCookieName(record.slug))?.value ===
-        (await unlockToken(record.slug, record.hash))
+      verifyUnlockToken(
+        jar.get(unlockCookieName(record.slug))?.value,
+        await unlockToken(record.slug, record.hash),
+      )
         ? record.id
         : null,
     ),

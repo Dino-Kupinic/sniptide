@@ -30,12 +30,17 @@ export function seal(value: string, context: string, purpose: string) {
 }
 
 export function unseal(stored: string, context: string, purpose: string) {
-  const [version, iv, tag, data] = stored.split(":")
-  if (version !== VERSION || iv === undefined || tag === undefined || data === undefined)
+  const parts = stored.split(":")
+  if (parts.length !== 4) throw new Error("Unknown sealed value format.")
+  const [version, iv, tag, data] = parts
+  if (version !== VERSION || !iv || !tag || data === undefined)
     throw new Error("Unknown sealed value format.")
-  const decipher = createDecipheriv("aes-256-gcm", key(purpose), Buffer.from(iv, "base64url"))
+  const ivBuf = Buffer.from(iv, "base64url")
+  const tagBuf = Buffer.from(tag, "base64url")
+  if (ivBuf.length !== 12 || tagBuf.length !== 16) throw new Error("Unknown sealed value format.")
+  const decipher = createDecipheriv("aes-256-gcm", key(purpose), ivBuf, { authTagLength: 16 })
   decipher.setAAD(Buffer.from(context))
-  decipher.setAuthTag(Buffer.from(tag, "base64url"))
+  decipher.setAuthTag(tagBuf)
   return Buffer.concat([
     decipher.update(Buffer.from(data, "base64url")),
     decipher.final(),

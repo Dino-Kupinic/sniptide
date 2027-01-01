@@ -71,23 +71,32 @@ export class SignedOutError extends Error {
 }
 
 const RENEW_MARGIN_MS = 60_000
+const PERMANENT_RENEW_ERRORS = new Set([
+  "invalid_grant",
+  "invalid_client",
+  "unauthorized_client",
+  "access_denied",
+])
 
 export function createSessions(deps: SessionDeps) {
   const now = deps.now ?? Date.now
-  let renewing: Promise<OAuthSession> | null = null
+  let renewing: Promise<Session> | null = null
 
-  async function renew(session: OAuthSession): Promise<OAuthSession> {
+  async function renew(session: OAuthSession): Promise<Session> {
     renewing ??= (async () => {
       try {
         const tokens = await refreshTokens(deps.fetch, session.endpoints, session, now())
         const next = { ...session, ...tokens }
+        const stored = await deps.storage.get()
+        if (!stored) throw new SignedOutError(messages.connectionEnded)
+        if (stored.kind === "token" || stored.refreshToken !== session.refreshToken) return stored
         await deps.storage.set(next)
         return next
       } catch (error) {
-        if (!(error instanceof OAuthError) || error.code === "network") throw error
+        if (!(error instanceof OAuthError) || !PERMANENT_RENEW_ERRORS.has(error.code)) throw error
 
         const stored = await deps.storage.get()
-        if (stored && stored.kind !== "token" && stored.refreshToken !== session.refreshToken)
+        if (stored && (stored.kind === "token" || stored.refreshToken !== session.refreshToken))
           return stored
         await deps.storage.set(null)
         throw new SignedOutError(messages.connectionEnded)
