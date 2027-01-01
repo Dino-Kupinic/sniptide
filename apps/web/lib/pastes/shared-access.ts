@@ -16,7 +16,7 @@ import type { PastePreview } from "./preview"
 import { findRecord, ms } from "./records"
 import { isSharedWith } from "./shares"
 import type { PasteFile, Person, SharedPaste } from "./types"
-import { unlockCookieName, unlockToken } from "./unlock"
+import { unlockCookieName, unlockToken, verifyUnlockToken } from "./unlock"
 
 export type PasteRecord = typeof pasteTable.$inferSelect
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
@@ -68,7 +68,9 @@ export async function canOpenSnapshot(
   if (record.visibility === "private") return "missing"
   if (!record.passwordHash) return "ok"
   const cookie = (await cookies()).get(unlockCookieName(record.slug))?.value
-  return cookie === (await unlockToken(record.slug, record.passwordHash)) ? "ok" : "locked"
+  return verifyUnlockToken(cookie, await unlockToken(record.slug, record.passwordHash))
+    ? "ok"
+    : "locked"
 }
 
 export async function canOpenLink(

@@ -58,11 +58,11 @@ export async function GET(request: Request, { params }: RouteContext<"/[slug]/ra
     headers.set("etag", etag)
     headers.set("vary", "Accept-Encoding")
     if (read.cacheable && url.search === "") {
-      let ttl = getConfig().edgeCache.ttl
-      if (ttl > 0 && read.expiresAt !== null) {
-        ttl = Math.min(ttl, Math.max(0, Math.floor((read.expiresAt - Date.now()) / 1000)))
+      for (const [name, value] of Object.entries(
+        cdnCacheHeaders(getConfig().edgeCache.ttl, { expiresAt: read.expiresAt }),
+      )) {
+        headers.set(name, value)
       }
-      for (const [name, value] of Object.entries(cdnCacheHeaders(ttl))) headers.set(name, value)
     }
     if (etagMatches(request.headers.get("if-none-match") ?? undefined, etag)) {
       return new Response(null, { status: 304, headers })

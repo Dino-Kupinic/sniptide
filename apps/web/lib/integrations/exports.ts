@@ -80,7 +80,7 @@ export async function sendPaste(
   const target = exportTarget(provider)
   const details = reveal === "details"
   const paste: ExportPaste = {
-    url: `${origin}/${encodeURIComponent(record.slug)}`,
+    url: `${origin}/${record.slug}`,
     title: details ? record.title : null,
 
     language: details && record.firstLanguage ? getLanguage(record.firstLanguage).name : null,

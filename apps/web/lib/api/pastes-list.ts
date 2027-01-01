@@ -101,6 +101,31 @@ function encodeCursor(
   return Buffer.from(JSON.stringify(cursor)).toString("base64url")
 }
 
+const ISO_UTC_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?Z$/
+
+function isValidIsoTimestamp(value: string, requireMicros: boolean): boolean {
+  const match = ISO_UTC_RE.exec(value)
+  if (!match) return false
+  if (requireMicros && match[7]?.length !== 6) return false
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = Number(match[6])
+  const ms = match[7] ? Number(match[7].slice(0, 3).padEnd(3, "0")) : 0
+  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second, ms))
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    date.getUTCHours() === hour &&
+    date.getUTCMinutes() === minute &&
+    date.getUTCSeconds() === second
+  )
+}
+
 function decodeCursor(value: string | null): Cursor | null {
   if (!value) return null
   try {
@@ -111,9 +136,8 @@ function decodeCursor(value: string | null): Cursor | null {
     >
     const validAt =
       typeof raw.at === "string" &&
-      !Number.isNaN(Date.parse(raw.at)) &&
-      (raw.v === undefined ||
-        (raw.v === 2 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(raw.at)))
+      ((raw.v === undefined && isValidIsoTimestamp(raw.at, false)) ||
+        (raw.v === 2 && isValidIsoTimestamp(raw.at, true)))
     if (!validAt || typeof raw.id !== "string" || !UUID.test(raw.id)) throw new Error()
     return raw.v === 2
       ? { v: 2, at: raw.at as string, id: raw.id }

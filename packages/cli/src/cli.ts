@@ -388,6 +388,7 @@ export async function run(argv: string[], ctx: Context): Promise<number> {
         buildSkill(name, { slug, name: title }, pastes),
         values.force ?? false,
         values["dry-run"] ?? false,
+        256,
       )
       emit(
         { name, directory, files, dryRun: values["dry-run"] ?? false },

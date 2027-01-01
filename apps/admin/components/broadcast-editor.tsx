@@ -157,8 +157,8 @@ export function BroadcastEditor({
         saveBroadcastDraft(id, snapshot).catch(() => null),
         previewBroadcast(snapshot).catch(() => null),
       ])
-      if (preview !== null) setHtml(preview)
       if (latest.current !== snapshot) return
+      if (preview !== null) setHtml(preview)
       setSave(result?.ok ? "saved" : "failed")
       if (result?.ok) dirty.current = false
     }, SAVE_DELAY)

@@ -47,6 +47,24 @@ describe("preview cards", () => {
     expect(meta.description).toContain("TypeScript")
     expect(meta.openGraph).not.toHaveProperty("videos")
   })
+
+  test("preserves custom-link @handle/name slugs in OG and canonical URLs", () => {
+    const meta = previewMetadata(
+      {
+        slug: "@dino/notes",
+        title: "Notes",
+        name: "index.ts",
+        language: "typescript",
+        content: "export {}",
+        ownerCreatedAt: new Date(0),
+      },
+      "https://sniptide.com",
+    )
+    expect(meta.openGraph).toMatchObject({
+      url: "https://sniptide.com/@dino/notes",
+      images: [{ url: "https://sniptide.com/@dino/notes/preview", width: 1200, height: 630 }],
+    })
+  })
 })
 
 const describeDb = hasDatabase ? describe : describe.skip

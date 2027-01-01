@@ -33,8 +33,22 @@ function cookieNames(header: string | null) {
 
 const STALE_WHILE_REVALIDATE = 86_400
 
-export function cdnCacheHeaders(ttl: number): Record<string, string> {
+export function cdnCacheHeaders(
+  ttl: number,
+  options?: { expiresAt?: number | null; now?: number },
+): Record<string, string> {
   if (ttl <= 0) return {}
+  const expiresAt = options?.expiresAt ?? null
+  if (expiresAt !== null) {
+    const now = options?.now ?? Date.now()
+    const remaining = Math.max(0, Math.floor((expiresAt - now) / 1000))
+    const clamped = Math.min(ttl, remaining)
+    if (clamped <= 0) return { [CDN_CACHE_HEADER]: "no-store" }
+    return {
+      [CDN_CACHE_HEADER]: `max-age=${clamped}`,
+      [EDGE_MARK_HEADER]: "1",
+    }
+  }
   return {
     [CDN_CACHE_HEADER]: `max-age=${ttl}, stale-while-revalidate=${STALE_WHILE_REVALIDATE}`,
     [EDGE_MARK_HEADER]: "1",

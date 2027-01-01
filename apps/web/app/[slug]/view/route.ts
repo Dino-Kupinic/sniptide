@@ -17,7 +17,11 @@ export async function POST(request: Request, { params }: RouteContext<"/[slug]/v
   const visit = new Headers(request.headers)
   visit.delete("referer")
   const referrer = await beaconReferrer(request)
-  if (referrer) visit.set("referer", referrer)
+  if (referrer) {
+    try {
+      visit.set("referer", referrer)
+    } catch {}
+  }
 
   await recordBeaconView(slugFromRoute((await params).slug), visit)
   return new Response(null, { status: 204, headers })

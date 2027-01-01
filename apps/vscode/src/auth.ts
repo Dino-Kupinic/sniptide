@@ -51,9 +51,10 @@ export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetr
         },
         (_progress, cancellation) =>
           new Promise<string>((resolve, reject) => {
+            let handler: ((query: string) => void) | null = null
             const finish = (settle: () => void) => {
               clearTimeout(timer)
-              waiting = null
+              if (waiting === handler) waiting = null
               settle()
             }
             const fail = (message: string, code: string) =>
@@ -62,7 +63,8 @@ export function createAuth(context: vscode.ExtensionContext, telemetry: Telemetr
               () => fail(messages.signInTimedOut, "timeout"),
               SIGN_IN_TIMEOUT_MS,
             )
-            waiting = (query) => finish(() => resolve(query))
+            handler = (query) => finish(() => resolve(query))
+            waiting = handler
             cancellation.onCancellationRequested(() => fail(messages.signInCancelled, "cancelled"))
 
             vscode.env.openExternal(url as unknown as vscode.Uri).then(

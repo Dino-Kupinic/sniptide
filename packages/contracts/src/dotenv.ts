@@ -29,9 +29,9 @@ export function parseDotenv(
     const start = line
     index = end === -1 ? source.length : end + 1
     line++
-    const trimmed = raw.trim()
-    if (!trimmed || trimmed.charCodeAt(0) === 35) continue
-    const match = LINE_RE.exec(trimmed)
+    const leading = raw.replace(/\r$/, "").trimStart()
+    if (!leading || leading.charCodeAt(0) === 35) continue
+    const match = LINE_RE.exec(leading)
     if (!match) throw new Failure(`Can't read line ${start} of the .env file.`)
     const name = match[1] as string
     let rest = match[2] as string
