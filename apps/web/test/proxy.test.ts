@@ -48,3 +48,38 @@ test("rewrites anonymous GET /new to the lightweight guest editor and keeps sign
   const direct = new NextRequest("https://app.sniptide.com/_guest/new")
   expect(proxy(direct).status).toBe(308)
 })
+
+test("rejects malformed Next-Router-State-Tree headers with 400", () => {
+  const cases = [
+    "%E0%A4%A",
+    "not-json",
+    encodeURIComponent(JSON.stringify({ not: "a tuple" })),
+    encodeURIComponent(JSON.stringify(["", null])),
+    encodeURIComponent(JSON.stringify([["slug", "abc", "invalid-param-type", null], {}])),
+    encodeURIComponent(JSON.stringify(["", {}, null, "invalid-refresh"])),
+    "a".repeat(40_001),
+  ]
+
+  for (const header of cases) {
+    const request = new NextRequest("https://app.sniptide.com/new", {
+      headers: { "next-router-state-tree": header },
+    })
+    expect(proxy(request).status).toBe(400)
+  }
+})
+
+test("passes through valid Next-Router-State-Tree headers", () => {
+  const tree = [
+    "",
+    {
+      children: [["slug", "abc123", "d", null], { children: ["__PAGE__", {}, null, "refetch"] }],
+    },
+    null,
+    null,
+    1,
+  ]
+  const request = new NextRequest("https://app.sniptide.com/abc123", {
+    headers: { "next-router-state-tree": encodeURIComponent(JSON.stringify(tree)) },
+  })
+  expect(proxy(request).headers.get("x-middleware-next")).toBe("1")
+})

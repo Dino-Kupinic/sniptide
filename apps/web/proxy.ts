@@ -30,6 +30,85 @@ const STATIC_ROOT_FILES = new Set([
   "/sitemap.xml",
   "/manifest.webmanifest",
 ])
+const MAX_ROUTER_STATE_LENGTH = 20 * 2000
+const MAX_ROUTER_STATE_DEPTH = 256
+const DYNAMIC_PARAM_TYPES = new Set([
+  "c",
+  "ci(..)(..)",
+  "ci(.)",
+  "ci(..)",
+  "ci(...)",
+  "oc",
+  "d",
+  "di(..)(..)",
+  "di(.)",
+  "di(..)",
+  "di(...)",
+])
+const ROUTER_STATE_REFRESH_MODES = new Set(["refetch", "inside-shared-layout", "metadata-only"])
+
+function isValidRouterSegment(segment: unknown) {
+  if (typeof segment === "string") return true
+  if (!Array.isArray(segment) || segment.length !== 4) return false
+  const [name, cacheKey, paramType, staticSiblings] = segment
+  if (typeof name !== "string" || typeof cacheKey !== "string") return false
+  if (typeof paramType !== "string" || !DYNAMIC_PARAM_TYPES.has(paramType)) return false
+  return (
+    staticSiblings === null ||
+    (Array.isArray(staticSiblings) && staticSiblings.every((item) => typeof item === "string"))
+  )
+}
+
+function isValidFlightRouterState(value: unknown, depth = 0): boolean {
+  if (depth > MAX_ROUTER_STATE_DEPTH) return false
+  if (!Array.isArray(value) || value.length < 2 || value.length > 6) return false
+  const [segment, parallelRoutes, url, refresh, isRootLayout, head] = value
+  if (!isValidRouterSegment(segment)) return false
+  if (
+    typeof parallelRoutes !== "object" ||
+    parallelRoutes === null ||
+    Array.isArray(parallelRoutes)
+  )
+    return false
+  for (const child of Object.values(parallelRoutes)) {
+    if (!isValidFlightRouterState(child, depth + 1)) return false
+  }
+  if (
+    url !== undefined &&
+    url !== null &&
+    (!Array.isArray(url) ||
+      url.length !== 2 ||
+      typeof url[0] !== "string" ||
+      typeof url[1] !== "string")
+  ) {
+    return false
+  }
+  if (
+    refresh !== undefined &&
+    refresh !== null &&
+    (typeof refresh !== "string" || !ROUTER_STATE_REFRESH_MODES.has(refresh))
+  ) {
+    return false
+  }
+  if (
+    isRootLayout !== undefined &&
+    isRootLayout !== null &&
+    (typeof isRootLayout !== "number" || !Number.isFinite(isRootLayout))
+  ) {
+    return false
+  }
+  if (head !== undefined && typeof head !== "string") return false
+  return true
+}
+
+function isValidRouterStateHeader(header: string) {
+  if (header.length > MAX_ROUTER_STATE_LENGTH) return false
+  try {
+    return isValidFlightRouterState(JSON.parse(decodeURIComponent(header)))
+  } catch {
+    return false
+  }
+}
 
 function customLinkRoute(path: string, prefix: "" | "/pastes") {
   const match = (prefix === "" ? CUSTOM_SHARE_RE : CUSTOM_PASTE_RE).exec(path)
@@ -86,6 +165,11 @@ function route(request: NextRequest, forwarded: Headers) {
     !request.headers.has("next-action") &&
     request.headers.get("content-type")?.startsWith("multipart/form-data")
   ) {
+    return new NextResponse(null, { status: 400 })
+  }
+
+  const routerState = request.headers.get("next-router-state-tree")
+  if (routerState !== null && !isValidRouterStateHeader(routerState)) {
     return new NextResponse(null, { status: 400 })
   }
 
